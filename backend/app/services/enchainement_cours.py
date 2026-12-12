@@ -442,7 +442,15 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     siennes = [d for d in diapos if d["competence"] == comp.get("id") and not _annexe(d, demande)]
     # (« la décroissance radioactive » : la notion devinée était la famille radioactive, mais un titre du cours dit
     # « décroissance ») — deux mots de la question dans un titre, ou un seul s'il est rare, l'emportent
-    titres = [(len(m & banque.mots(d["titre"])), d) for d in diapos if not _annexe(d, demande)]
+    # (11/12/2026, rejeu : « كيفاش نحسب le module و l'argument ديال 1 + i√3 » ouvrait « Le produit : modules
+    # multipliés, arguments additionnés ».) Un titre « sujet : précision » dont le SUJET n'est pas dans la question
+    # parle d'autre chose (le produit) : ses mots comptent pour moitié.
+    def _dans_le_titre(d: dict) -> float:
+        n = float(len(m & banque.mots(d["titre"])))
+        tete = d["titre"].split(":", 1)[0] if ":" in d["titre"] else ""
+        return n * 0.5 if n and tete and banque.mots(tete) and not (banque.mots(tete) & m) else n
+
+    titres = [(_dans_le_titre(d), d) for d in diapos if not _annexe(d, demande)]
     meilleur_titre = max((n for n, _ in titres), default=0)
     dans_la_notion = max((len(m & banque.mots(d["titre"])) for d in siennes), default=0)
     if meilleur_titre > dans_la_notion and (meilleur_titre >= 2 or len(m) == 1):
@@ -492,51 +500,164 @@ _A_ECRIRE = re.compile(r"نحسب|حسب|نوازن|وازن|نبين|بين ل�
                         r"|r[ée]soudre|r[ée]sou[ds]|d[ée]riv[ée]e de|primitive de|limite de|\d\s*[A-Za-z]\s*[+\-]", re.I)
 
 
+_TRACER = re.compile(r"trac[eé]|رسم|dessine|allure|courbe|graphe|repr[ée]sentation", re.I)
+_EXPRESSION = re.compile(r"\b[a-z]\s*\(\s*x\s*\)|x\s*[²³^]|\bln\b|\bexp\b|e\s*\^|√|\d\s*x\b|\b1\s*/\s*x", re.I)
+
+
 def a_ecrire(question: str) -> bool:
-    """Il demande un calcul, une équation, une démonstration : cela s'écrit ligne par ligne."""
-    return bool(_A_ECRIRE.search(question or ""))
+    """Il demande un calcul, une équation, une démonstration : cela s'écrit ligne par ligne. Ou la courbe d'une
+    fonction qu'il nomme (« رسم ليا la courbe ديال x² − 4x + 3 ») : elle se trace sur le tableau du tuteur."""
+    q = question or ""
+    return bool(_A_ECRIRE.search(q)) or bool(_TRACER.search(q) and _EXPRESSION.search(q))
 
 
-def consigne_tableau(si_besoin: bool = False) -> str:
+def consigne_tableau(si_besoin: bool = False, schemas: Iterable[dict] = ()) -> str:
     """(11/12/2026, 93 tours simulés : le tuteur n'ouvrait jamais son propre tableau, la consigne le lui interdisait.)
-    Aucune diapositive ne porte la réponse : il l'écrit lui-même, en quelques lignes, après ses phrases."""
+    Aucune diapositive ne porte la réponse : il l'écrit lui-même, en quelques lignes, après ses phrases. `schemas` :
+    les schémas déjà dessinés que la séance a trouvés pour CETTE question (`dessin_du_tuteur.schemas_proposes`)."""
     quand = ("Si la figure à l'écran ne montre PAS le calcul ou l'équation qu'il demande, écris-le sur TON tableau"
              if si_besoin else
              "Aucune diapositive ne porte la réponse : écris-la sur TON tableau")
-    return (f"TON TABLEAU — {quand}. APRÈS tes phrases, sur des lignes à part :\n<tableau>\nun titre court en "
-            "français (ce qu'on cherche)\npuis 2 à 5 lignes courtes : la règle ou la formule du bac, les étapes dans "
-            "l'ordre (1., 2., 3.), et sur la DERNIÈRE ligne le résultat seul, avec son unité\n</tableau>\n"
-            "Ce que tu dis = ce que tu écris : les mêmes étapes, les mêmes nombres, dans le même ordre. Dans "
-            "<tableau> : UNE idée par ligne, DIX mots au plus, sans point final (une ligne plus longue serait "
-            "coupée à l'écran) ; les formules de maths et de physique entre "
-            "$…$ en LaTeX (`$t_{1/2} = \\dfrac{\\ln 2}{\\lambda}$`), la chimie en écriture directe (MnO₄⁻, H₃O⁺, "
-            "→) ; des mots FRANÇAIS courts, AUCUN mot en lettres arabes, pas de JSON, pas de <ui>. Chaque ligne "
-            "est JUSTE et complète : une égalité a ses deux membres, une équation est équilibrée, une unité suit "
-            "chaque valeur. Tu n'écris que ce dont tu es sûr. Les $…$ ne s'écrivent QUE dans <tableau> : dans tes "
-            "phrases, la formule se dit avec des mots (« t un demi égale ln deux sur lambda »).")
+    texte = (f"TON TABLEAU — {quand}. APRÈS tes phrases, sur des lignes à part :\n<tableau>\nun titre court en "
+             "français (ce qu'on cherche, SIX mots au plus)\npuis 2 à 5 lignes courtes : la règle ou la formule du bac, les étapes dans "
+             "l'ordre (1., 2., 3.), et sur la DERNIÈRE ligne le résultat seul, avec son unité\n</tableau>\n"
+             "Ce que tu dis = ce que tu écris : les mêmes étapes, les mêmes nombres, dans le même ordre. Dans "
+             "<tableau> : UNE idée par ligne, DIX mots au plus, sans point final (une ligne plus longue serait "
+             "coupée à l'écran) ; les formules de maths et de physique entre "
+             "$…$ en LaTeX (`$t_{1/2} = \\dfrac{\\ln 2}{\\lambda}$`), la chimie en écriture directe (MnO₄⁻, H₃O⁺, "
+             "→) ; des mots FRANÇAIS courts, AUCUN mot en lettres arabes, pas de JSON, pas de <ui>. Chaque ligne "
+             "est JUSTE et complète : une égalité a ses deux membres, une équation est équilibrée, une unité suit "
+             "chaque valeur. Tu n'écris que ce dont tu es sûr. Les $…$ ne s'écrivent QUE dans <tableau> : dans tes "
+             "phrases, la formule se dit avec des mots (« t un demi égale ln deux sur lambda »).")
+    texte += ("\nDESSIN — tu ne dessines JAMAIS toi-même (ni circuit, ni montage, ni axe, ni flèches en caractères). "
+              "Deux lignes spéciales existent, UNE seule par tableau, juste sous le titre ; le dessin prend la moitié "
+              "de l'écran : alors un titre de QUATRE mots au plus et TROIS lignes écrites au plus, de SIX mots ou "
+              "d'UNE petite formule chacune (dix signes : pas de longue égalité à côté d'un dessin) :\n"
+              "- il demande l'ALLURE d'une fonction (« la courbe de », « trace », « رسم ») : `courbe: f(x) = ln(x) sur "
+              "[0 ; 6]` — une seule variable, des NOMBRES seulement (pas de lettre comme E, τ ou λ), un intervalle de "
+              "14 unités au plus ; c'est l'écran qui calcule et trace les points.")
+    schemas = [s for s in (schemas or ()) if s.get("id")][:3]
+    if schemas:
+        texte += ("\n- un schéma DÉJÀ dessiné montre ce qu'il demande : `schema: IDENTIFIANT`, avec l'un de ces "
+                  "identifiants recopié tel quel, et seulement s'il montre vraiment SA question :\n"
+                  + "\n".join(f"    {s['id']} — {s['titre']}" for s in schemas)
+                  + "\n  Tu en parles alors en une phrase (« شوف le schéma… »). Aucun autre identifiant n'existe.")
+    else:
+        texte += ("\n- aucun schéma prêt pour cette question : pas de ligne `schema:`, et ne dis pas « regarde le "
+                  "schéma ».")
+    return texte
 
 
 _ARABE = re.compile(r"[\u0600-\u06FF]+")
 
 
-def tableau_en_ui(brut: str) -> str:
+_COUPES = (" : ", " ; ", ", ", " donc ", " d'où ", " car ", " avec ")
+
+
+def _ligne_entiere(x: str) -> str:
+    """Une ligne de plus de dix mots serait coupée par la craie au dixième mot, avec « … » (« la myosine peut se … »).
+    On la coupe plutôt à sa dernière articulation (« : », virgule, « donc ») : ce qui reste est une idée entière."""
+    from app.services.craie_courte import MAX_MOTS, compter_mots
+    if compter_mots(x) <= MAX_MOTS:
+        return x
+    numero = re.match(r"\d+\s*[.)]\s+", x)
+    tete, corps = (numero.group(0), x[numero.end():]) if numero else ("", x)
+    places = sorted((i for c in _COUPES for i in [corps.rfind(c)] if i > 0), reverse=True)
+    while places:
+        court = corps[:places[0]].rstrip(" ,;:")
+        if 3 <= compter_mots(court) <= MAX_MOTS and court.count("$") % 2 == 0:
+            return tete + court
+        corps = court
+        places = sorted((i for c in _COUPES for i in [corps.rfind(c)] if i > 0), reverse=True)
+    return x
+
+
+_DIVISION_FINALE = re.compile(r"^(.*?)((?:[A-Za-z][A-Za-z0-9]*(?:_\{?[A-Za-z0-9]+\}?)?|\[[^\]]+\]))\s*=\s*([^=/]+?)\s*/\s*"
+                              r"([^=/]+?)\s*([.;]?)$")
+_SIMPLE_POUR_L_ECRAN = re.compile(r"^[A-Za-z0-9_{}^+\-\s.,·×]+$")
+
+
+def _sans_piege_d_ecran(x: str) -> str:
+    """(12/12/2026, vu à l'écran : « τ = x_f / x_max = 10^(−pH) / C » s'affichait en LaTeX brut, en rouge.) L'écran
+    empile « X = A / B » en fraction (`boardLines.tsx::formuleEnClair`) ; quand A ou B porte un exposant, un indice ou
+    un signe qu'il met tel quel dans du texte, la formule casse. La barre devient alors « ∕ » : la ligne reste écrite
+    en clair, lisible, sans fraction empilée."""
+    if "$" in x or "\\" in x:
+        return x
+    m = _DIVISION_FINALE.match(x)
+    if not m:
+        return x
+
+    def sur(t: str) -> bool:
+        t = re.sub(r"^\((.*)\)$", r"\1", t.strip()).strip()
+        simple = bool(_SIMPLE_POUR_L_ECRAN.match(t)) and not re.search(r"[A-Za-z]{4,}", t)
+        return simple or not re.search(r"[\^_{}%#&~]", t)
+
+    if sur(m.group(3)) and sur(m.group(4)):
+        return x
+    i = x.rfind("/")
+    return x[:i] + "∕" + x[i + 1:]
+
+
+_COMMANDE = re.compile(r"\\[a-zA-Z]+")
+_LARGEUR_A_COTE_D_UN_DESSIN = 13
+
+
+def _formule_trop_large(x: str) -> bool:
+    """À côté d'un dessin la colonne écrite est étroite (135 px sur un téléphone en paysage) : un texte passe à la
+    ligne, une formule non — elle serait coupée (vu : « lim 1/x = +∞ » coupé après le « + »)."""
+    for f in re.findall(r"\$([^$]+)\$", x):
+        nu = _COMMANDE.sub(lambda c: "" if c.group(0) in ("\\dfrac", "\\frac", "\\left", "\\right", "\\mathrm",
+                                                         "\\text") else "m", f)
+        if len(re.sub(r"[\s{}^_\\]", "", nu)) > _LARGEUR_A_COTE_D_UN_DESSIN:
+            return True
+    return False
+
+
+_LIGNE_COURBE = re.compile(r"^\s*(?:courbe|graphe|graphique)\s*:", re.I)
+_LIGNE_SCHEMA = re.compile(r"^\s*sch[ée]ma\s*:", re.I)
+
+
+def tableau_en_ui(brut: str, schemas: Iterable[dict] = ()) -> str:
     """Les lignes écrites par le tuteur dans <tableau>…</tableau> → le bloc <ui> show_board que la séance sait ouvrir.
     Le titre en jaune, les étapes numérotées par l'écran, une formule seule centrée, le résultat encadré en vert
-    (charte des couleurs) ; une ligne en lettres arabes n'est pas écrite (le tableau s'écrit en français)."""
+    (charte des couleurs) ; une ligne en lettres arabes n'est pas écrite (le tableau s'écrit en français).
+
+    Deux lignes se DESSINENT (`dessin_du_tuteur`) : « courbe: f(x) = … sur [a ; b] » (points calculés ici) et
+    « schema: <id> » (un schéma du catalogue, parmi `schemas` proposés ce tour). Un seul dessin par tableau, posé
+    sous le titre ; une ligne de dessin qu'on ne sait pas faire juste n'est ni tracée ni écrite."""
     import json as _json
+    from app.services import dessin_du_tuteur
     corps = re.sub(r"</?tableau>", "", brut or "", flags=re.I)
     lignes = [re.sub(r"^[\s\-•*]+", "", x).strip() for x in corps.splitlines()]
     lignes = [x for x in lignes if x]
     if not lignes:
         return ""
+    courbes = [x for x in lignes if _LIGNE_COURBE.match(x)]
+    choisis = [x for x in lignes if _LIGNE_SCHEMA.match(x)]
+    lignes = [x for x in lignes if not _LIGNE_COURBE.match(x) and not _LIGNE_SCHEMA.match(x)]
+    dessin = None
+    for x in choisis:
+        dessin = dessin or dessin_du_tuteur.ligne_schema(x, schemas)
+    if dessin is None and courbes:
+        dessin = dessin_du_tuteur.ligne_courbe(courbes)
+    if not lignes:
+        lignes = ["Schéma" if dessin and dessin["type"] == "schema" else "Courbe"] if dessin else []
+    if not lignes:
+        return ""
     titre = re.sub(r"^titre\s*:\s*", "", lignes[0], flags=re.I)
     titre = re.sub(r"\s{2,}", " ", _ARABE.sub(" ", titre)).strip(" :،,-")[:90] or "Réponse"
     # cinq lignes sous le titre, sans point final : la craie du mode libre garde six lignes de dix mots et coupe
-    # une ligne à chaque « . » (`craie_courte`)
-    reste = [x.rstrip(" .") for x in lignes[1:] if not _ARABE.search(x)][:5]
-    if not reste:
+    # une ligne à chaque « . » (`craie_courte`) ; trois seulement à côté d'un dessin (téléphone en paysage)
+    reste = [_sans_piege_d_ecran(_ligne_entiere(x.rstrip(" ."))) for x in lignes[1:] if not _ARABE.search(x)]
+    if dessin:
+        reste = [x for x in reste if not _formule_trop_large(x)]
+    reste = reste[:3 if dessin else 5]
+    if not reste and not dessin:
         return ""
     contenu = [{"type": "title", "content": titre}]
+    if dessin:
+        contenu.append(dessin)
     for i, x in enumerate(reste):
         dernier = i == len(reste) - 1 and len(reste) > 1
         numero = re.match(r"\d+\s*[.)]\s+", x)
@@ -656,7 +777,8 @@ def verdict_qcm(qcm: dict, reponse: str) -> Optional[bool]:
 
 
 def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False,
-                     question: str = "", hors_diapo: bool = False, tableau: str = "") -> str:
+                     question: str = "", hors_diapo: bool = False, tableau: str = "",
+                     schemas: Iterable[dict] = ()) -> str:
     """Le tour où le tuteur explique UNE diapositive : sa figure est ouverte, aucune question orale, puis le QCM de la
     diapositive (si elle en a un) ou la proposition de passer à la suivante.
 
@@ -709,7 +831,7 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
     if entree:
         lignes.append(entree)
     if tableau:
-        lignes.append(consigne_tableau(si_besoin=tableau == "si_besoin"))
+        lignes.append(consigne_tableau(si_besoin=tableau == "si_besoin", schemas=schemas))
         if diapo["figure"]:
             lignes.append(f"Figure à l'écran : « {diapo['legende']} ». Pas de <montrer>, pas d'autre figure.")
     elif diapo["figure"]:
@@ -1196,7 +1318,7 @@ def parle_d_autre_chose(phrase: str, vocabulaire: set) -> bool:
 
 
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
-                       debut: str = "", autre_chose=None, tableau: bool = False):
+                       debut: str = "", autre_chose=None, tableau: bool = False, schemas: Iterable[dict] = ()):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
@@ -1274,6 +1396,6 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
         yield tampon
     if fin:
         yield "\n" + fin
-    bloc = tableau_en_ui(ecrit) if ecrit else ""
+    bloc = tableau_en_ui(ecrit, schemas) if ecrit else ""
     if bloc:
         yield "\n" + bloc

@@ -2709,6 +2709,7 @@ class SessionHandler:
         # l'état de l'étape du cours vaut pour CE tour seulement (toute sortie anticipée plus bas le laisse vide)
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
         self._tableau_propre = ""
+        self._schemas_du_tour = []
         apres_hors_programme, self._hors_programme_avant = getattr(self, "_hors_programme_avant", False), False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
@@ -3494,6 +3495,7 @@ class SessionHandler:
         Renvoie la compétence du tour ; prépare `_tour_etape`, `_bloc_etape`, `_figure_etape`."""
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
         self._tableau_propre = ""
+        self._schemas_du_tour = []
         self._fin_du_tour = ""
         self._arreter_les_gestes()
         try:
@@ -3744,8 +3746,20 @@ class SessionHandler:
             if question and ec.a_ecrire(question):
                 hors_diapo = True              # un calcul, une équation : il l'écrit lui-même, la figure en appui
             self._tableau_propre = "oui" if hors_diapo else ""
+            self._schemas_du_tour = []
+            if self._tableau_propre:
+                # (11/12/2026) ce qui se DESSINE sur son tableau : un schéma déjà prêt qui porte les mots de la
+                # question (il n'en ouvre aucun autre), ou la courbe d'une fonction, calculée par la séance
+                try:
+                    from app.services import dessin_du_tuteur
+                    self._schemas_du_tour = dessin_du_tuteur.schemas_proposes(question, ec.competence_de(d) or comp)
+                    if self._schemas_du_tour:
+                        _safe_log(f"[Cours] schémas proposés pour son tableau : {[x['id'] for x in self._schemas_du_tour]}")
+                except Exception as ex:  # noqa: BLE001
+                    _safe_log(f"[Cours] schémas non proposés : {ex}")
             self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm, question=question,
-                                                   hors_diapo=hors_diapo, tableau=self._tableau_propre)
+                                                   hors_diapo=hors_diapo, tableau=self._tableau_propre,
+                                                   schemas=self._schemas_du_tour)
             if self._tableau_propre:
                 _safe_log(f"[Cours] tableau du tuteur permis ({self._tableau_propre})")
             if question:
@@ -5932,7 +5946,8 @@ RÈGLES:
                                else ""),
                         autre_chose=(lambda ph, _v=_voc: enchainement_cours.parle_d_autre_chose(ph, _v))
                         if _controle and getattr(self, "_tableau_propre", "") != "oui" else None,
-                        tableau=bool(self._tour_etape == "explique" and getattr(self, "_tableau_propre", "")))
+                        tableau=bool(self._tour_etape == "explique" and getattr(self, "_tableau_propre", "")),
+                        schemas=getattr(self, "_schemas_du_tour", None) or ())
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
