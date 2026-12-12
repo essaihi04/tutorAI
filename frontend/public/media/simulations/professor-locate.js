@@ -137,10 +137,129 @@
 (function () {
   /* Même filtre que #encre-retour dans index.html : à changer ensemble. */
   var RETOUR = '<filter id="moalim-encre-retour" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000" result="yo"/><feComponentTransfer in="yo" result="y"><feFuncR type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/><feFuncG type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/><feFuncB type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/></feComponentTransfer><feColorMatrix in="SourceGraphic" type="matrix" values="0.3862 -0.3827 -0.0386 0.0000 0.5285 -0.1059 0.1436 -0.0360 0.0000 0.4983 -0.0879 -0.2956 0.4702 0.0000 0.4327 0.0000 0.0000 0.0000 1.0000 0.0000" result="d"/><feComposite in="y" in2="d" operator="arithmetic" k1="0" k2="1" k3="1.7391" k4="-0.8696"/></filter>';
+  /* La peinture garde ses couleurs (12/12/2026, capture de l'utilisateur : en clair, le ventre et le fœtus peints de
+     l'échographie sortaient brun foncé). Dans un canevas, la craie (traits, textes, couleurs unies de la palette) passe
+     à l'encre avec toute la figure ; ce qui est PEINT — remplissage en dégradé ou en motif, photo ou image collée — est
+     tracé à travers #moalim-encre-retour, qui annule d'avance le retournement de la page : il garde ses vraies couleurs. */
+  var peintureVraie = false, enveloppesInstance = function () {}, enPeinture = 0;
+  (function () {
+    var C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (!C || C.__moalimPeinture) return;
+    C.__moalimPeinture = true;
+    /* Un dégradé presque transparent est un voile qui teinte le tableau (matrice, espace intermembranaire de la
+       mitochondrie) : il suit la craie, sinon il disparaît sur le papier. On note l'opacité la plus forte de ses arrêts. */
+    var G = window.CanvasGradient && CanvasGradient.prototype;
+    if (G && !G.__moalimPeinture) {
+      G.__moalimPeinture = true;
+      var ajout = G.addColorStop;
+      G.addColorStop = function (pos, couleur) {
+        var m = /^\s*(?:rgba|hsla)\([^)]*[,\/]\s*([\d.]+)(%?)\s*\)\s*$/i.exec(String(couleur)), al = 1;
+        if (m) al = +m[1] / (m[2] ? 100 : 1);
+        else if (/^\s*#[0-9a-f]{8}\s*$/i.test(String(couleur))) al = parseInt(String(couleur).trim().slice(7, 9), 16) / 255;
+        else if (/^\s*transparent\s*$/i.test(String(couleur))) al = 0;
+        this.__moalimOpacite = Math.max(this.__moalimOpacite || 0, al);
+        return ajout.apply(this, arguments);
+      };
+    }
+    // CanvasGradient assez opaque ou CanvasPattern, tracé sans grande transparence d'ensemble
+    var peint = function (style, ctx) {
+      if (!style || typeof style !== 'object' || (ctx && ctx.globalAlpha < 0.5)) return false;
+      return style.__moalimOpacite === undefined || style.__moalimOpacite >= 0.5;
+    };
+    /* Dans un objet du lexique : peint s'il est assez opaque. Un verre, un liquide, une ombre presque transparents
+       disparaîtraient sur le papier à travers le retour : ils suivent la craie et restent visibles. */
+    var opaciteDe = function (style) {
+      if (style && typeof style === 'object') return style.__moalimOpacite === undefined ? 1 : style.__moalimOpacite;
+      var t = String(style), m = /^\s*(?:rgba|hsla)\([^)]*[,\/]\s*([\d.]+)(%?)\s*\)\s*$/i.exec(t);
+      if (m) return +m[1] / (m[2] ? 100 : 1);
+      if (/^\s*#[0-9a-f]{8}\s*$/i.test(t)) return parseInt(t.trim().slice(7, 9), 16) / 255;
+      return /^\s*transparent\s*$/i.test(t) ? 0 : 1;
+    };
+    var objetOpaque = function (ctx, style) { return enPeinture > 0 && ctx.globalAlpha >= 0.5 && opaciteDe(style) >= 0.5; };
+    // pendant un dessin de la bibliothèque des objets (Lexique, LaboReel : bécher, thermomètre, étiquette, molécule…),
+    // tout est peinture, couleurs unies et textes compris
+    var REGLES = {
+      fill: function (ctx) { return objetOpaque(ctx, ctx.fillStyle) || peint(ctx.fillStyle, ctx); },
+      fillRect: function (ctx) { return objetOpaque(ctx, ctx.fillStyle) || peint(ctx.fillStyle, ctx); },
+      stroke: function (ctx) { return objetOpaque(ctx, ctx.strokeStyle) || peint(ctx.strokeStyle, ctx); },
+      strokeRect: function (ctx) { return objetOpaque(ctx, ctx.strokeStyle) || peint(ctx.strokeStyle, ctx); },
+      fillText: function (ctx) { return objetOpaque(ctx, ctx.fillStyle); },
+      strokeText: function (ctx) { return objetOpaque(ctx, ctx.strokeStyle); },
+      // une photo ou une image collée ; pas un autre canevas (le tableau se recopie lui-même : il a déjà ses couleurs)
+      drawImage: function (ctx, a) {
+        var src = a[0];
+        if (enPeinture > 0 && ctx.globalAlpha >= 0.5) return !!src;
+        return !!src && !(window.HTMLCanvasElement && src instanceof HTMLCanvasElement) && !(window.OffscreenCanvas && src instanceof OffscreenCanvas);
+      },
+    };
+    function envelopper(cible, nom) {
+      var orig = cible[nom];
+      if (typeof orig !== 'function' || orig.__moalimPeinture) return;
+      var estPeint = REGLES[nom];
+      var f = function () {
+        if (!peintureVraie || !estPeint(this, arguments)) return orig.apply(this, arguments);
+        var avant = this.filter;
+        this.filter = (avant && avant !== 'none' ? avant + ' ' : '') + 'url(#moalim-encre-retour)';
+        try { return orig.apply(this, arguments); } finally { this.filter = avant; }
+      };
+      f.__moalimPeinture = true;
+      cible[nom] = f;
+    }
+    Object.keys(REGLES).forEach(function (nom) { envelopper(C, nom); });
+    /* Ce script est chargé en dernier : une page a pu déjà envelopper les méthodes de SON contexte (la caméra de
+       commun.js recopie fill, stroke… sur l'objet), et celles-là ne passent plus par le prototype. On enveloppe aussi
+       ces copies, sur les canevas 2D déjà dessinés (un canevas WebGL répond null : rien n'y est touché). */
+    /* Les objets du lexique (« un objet, un seul dessin ») sont des peintures : on marque le temps de leur dessin.
+       Lexique.maths est de la craie (tangentes, asymptotes) : il n'est pas touché. */
+    var marquer = function (f) {
+      if (typeof f !== 'function' || f.__moalimObjet) return f;
+      var g = function () { enPeinture++; try { return f.apply(this, arguments); } finally { enPeinture--; } };
+      try { Object.keys(f).forEach(function (k) { g[k] = f[k]; }); g.prototype = f.prototype; } catch (e) { /* rien */ }
+      g.__moalimObjet = true;
+      return g;
+    };
+    var marquerObjet = function (o, sauf) {
+      if (!o || typeof o !== 'object' || o.__moalimObjets) return;
+      try { Object.defineProperty(o, '__moalimObjets', { value: true }); } catch (e) { return; }
+      Object.keys(o).forEach(function (k) {
+        if (sauf && sauf.indexOf(k) >= 0) return;
+        try { var d = Object.getOwnPropertyDescriptor(o, k); if (d && d.writable && typeof o[k] === 'function') o[k] = marquer(o[k]); } catch (e) { /* propriété figée */ }
+      });
+    };
+    /* Seuls les objets PEINTS : verrerie et instruments réels, molécules, êtres vivants. Restent craie : les maths, la
+       physique (symboles de circuit, vecteurs, trajectoires, ondes), et dans le lexique général les formules, les
+       allumages, les charges et les schémas de couches de l'atome. */
+    var CRAIE_DU_LEXIQUE = ['formule', 'allume', 'charge', 'graine', 'rgba', 'couche', 'placesCouche', 'placeVide', 'placesNuage',
+      'repartition', 'positionsChaine', 'cheminCretes', 'atomeModele'];
+    var marquerBibliotheques = function () {
+      var L = window.Lexique;
+      if (L && typeof L === 'object') {
+        marquerObjet(L, CRAIE_DU_LEXIQUE);
+        ['chimie', 'reel', 'genetique', 'muscle'].forEach(function (k) { marquerObjet(L[k]); });
+      }
+      ['LaboReel', 'Molecules', 'MoleculesPeintes'].forEach(function (k) { marquerObjet(window[k]); });
+    };
+    marquerBibliotheques();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', marquerBibliotheques);
+    enveloppesInstance = function () {
+      var liste = document.querySelectorAll('canvas');
+      for (var i = 0; i < liste.length; i++) {
+        var x = null;
+        try { x = liste[i].getContext('2d'); } catch (e) { x = null; }
+        if (!x) continue;
+        Object.keys(REGLES).forEach(function (nom) { if (Object.prototype.hasOwnProperty.call(x, nom)) envelopper(x, nom); });
+      }
+    };
+  })();
   function appliquer(mode) {
     var racine = document.documentElement;
     if (!racine) return;
     racine.setAttribute('data-tableau', mode === 'clair' ? 'clair' : 'sombre');
+    var avant = peintureVraie;
+    peintureVraie = mode === 'clair';
+    if (peintureVraie) enveloppesInstance();
+    // une figure immobile ne se redessine pas seule : on lui demande de le faire
+    if (avant !== peintureVraie) setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { /* vieux navigateur */ } }, 0);
     if (mode !== 'clair' || document.getElementById('moalim-encre-retour')) return;
     var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
