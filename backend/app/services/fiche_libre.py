@@ -265,7 +265,10 @@ _MARQUES_DE_QUESTION = re.compile(
 _MARQUES_DE_DEMANDE = re.compile(
     r"\b(?:donne[- ]?moi|donnez[- ]moi|entra[iî]ne[- ]?moi|teste[- ]?moi|parle[- ]?moi|montre[- ]?moi|ouvre|"
     r"r[ée]vis\w*|exercices?|animation|simulation|reviens|revenons|retourne|retournons)\b|عطيني|تمرين|وريني|ورّيني|"
-    r"نراجعو|راجع معايا|رجع ل|نرجعو ل|رجعنا ل|نرجع ل", re.IGNORECASE)
+    r"نراجعو|راجع معايا|رجع ل|نرجعو ل|رجعنا ل|نرجع ل|"
+    # (12/12/2026, rejeu : « رسم ليا la courbe ديال f(x) = x² − 4x + 3 » n'était pas une question ; le tuteur
+    # expliquait la diapositive ouverte, « Le miroir y = x »)
+    r"\b(?:trace[rz]?|dessine[rz]?|dessine[- ]moi|repr[ée]sente[rz]?)\b|رسم|نرسم", re.IGNORECASE)
 _MOTS_DE_DEMANDE = {"autre", "encore", "revise", "reviser", "revision", "exercice", "exercices", "animation",
                     "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد",
                     # le bouton « Exercice » : « … de type BAC marocain sur le sujet en cours, avec correction détaillée »

@@ -382,6 +382,9 @@ def _annexe(diapo: dict, demande: str) -> bool:
     d = (demande or "").lower()
     if t.startswith("rappel") and "rappel" not in d:
         return True
+    # (12/12/2026, rejeu : « la courbe ديال uC ف la charge » ouvrait « La carte du chapitre : un réservoir de charges »)
+    if t.startswith("la carte du chapitre") and not re.search(r"carte|plan|خريطة", d):
+        return True
     if ("national" in t or t.startswith(("à toi", "a toi"))) and not re.search(r"national|bac|باك|وطني|examen|exerci|تمرين", d):
         return True
     return diapo["type"] in _TYPES_QUIZ
@@ -533,15 +536,17 @@ def consigne_tableau(si_besoin: bool = False, schemas: Iterable[dict] = ()) -> s
               "Deux lignes spéciales existent, UNE seule par tableau, juste sous le titre ; le dessin prend la moitié "
               "de l'écran : alors un titre de QUATRE mots au plus et TROIS lignes écrites au plus, de SIX mots ou "
               "d'UNE petite formule chacune (dix signes : pas de longue égalité à côté d'un dessin) :\n"
-              "- il demande l'ALLURE d'une fonction (« la courbe de », « trace », « رسم ») : `courbe: f(x) = ln(x) sur "
-              "[0 ; 6]` — une seule variable, des NOMBRES seulement (pas de lettre comme E, τ ou λ), un intervalle de "
+              "- il demande l'ALLURE d'une fonction (« la courbe de », « trace », « رسم ») : la DEUXIÈME ligne, DANS "
+              "<tableau>, sans chevrons ni balise, est `courbe: f(x) = ln(x) sur [0 ; 6]` — une seule variable, des NOMBRES seulement (pas de lettre comme E, τ ou λ), un intervalle de "
               "14 unités au plus ; c'est l'écran qui calcule et trace les points.")
     schemas = [s for s in (schemas or ()) if s.get("id")][:3]
     if schemas:
         texte += ("\n- un schéma DÉJÀ dessiné montre ce qu'il demande : `schema: IDENTIFIANT`, avec l'un de ces "
                   "identifiants recopié tel quel, et seulement s'il montre vraiment SA question :\n"
                   + "\n".join(f"    {s['id']} — {s['titre']}" for s in schemas)
-                  + "\n  Tu en parles alors en une phrase (« شوف le schéma… »). Aucun autre identifiant n'existe.")
+                  + "\n  Cette ligne est la DEUXIÈME, DANS <tableau>. Si l'un d'eux montre sa question, mets-le : un "
+                  "dessin juste vaut mieux que trois lignes. Tu en parles alors en une phrase (« شوف le schéma… »). "
+                  "Aucun autre identifiant n'existe.")
     else:
         texte += ("\n- aucun schéma prêt pour cette question : pas de ligne `schema:`, et ne dis pas « regarde le "
                   "schéma ».")
@@ -600,7 +605,7 @@ def _sans_piege_d_ecran(x: str) -> str:
 
 
 _COMMANDE = re.compile(r"\\[a-zA-Z]+")
-_LARGEUR_A_COTE_D_UN_DESSIN = 13
+_LARGEUR_A_COTE_D_UN_DESSIN = 11
 
 
 def _formule_trop_large(x: str) -> bool:
@@ -608,7 +613,9 @@ def _formule_trop_large(x: str) -> bool:
     ligne, une formule non — elle serait coupée (vu : « lim 1/x = +∞ » coupé après le « + »)."""
     for f in re.findall(r"\$([^$]+)\$", x):
         nu = _COMMANDE.sub(lambda c: "" if c.group(0) in ("\\dfrac", "\\frac", "\\left", "\\right", "\\mathrm",
-                                                         "\\text") else "m", f)
+                                                         "\\text") else
+                            "mmm" if c.group(0) in ("\\lim", "\\arg", "\\cos", "\\sin", "\\tan", "\\exp", "\\log")
+                            else "m", f)
         if len(re.sub(r"[\s{}^_\\]", "", nu)) > _LARGEUR_A_COTE_D_UN_DESSIN:
             return True
     return False
@@ -628,8 +635,12 @@ def tableau_en_ui(brut: str, schemas: Iterable[dict] = ()) -> str:
     sous le titre ; une ligne de dessin qu'on ne sait pas faire juste n'est ni tracée ni écrite."""
     import json as _json
     from app.services import dessin_du_tuteur
-    corps = re.sub(r"</?tableau>", "", brut or "", flags=re.I)
-    lignes = [re.sub(r"^[\s\-•*]+", "", x).strip() for x in corps.splitlines()]
+    corps = re.sub(r"</?tableau>", "\n", brut or "", flags=re.I)
+    # (12/12/2026, rejeu) la ligne de dessin écrite après </tableau>, entre chevrons ou dans <montrer> :
+    # « <courbe: f(x) = ln(x) sur [0 ; 6]> », « <montrer>courbe: …</montrer> » — c'est la même ligne
+    corps = re.sub(r"</?montrer>", "\n", corps, flags=re.I)
+    corps = re.sub(r"<\s*((?:courbe|graphe|graphique|sch[ée]ma)\s*:[^<>\n]*)>", r"\n\1\n", corps, flags=re.I)
+    lignes = [re.sub(r"^[\s\-•*`]+", "", x).strip().rstrip("`").strip() for x in corps.splitlines()]
     lignes = [x for x in lignes if x]
     if not lignes:
         return ""

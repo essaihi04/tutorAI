@@ -798,6 +798,11 @@ _RE_DFRAC_GENOTYPE = re.compile(
 )
 
 
+_RE_FORMULE_PAS_GENOTYPE = re.compile(
+    r"[=≈≡<>≤≥^]|\\(?:lim|to|ln|exp|log|sqrt|approx|equiv|times|cdot|int|sum|pi|infty|Delta|tau|lambda|theta|sin|cos"
+    r"|tan|arg|mathrm|vec|text)\b")
+
+
 def _promote_diploid_genotype(text: str) -> str:
     """Rewrite single-bar `\\dfrac{A}{a}` → double-bar `\\dfrac{A}{\\overline{a}}`.
 
@@ -808,10 +813,17 @@ def _promote_diploid_genotype(text: str) -> str:
     """
     if not text or not isinstance(text, str) or "\\dfrac" not in text:
         return text or ""
+    # (12/12/2026, vu au tableau du tuteur : « lim 1/x » écrit avec une barre sur x, 1/x̄.) Une FORMULE de maths ou
+    # de physique n'est pas un génotype : une égalité, une limite, un nombre, une dérivée (dq/dt) gardent leur fraction.
+    if _RE_FORMULE_PAS_GENOTYPE.search(text):
+        return text
 
     def _repl(m: re.Match) -> str:
         num = m.group(1)
         denom = m.group(2).strip()
+        if re.fullmatch(r"[\d\s.,]+", num.strip()) or re.fullmatch(r"[\d\s.,]+", denom) \
+                or re.fullmatch(r"d[a-zA-Z]", denom):
+            return m.group(0)
         if not denom:                          # gamete → keep haploid
             return m.group(0)
         if "\\overline" in denom or "\\underline" in denom:

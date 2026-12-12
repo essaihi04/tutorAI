@@ -195,3 +195,62 @@ def test_une_ligne_trop_longue_est_coupee_a_une_idee_entiere():
         "4. Les sites de l'actine se libèrent"
     court = "1. Ouverture du circuit : i passe brusquement à zéro"
     assert ec._ligne_entiere(court) == court
+
+
+# ── Vu à l'écran (724×350 et 1366×768, 12/12/2026) ───────────────────────────────────────────────────────────
+
+def test_une_division_que_l_ecran_casserait_reste_ecrite_en_clair():
+    """« τ = x_f / x_max = 10^(−pH) / C » s'affichait en LaTeX brut, en rouge : l'écran en faisait une fraction."""
+    assert "∕ C" in ec._sans_piege_d_ecran("3. τ = x_f / x_max = 10^(−pH) / C")
+    for sure in ("v = d / Δt", "τ = x_f / x_max", "K_A = [A⁻]·[H₃O⁺] / [AH]", "$\\tau = \\dfrac{x_f}{x_{max}}$"):
+        assert ec._sans_piege_d_ecran(sure) == sure
+
+
+def test_a_cote_d_un_dessin_une_longue_formule_n_est_pas_ecrite():
+    """La colonne écrite est étroite à côté d'un dessin : « lim 1/x = +∞ » était coupé après le « + »."""
+    ui = ec.tableau_en_ui("<tableau>\nCourbe de 1/x\ncourbe: f(x) = 1/x sur [-4 ; 4]\n"
+                          "1. $\\lim_{x \\to 0^+} \\dfrac{1}{x} = +\\infty$\n2. Asymptote verticale : x = 0\n"
+                          "3. $\\ln 1 = 0$\n</tableau>")
+    lignes = _lignes(ui)
+    assert [l["type"] for l in lignes] == ["title", "graph", "step", "box"]
+    assert not any("lim" in l.get("content", "") for l in lignes)
+    # sans dessin, la même formule a toute la largeur : elle est écrite
+    seul = _lignes(ec.tableau_en_ui("<tableau>\nLimite en 0\n1. $\\lim_{x \\to 0^+} \\dfrac{1}{x} = +\\infty$\n"
+                                    "2. Asymptote verticale : x = 0\n</tableau>"))
+    assert any("lim" in l["content"] for l in seul)
+
+
+# ── Vu au rejeu avec le vrai modèle (12/12/2026) ─────────────────────────────────────────────────────────────
+
+def test_la_ligne_de_dessin_ecrite_hors_du_tableau_ou_entre_chevrons_est_tracee():
+    """Le modèle a écrit « <courbe: …> » après </tableau>, puis « <montrer>courbe: …</montrer> » : la ligne brute
+    s'affichait dans le cadre vert du résultat."""
+    for brut in ("<tableau>\nCourbe de ln x\n1. Domaine : x > 0\n2. ln 1 = 0\n</tableau>\n\n<courbe: f(x) = ln(x) sur [0 ; 6]>",
+                 "<tableau>\nCourbe de ln x\n1. Domaine : x > 0\n2. ln 1 = 0\n</tableau>\n"
+                 "<montrer>courbe: f(x) = ln(x) sur [0 ; 6]</montrer>",
+                 "<tableau>\nCourbe de ln x\n`courbe: f(x) = ln(x) sur [0 ; 6]`\n1. Domaine : x > 0\n2. ln 1 = 0\n</tableau>"):
+        lignes = _lignes(ec.tableau_en_ui(brut))
+        assert [l["type"] for l in lignes] == ["title", "graph", "step", "box"], brut
+        assert not any("courbe:" in str(l.get("content", "")).lower() for l in lignes if l["type"] != "graph")
+
+
+def test_demander_de_tracer_une_courbe_est_une_question():
+    assert fiche_libre.nouvelle_question("رسم ليا la courbe ديال f(x) = x² − 4x + 3")
+    assert fiche_libre.nouvelle_question("trace la courbe de f(x) = 1/x")
+
+
+def test_la_carte_du_chapitre_ne_repond_pas_a_une_question_precise():
+    q = "كيفاش كتجي la courbe ديال uC ف la charge ديال condensateur"
+    d = ec.pour_la_demande(fiche_libre.trouver(q), q)
+    assert d is None or not d["titre"].lower().startswith("la carte du chapitre")
+
+
+def test_une_formule_n_est_pas_un_genotype():
+    """« lim 1/x » s'affichait avec une barre sur x : le correcteur des génotypes (deux barres) prenait toute
+    fraction courte pour un génotype."""
+    from app.websockets.session_handler import _promote_diploid_genotype as deux_barres
+    for formule in ("\\lim_{x\\to 0^+} \\dfrac{1}{x} = +\\infty", "\\tau = \\dfrac{L}{R}", "\\dfrac{dq}{dt}",
+                    "\\dfrac{1}{2}", "i = \\dfrac{E}{R}"):
+        assert deux_barres(formule) == formule, formule
+    assert deux_barres("\\dfrac{L}{r}") == "\\dfrac{L}{\\overline{r}}"          # le génotype garde ses deux barres
+    assert deux_barres("\\dfrac{A}{}") == "\\dfrac{A}{}"                        # le gamète, une seule
