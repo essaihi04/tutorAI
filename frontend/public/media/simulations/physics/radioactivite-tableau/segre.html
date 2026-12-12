@@ -340,7 +340,8 @@ function dessinerZones(c) {
   c.repere('zone_beta_plus', c1, d1, c2 - c1, d2 - d1, 'la zone orange : excès de protons → β⁺');
   const [e1, f1] = XY(83, 150), [e2, f2] = XY(100, 112);
   c.repere('zone_alpha', e1 - 2, f1, e2 - e1 + 4, f2 - f1, 'la zone jaune : noyaux lourds → α');
-  for (const [id, i, j, txt] of [['fleche_beta_moins', 1, -1, 'β⁻ : vers (Z+1, N−1)'], ['fleche_beta_plus', -1, 1, 'β⁺ : vers (Z−1, N+1)'], ['fleche_alpha', -2, -2, 'α : vers (Z−2, N−2)']]) {
+  // (11 décembre 2026) Les flèches ne se montrent qu'une fois tracées : avant, l'anneau entourait une grille encore vide.
+  if (S.fait || S.t >= a_('fleches') + .6) for (const [id, i, j, txt] of [['fleche_beta_moins', 1, -1, 'β⁻ : vers (Z+1, N−1)'], ['fleche_beta_plus', -1, 1, 'β⁺ : vers (Z−1, N+1)'], ['fleche_alpha', -2, -2, 'α : vers (Z−2, N−2)']]) {
     const [x0, y0] = GXY(0, 0), [x, y] = GXY(i, j);
     c.repere(id, Math.min(x0, x) - 8, Math.min(y0, y) - 8, Math.abs(x - x0) + 16, Math.abs(y - y0) + 16, 'la flèche ' + txt);
   }

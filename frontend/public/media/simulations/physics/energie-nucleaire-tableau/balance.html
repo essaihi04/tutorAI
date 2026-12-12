@@ -466,7 +466,8 @@ function dessinerMasses(c) {
   for (const [nom, lignes] of gs) {
     const ys = Y[nom], X = pl.X[nom];
     const id = { delta_m: 'delta_m', energie: 'energie', par_nucleon: 'par_nucleon' }[nom];
-    if (id) {
+    // (11 décembre 2026) Δm, E_ℓ et E_ℓ/A ne sont pointables qu'une fois leur moment venu : avant, l'anneau entourait une case vide.
+    if (id && vu(nom)) {
       const lib = { delta_m: 'le défaut de masse Δm', energie: REAC() ? 'l’énergie libérée' : 'l’énergie de liaison E_ℓ', par_nucleon: 'l’énergie de liaison par nucléon E_ℓ/A' }[id];
       c.repere(id, X - 6, ys[0] - 20, pl.W[nom], ys[ys.length - 1] - ys[0] + 8 + TL * 1.25, lib);
     }

@@ -224,6 +224,7 @@ function moments() { const m = {}; let i = 0; for (const k of Object.keys(PRESET
 function regler(p) { Object.assign(P, p); if (rTheta) rTheta.maj(P.theta); if (rC) rC.maj(P.c); if (rN) rN.maj(P.n); }
 function playUntil(q) {
   const pr = PRESETS[q.moment]; if (!pr) return;
+  S.moment = q.moment;
   S.fantomes = (pr.fantomes || []).map(g => ({ id: g.id, p: { ...g.p } }));
   if (pr.p) { regler(pr.p); S.cur = null; lancer(pr.id, 'Je trace ' + pr.motif + '…'); S.montre = { ...(pr.montre || {}) }; }
   else { if (S.fantomes.length) regler(S.fantomes[S.fantomes.length - 1].p); S.cur = null; S.t = 0; S.running = false; S.pause = false; S.fait = S.fantomes.length > 0; S.montre = { ...(pr.montre || {}) }; $('run').textContent = 'Mélanger'; bulle($('feedback'), 'Regarde : ' + pr.motif + '.'); }
@@ -243,7 +244,7 @@ function ceQuiSeVoit() {
 function start() { lancer(); }
 function pause() { if (!S.running) return; S.running = false; S.pause = true; $('run').textContent = 'Reprendre'; bulle($('feedback'), 'Arrêt sur image.'); pont.noter('pause'); pont.emettre(); }
 function resume() { if (S.running || !S.pause) return start(); S.running = true; S.pause = false; $('run').textContent = 'Pause'; pont.noter('resume'); pont.emettre(); }
-function reset() { S.t = 0; S.running = false; S.pause = false; S.fait = false; S.cur = null; S.fantomes = []; S.montre = {}; scene.sale = true; $('run').textContent = 'Mélanger'; bulle($('feedback'), accueil); pont.emettre(); }
+function reset() { S.moment = null; S.t = 0; S.running = false; S.pause = false; S.fait = false; S.cur = null; S.fantomes = []; S.montre = {}; scene.sale = true; $('run').textContent = 'Mélanger'; bulle($('feedback'), accueil); pont.emettre(); }
 function setParameters(p) {
   const q = {};
   if (Number.isFinite(+p.theta_c)) q.theta = Math.min(60, Math.max(20, Math.round(+p.theta_c / 5) * 5));
@@ -280,7 +281,9 @@ const pont = protocole({ id: config.id, commandes, config,
   texte: VUE === 'temperature'
     ? 'Courbe n(I₂)(t) de H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, [I⁻]₀ = 0,1 mol/L, n(H₂O₂)₀ = 2 mmol. Curseur de température 20 à 60 °C. 20 °C : palier vers 30 min ; 40 °C : vers 10 min ; même palier 2 mmol. Les courbes d’avant restent en pointillés.'
     : 'Courbe n(I₂)(t) de H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O à 20 °C. Curseurs [I⁻]₀ (0,1 à 0,3 mol/L) et n(H₂O₂)₀ (1 à 4 mmol). [I⁻]₀ plus grande : palier atteint plus tôt, même palier ; H₂O₂ est limitant : le palier vaut n(H₂O₂)₀.',
-  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : (S.fait ? 'finished' : 'idle'), ce_qui_se_voit: ceQuiSeVoit(), moments: moments(),
+  // (11/12/2026, élève testeur flèche) une courbe finie au milieu des moments du tuteur n'est pas « finished » : le kit
+  // refuse tout play_until après « finished », la courbe à 40 °C (tl_f4) et le piège (tl_f7) ne se traçaient jamais.
+  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : (S.fait ? (S.moment && S.moment !== Object.keys(PRESETS).at(-1) ? 'paused' : 'finished') : 'idle'), ce_qui_se_voit: ceQuiSeVoit(), moments: moments(),
     parameters: VUE === 'temperature' ? { theta_c: P.theta } : { c_iodure: P.c, n_h2o2_mmol: P.n }, vue: VUE, time_min: +Math.min(S.t, TMAX).toFixed(1),
     courbes_precedentes: S.fantomes.map(g => nomDe(g.p)) }),
   progression: () => (S.fait ? 1 : 0),

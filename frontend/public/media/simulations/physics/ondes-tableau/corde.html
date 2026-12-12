@@ -135,6 +135,7 @@ const dessins = {
     c.direct(() => {
       courbeTemps(c, Tx, oy, 80, yS, Math.min(S.t, 2.0), 'cyan');
       courbeTemps(c, Tx, oy, 80, tt => yS(tt - tau), Math.min(S.t, 2.0), 'orange');
+      c.repere('courbes', Tx(0) - 6, oy - 104, Tx(2.0) - Tx(0) + 12, 108, 'les deux courbes : y_S(t) et y_M(t)');
       c.texte('y_S(t)', Tx(THETA / 2) - 6, oy - 92, { couleur: 'cyan', align: 'center', taille: f(16) });
       if (S.t > tau + THETA / 2) c.texte('y_M(t)', Tx(tau + THETA / 2) + 4, oy - 92, { couleur: 'orange', align: 'center', taille: f(16) });
       if (S.t >= tau) {
@@ -183,6 +184,7 @@ const dessins = {
       corde(c, oy1, t, 60, { source: false, epaisseur: 4.5 });
       if (t >= ARRET - 1e-6) {
         c.fleche(X(V * t) + 40, oy1 - 60, X(V * t) + 4, oy1 - 8, { couleur: 'jaune' }).texte('front : à droite', X(V * t) + 44, oy1 - 64, { couleur: 'jaune', taille: f(15) });
+        c.repere('front_droite', X(V * t) - 4, oy1 - 84, 170, 82, 'le front, à droite (photo)');
         c.direct(() => P.perle(c.ctx, X(S.xM), oy1, 6.5, 'orange'));
         c.texte('M', X(S.xM), oy1 + 38, { couleur: 'orange', align: 'center', taille: f(15) });
       }
@@ -193,7 +195,10 @@ const dessins = {
     c.repere('axe_t', X(2) - 20, oy2 - 14, 90, 30, 'axe : le temps t');
     c.direct(() => {
       courbeTemps(c, Tx, oy2, 60, tt => yS(tt - S.xM / V), Math.min(S.t, 2.0), 'orange');
-      if (S.t >= S.xM / V + 0.05) c.fleche(Tx(S.xM / V) - 40, oy2 - 62, Tx(S.xM / V) - 4, oy2 - 8, { couleur: 'jaune' }).texte('front : à gauche', Tx(S.xM / V) - 44, oy2 - 66, { couleur: 'jaune', taille: f(15), align: 'right' });
+      if (S.t >= S.xM / V + 0.05) {
+        c.fleche(Tx(S.xM / V) - 40, oy2 - 62, Tx(S.xM / V) - 4, oy2 - 8, { couleur: 'jaune' }).texte('front : à gauche', Tx(S.xM / V) - 44, oy2 - 66, { couleur: 'jaune', taille: f(15), align: 'right' });
+        c.repere('front_gauche', Tx(S.xM / V) - 166, oy2 - 86, 170, 84, 'le front, à gauche (film du point M)');
+      }
     });
     c.texte('Même forme, renversée : lis l\'axe avant de lire une valeur.', L / 2, 412, { couleur: 'vert', align: 'center', taille: f(16) });
   },
