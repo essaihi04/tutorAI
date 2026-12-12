@@ -10,7 +10,10 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -71,25 +74,25 @@ const FIGS = {
     ['Em', '2-2-2 : E_m = 1,8·10⁻⁶ J', 'Question 2-2-2 : point à t = 1,8 ms sur la courbe : u_C = 8 V ; E_m = E − ½·C·u_C² ; encadré : E_m = ½·C·(10² − 8²) = 1,8·10⁻⁶ J.'],
     ['fin', 'figure complète', 'LC idéal : E = ½·C·U_m² = 5·10⁻⁶ J reste constante.']] },
   fig_2020N: { titre: 'Du pseudo-périodique à l’entretien (national 2020 N)', etapes: [
-    ['enonce', 'l’énoncé', 'Énoncé : bobine L = 1 H, r = 10 Ω ; conducteur ohmique R = 90 Ω ; condensateur C chargé, puis décharge.'],
-    ['courbe_uC', 'la courbe u_C(t)', 'Graphe en haut à gauche : u_C(t) rouge pseudo-périodique, t (ms) de 0 à 30 ; sommets qui baissent ; T = 10 ms.'],
-    ['regime', 'II-1 : pseudo-périodique', 'Question II-1, écrit : régime pseudo-périodique (R + r = 100 Ω).'],
+    ['enonce', 'le montage du sujet', 'Le montage réel, à gauche : condensateur C chargé, résistor R = 90 Ω, bobine L = 1 H et r = 10 Ω, reliés par des câbles.'],
+    ['courbe_uC', 'la courbe u_C(t)', 'À droite, la figure 4 se trace : u_C(t) rouge pseudo-périodique, t (ms) de 0 à 30, pendant que le courant va et vient dans les câbles ; trois sommets s’allument (ils descendent) ; cote entre deux sommets : T = 10 ms.'],
+    ['regime', 'II-1 : pseudo-périodique', 'Question II-1, sous la figure : les sommets descendent → régime pseudo-périodique.'],
     ['equation', 'II-2 : l’équation en u_C', 'Question II-2 : LC·d²u_C/dt² + (R + r)·C·du_C/dt + u_C = 0.'],
-    ['C', 'II-3 : C = 2,5·10⁻⁶ F', 'Question II-3 : T ≈ T₀ = 10 ms ; encadré : C = T₀²/(4π²·L) = (10⁻²)²/(40 × 1) = 2,5·10⁻⁶ F.'],
-    ['entretien', 'III-1 : k₀ = 100 Ω', 'Question III-1 : on ajoute la boîte G (peinte) : u_G = k·i ; oscillations sinusoïdales pour k₀ = R + r = 100 Ω.'],
-    ['courbe_i', 'III-2 : la courbe i(t)', 'Question III-2 : graphe en bas à gauche (figure 6) : i(t) verte entretenue, i (mA) de −8 à 8, t (ms) de 0 à 30 : I_m = 8 mA, T₀ = 10 ms, part de 0 en descendant.'],
-    ['phase', 'III-2 : φ = +π/2', 'Question III-2 : i = I_m·cos(2πt/T₀ + φ) ; i(0) = 0 → cos φ = 0 → φ = ±π/2 ; i descend → sin φ > 0 → φ = +π/2 rad.'],
-    ['energie', 'III-3 : E_t = 3,2·10⁻⁵ J', 'Question III-3 : E_t = ½·L·I_m² = ½ × 1 × (8·10⁻³)² = 3,2·10⁻⁵ J.'],
-    ['Ee', 'III-4 : E_e ≈ 2,05·10⁻⁵ J', 'Question III-4 : point à 16 ms sur i(t) : i = 4,8 mA ; E_e = 3,2·10⁻⁵ − ½ × 1 × (4,8·10⁻³)² ≈ 2,05·10⁻⁵ J (encadré).'],
-    ['fin', 'figure complète', 'Entretenu : k₀ = R + r, le circuit oscille à la période propre T₀.']] },
+    ['C', 'II-3 : C = 2,5·10⁻⁶ F', 'Question II-3, encadré : T ≈ T₀ = 10 ms → C = T₀²/(4π²·L) = 2,5·10⁻⁶ F.'],
+    ['entretien', 'III-1 : k₀ = 100 Ω', 'Nouveau tableau (les lignes d’avant sont effacées) : la boîte G arrive dans le montage (u_G = k·i), le courant ne faiblit plus ; question III-1 : oscillations sinusoïdales pour k₀ = R + r = 100 Ω.'],
+    ['courbe_i', 'III-2 : la courbe i(t)', 'Question III-2 : la figure 6 se trace à droite : i(t) verte entretenue, i (mA) de −8 à 8, t (ms) de 0 à 30, part de 0 en descendant ; le niveau 8 mA s’allume, cote T₀ = 10 ms entre deux sommets ; écrit : I_m = 8 mA ; T₀ = 10 ms.'],
+    ['phase', 'III-2 : φ = +π/2', 'Question III-2 : i(0) = 0 → cos φ = 0 → φ = ±π/2 ; i commence par descendre → sin φ > 0 → φ = +π/2 rad.'],
+    ['energie', 'III-3 : E_t = 3,2·10⁻⁵ J', 'Nouveau tableau de lignes (le montage et la figure 6 restent) : question III-3 : E_t = ½·L·I_m² = ½ × 1 × (8·10⁻³)² = 3,2·10⁻⁵ J.'],
+    ['Ee', 'III-4 : E_e ≈ 2,05·10⁻⁵ J', 'Question III-4 : sur la figure 6, le point à 16 ms s’allume : i = 4,8 mA ; encadré : E_e = E_t − ½·L·i² = 3,2·10⁻⁵ − 1,15·10⁻⁵ ≈ 2,05·10⁻⁵ J.'],
+    ['fin', 'figure complète', 'Entretenu : k₀ = R + r, le circuit oscille à la période propre T₀, sans s’amortir.']] },
   fig_2025N: { titre: 'Pseudo-période et énergie perdue (national 2025 N)', etapes: [
-    ['enonce', 'l’énoncé', 'Énoncé : condensateur C₀ = 1 µF chargé à U₀ = 10 V ; décharge dans une bobine (L, r) seule.'],
-    ['equation', '2-1 : l’équation en u_C', 'Question 2-1 : L·C₀·d²u_C/dt² + r·C₀·du_C/dt + u_C = 0.'],
-    ['courbe', 'la courbe u_C(t)', 'Graphe quadrillé : u_C(t) rouge pseudo-périodique qui part de 10 V ; graduations 7, 4, −4 V ; flèche d’échelle « 7·10⁻⁵ s » = 1 carreau ; t_A au sommet suivant (7 V, pointillé), t_B au passage par zéro qui suit, comme sur la figure 3 du sujet.'],
-    ['periode', '2-2-1 : T = 2,8·10⁻⁴ s', 'Question 2-2-1 : cote de 0 à t_A : 4 carreaux ; T = 4 × 7·10⁻⁵ = 2,8·10⁻⁴ s.'],
-    ['signe_i', '2-2-2 : i < 0 entre t_A et t_B', 'Question 2-2-2 : entre t_A et t_B, u_C décroît : i = C₀·du_C/dt < 0.'],
-    ['dE_dt', '2-3 : dE_T/dt = −r·i²', 'Question 2-3 : dE_T/dt = C₀·u_C·du_C/dt + L·i·di/dt = i·(u_C + L·di/dt) = −r·i².'],
-    ['energie', '2-4 : |E_th| = 2,55·10⁻⁵ J', 'Question 2-4, encadré : |E_th| = ½·C₀·(U₀² − u_C(t_A)²) = ½ × 10⁻⁶ × (10² − 7²) = 2,55·10⁻⁵ J.'],
+    ['enonce', 'le montage du sujet', 'Le montage réel, à gauche : K en position 2, condensateur C₀ = 1 µF (chargé à U₀ = 10 V), bobine (L, r) seule, reliés par des câbles.'],
+    ['equation', '2-1 : l’équation en u_C', 'Question 2-1, sous le montage : L·C₀·d²u_C/dt² + r·C₀·du_C/dt + u_C = 0.'],
+    ['courbe', 'la courbe u_C(t)', 'À droite, la figure 3 du sujet se trace pendant que le courant va et vient dans les câbles : u_C(t) rouge pseudo-périodique qui part de 10 V ; graduations 7, 4, −4 V ; flèche d’échelle « 7·10⁻⁵ s » = 1 carreau ; t_A au sommet suivant (7 V, pointillé), t_B au passage par zéro qui suit.'],
+    ['periode', '2-2-1 : T = 2,8·10⁻⁴ s', 'Question 2-2-1 : sous la courbe, les 4 divisions du départ à t_A s’allument une à une (1, 2, 3, 4) ; T = 4 × 7·10⁻⁵ s = 2,8·10⁻⁴ s.'],
+    ['signe_i', '2-2-2 : i < 0 entre t_A et t_B', 'Question 2-2-2 : la portion de courbe de t_A à t_B est surlignée en jaune (elle descend) : u_C décroît → i = C₀·du_C/dt < 0.'],
+    ['dE_dt', '2-3 : dE_T/dt = −r·i²', 'Nouveau tableau de lignes (le montage et la figure restent) : question 2-3 : dE_T/dt = C₀·u_C·du_C/dt + L·i·di/dt = i·(u_C + L·di/dt) = −r·i².'],
+    ['energie', '2-4 : |E_th| = 2,55·10⁻⁵ J', 'Question 2-4 : les deux sommets (10 V au départ, 7 V à t_A) s’allument sur la figure ; |E_th| = ½·C₀·(U₀² − u_C(t_A)²) = ½ × 10⁻⁶ × (100 − 49) = 2,55·10⁻⁵ J (encadré).'],
     ['fin', 'figure complète', 'Cette énergie est partie en chaleur dans r (effet Joule).']] },
 };
 let fig = FIGS[P.get('fig')] ? P.get('fig') : 'fig_prerequis';
@@ -103,7 +106,9 @@ const craie = scene.craie;
 /* Même cadre que commun.js, mais l’écriture suit l’horloge de la figure (S.tw) : le tuteur peut la figer sur une étape. */
 scene.cadre = function (graine) {
   const W = craie.W, H = craie.H, VH = 420;
-  disposer(Math.round(Math.min(760 * 2.1, Math.max(760, VH * W / Math.max(1, H)))));
+  const Lv = Math.round(Math.min(760 * 2.1, Math.max(760, VH * W / Math.max(1, H))));
+  disposer(Lv);
+  if (VIVANTES.has(fig)) D.L = Lv;   // ces figures se disposent elles-mêmes sur toute la largeur de l’écran (téléphone couché compris)
   craie.debut(graine, S.tw);
   const s = Math.min(W / D.L, H / VH);
   scene.s = s; scene.ox = (W - D.L * s) / 2; scene.oy = (H - VH * s) / 2;
@@ -230,12 +235,15 @@ function graphe(c, g) {
   const nb = v => String(+v.toFixed(4)).replace('.', ',').replace('-', '−');
   c.fleche(X(g.xmin), Y(0), X(g.xmax) + 16, Y(0), { couleur: 'blanc', largeur: 2 });
   c.fleche(X(0), Y(g.ymin), X(0), Y(g.ymax) - 14, { couleur: 'blanc', largeur: 2 });
-  for (const v of g.xt || []) { c.ligne(X(v), Y(0) - 4, X(v), Y(0) + 4, { couleur: 'blanc', largeur: 1.4, duree: .04 }); c.texte(nb(v), X(v), Y(0) + 17, { couleur: 'blanc', align: 'center', taille: 12, duree: .1 }); }
+  // xtBas : les graduations du temps s’écrivent SOUS le graphe (sur l’axe, une courbe qui coupe l’axe les barrait)
+  const yxt = g.xtBas ? Y(g.ymin) + 17 : Y(0) + 17;
+  for (const v of g.xt || []) { c.ligne(X(v), Y(0) - 4, X(v), Y(0) + 4, { couleur: 'blanc', largeur: 1.4, duree: .04 }); c.texte(nb(v), X(v), yxt, { couleur: 'blanc', align: 'center', taille: 12, duree: .1 }); }
   for (const v of g.yt || []) { c.ligne(X(0) - 4, Y(v), X(0) + 4, Y(v), { couleur: 'blanc', largeur: 1.4, duree: .04 }); c.texte(nb(v), X(0) - 7, Y(v) + 4, { couleur: 'blanc', align: 'right', taille: 12, duree: .1 }); }
   c.texte('0', X(0) - 7, Y(0) + 15, { couleur: 'blanc', align: 'right', taille: 12 });
   c.texte(g.yl, X(0) + 8, Y(g.ymax) - 6, { couleur: 'cyan', taille: 15 });
   // xlBas : « t (ms) » sous la ligne des graduations, là où la courbe ne passe pas (sinon il la chevauchait).
-  if (g.xlBas) c.texte(g.xl, X(g.xmax) + 16, Y(0) + 33, { couleur: 'cyan', align: 'right', taille: 14 });
+  if (g.xtBas) c.texte(g.xl, X(g.xmax) + 16, yxt, { couleur: 'cyan', align: 'right', taille: 14 });
+  else if (g.xlBas) c.texte(g.xl, X(g.xmax) + 16, Y(0) + 33, { couleur: 'cyan', align: 'right', taille: 14 });
   else c.texte(g.xl, X(g.xmax) + 16, Y(0) - 8, { couleur: 'cyan', align: 'right', taille: 14 });
   return { X, Y };
 }
@@ -243,6 +251,42 @@ function graphe(c, g) {
 function barrer(c, x, y, w, h) { c.ligne(x, y, x + w, y + h, { couleur: 'jaune', largeur: 3 }).ligne(x + w, y, x, y + h, { couleur: 'jaune', largeur: 3 }); }
 /** Oscillation amortie qui part d’un sommet : A·k^(t/T)·(cos + a·sin), a = −ln k/(2π) (dérivée nulle à t = 0 ; sommets à t = nT valant A·kⁿ). */
 const amortie = (A, T, k) => { const a = -Math.log(k) / (2 * Math.PI); return t => A * k ** (t / T) * (Math.cos(2 * Math.PI * t / T) + a * Math.sin(2 * Math.PI * t / T)); };
+
+// ───────────────────────── Nationaux en tableaux successifs, montage réel (12 décembre 2026) ─────────────────────────
+/* Les figures listées ici ont un montage vivant (le courant se voit dans les câbles) : elles se redessinent même à l’arrêt. */
+const VIVANTES = new Set(['fig_2020N', 'fig_2025N']);
+const horloge = () => performance.now() / 1000;
+const TRACE = {};   // part déjà tracée des courbes à l’image d’avant : le courant du montage la suit
+/** Vrai quand l’écriture a dépassé l’étape `nom` (relevée à l’image d’avant) : le tableau qui finit là est effacé. */
+const apres = nom => M[nom] !== undefined && S.tw > M[nom] + .3;
+/** Un tableau effacé : rien ne se voit, mais l’écriture avance comme s’il était là (les étapes gardent leurs instants). */
+function fantome(c, efface, fn) {
+  if (!efface) return fn();
+  const ctx = c.ctx; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip();
+  try { fn(); } finally { ctx.restore(); }
+}
+/** Taille des lignes de réponse : lisible sur un téléphone couché (jamais sous le plancher du kit). */
+const tailleLigne = c => Math.max(21, Math.ceil((c.tailleMin || 15) / (c.echelle || 1)) + 1);
+/** Part déjà tracée (0 → 1) d’un élément écrit entre les curseurs cur0 et cur1. */
+const part01 = (c, cur0, cur1) => (!Number.isFinite(c.t) ? 1 : Math.max(0, Math.min(1, (c.t - cur0) / Math.max(.01, cur1 - cur0))));
+/** Le spot au bout d’une courbe en train de se tracer (comme sur l’écran d’un oscilloscope). */
+function spot(c, x, y, couleur) {
+  c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.shadowColor = couleur; ctx.shadowBlur = 14; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill(); ctx.restore(); });
+}
+/** Une ligne de réponse : le raisonnement en blanc, puis le résultat en vert (charte des couleurs). Renvoie sa largeur. */
+function ligneRes(c, x, y, avant, resultat, t) {
+  c.texte(avant, x, y, { couleur: 'blanc', taille: t });
+  const w = larg(c, avant, t) + t * .5;
+  c.texte(resultat, x + w, y, { couleur: 'vert', taille: t });
+  return w + larg(c, resultat, t);
+}
+/** Le montage réel du sujet (banc.js, instruments du kit) : posé dès que l’écriture arrive à `cur`, puis vivant. */
+function banc(c, cur, o) {
+  if (Number.isFinite(c.t) && c.t < cur) return null;
+  let g = null;
+  c.direct(() => { g = window.BancRLC.dessiner(c.ctx, { ...o, t: horloge(), i: o.i == null ? undefined : o.i }); });
+  return g;
+}
 
 // ───────────────────────── Les figures ─────────────────────────
 const DESSINS = {
@@ -429,110 +473,171 @@ const DESSINS = {
     });
   },
 
+  /* National 2020 N, refait le 12 décembre 2026 (« plus de réalisme », « plus simple ») : trois tableaux qui se suivent au
+   * lieu d’une seule page pleine. 1) le montage réel (banc.js, kit Lexique.reel) et la figure 4 qui se trace pendant que
+   * le courant va et vient dans les câbles, puis II-1 à II-3 ; 2) la boîte G arrive, la figure 6 se trace, III-1 et III-2 ;
+   * 3) la figure 6 reste, le point à 16 ms s’allume, III-3 et III-4. Chaque tableau efface les lignes du précédent
+   * (`fantome`) ; les moments et les repères gardent leurs noms (la voix et le pointage du cours ne changent pas). */
   fig_2020N(c) {
-    titre(c, 'Du pseudo-périodique à l’entretien (national 2020 N)', 'national 2020 N : régime, C, entretien, φ, énergie');
-    c.texte('Bobine L = 1 H, r = 10 Ω ; R = 90 Ω ; condensateur C chargé, puis décharge', 40, 70, { couleur: 'blanc', taille: 18 * D.kt, max: 600 + D.dxm * .8 });
-    peindre(c, ctx => bobinePeinte(ctx, 670 + D.dxm, 56));
-    c.repere('enonce', 32, 52, 712 + D.dxm, 28, 'L = 1 H ; r = 10 Ω ; R = 90 Ω');
-    marque(c, 'enonce'); c.pause(.4);
-    const gu = graphe(c, { x: 54, y: 98, w: 270, h: 92, xmax: 30, ymin: -5.5, ymax: 5.5, dx: 2.5, dy: 1, xt: [5, 10, 15, 20, 25], yt: [], xl: 't (ms)', xlBas: true, yl: 'u_C (V)' });   // y 98 : « u_C (V) » sous l’énoncé
-    const fu = amortie(5, 10, .6);
-    c.courbe(u => [gu.X(30 * u), gu.Y(fu(30 * u))], 140, { couleur: 'rouge', largeur: 2.4 });
-    c.repere('courbe_uC', 30, 78, 310 + D.gw, 128, 'u_C(t) pseudo-périodique, T = 10 ms');
-    marque(c, 'courbe_uC'); c.pause(.4);
-    const x = 364;
-    droite(c, () => {
-      c.texte('II-1 : régime pseudo-périodique (R + r = 100 Ω)', x, 96, { couleur: 'blanc', taille: 18, max: 380 });
-      c.repere('regime', x - 8, 78, 388, 26, 'régime pseudo-périodique');
+    const L = D.L, T = tailleLigne(c), x0 = 30, kb = .68, bx = 24 - 84 * kb, by = 50, gx = 346, gw = L - gx - 70;
+    const t1Efface = apres('C'), t2Efface = apres('phase');
+    titre(c, 'National 2020 N : le circuit (R, L, C) qui oscille', 'national 2020 N : régime, C, entretien, φ, énergie');
+    // ── Tableau 1 : la décharge (figure 4), questions II-1 à II-3 ──
+    fantome(c, t1Efface, () => {
+      // le banc : condensateur chargé au repos, puis le courant va et vient pendant que la courbe se trace (et après)
+      {
+        const u0 = TRACE.uC ?? 0, tau = u0 <= 0 ? 0 : u0 < 1 ? 30 * u0 : (horloge() * 7) % 36;
+        const i = tau > 30 ? 0 : -.95 * Math.sin(2 * Math.PI * tau / 10) * .6 ** (tau / 10);
+        banc(c, c.cur, { x: bx, y: by, k: kb, branche: 'RLG', g: 0, R: 90, i: u0 > 0 ? i : null });
+      }
+      c.texte('R = 90 Ω', bx + 282 * kb, by + 44 * kb, { couleur: 'blanc', taille: T, align: 'center' });
+      c.texte('C', bx + 194 * kb, by + 152 * kb, { couleur: 'rouge', taille: T + 2 });
+      c.texte('L = 1 H ; r = 10 Ω', bx + 265 * kb, by + 280 * kb + 20, { couleur: 'blanc', taille: T, align: 'center' });
+      c.repere('enonce', 16, by - 4, 306, 280 * kb + 34, 'le montage : C chargé, R = 90 Ω, bobine L = 1 H et r = 10 Ω');
+      marque(c, 'enonce'); c.pause(.4);
+      const gu = graphe(c, { x: gx, y: 74, w: gw, h: 158, xmax: 30, ymin: -5.5, ymax: 5.5, dx: 2.5, dy: 1, xt: [5, 10, 15, 20, 25], yt: [], xl: 't (ms)', xtBas: true, yl: 'u_C (V)', fixe: true });
+      const fu = amortie(5, 10, .6), cur0 = c.cur;
+      c.courbe(u => [gu.X(30 * u), gu.Y(fu(30 * u))], 160, { couleur: 'rouge', largeur: 2.8, duree: 6.5 });
+      const u = part01(c, cur0, c.cur);
+      if (!t1Efface && S.tw < 1e5) TRACE.uC = u;
+      if (u > 0 && u < 1) spot(c, gu.X(30 * u), gu.Y(fu(30 * u)), '#f87171');
+      // les sommets descendent : ils s’allument un à un, puis la pseudo-période se lit entre deux sommets
+      for (const t of [0, 10, 20]) { c.point(gu.X(t), gu.Y(fu(t)), 6, 'jaune'); c.pause(.3); }
+      for (const t of [10, 20]) c.ligne(gu.X(t), gu.Y(fu(t)) - 6, gu.X(t), gu.Y(4.5), { couleur: 'jaune', largeur: 1.4, pointille: [4, 4], duree: .2 });
+      c.cote(gu.X(10), gu.Y(4.5), gu.X(20), gu.Y(4.5), 'T = 10 ms', { couleur: 'jaune', largeur: 1.8, taille: T });
+      c.repere('courbe_uC', gx - 14, 52, gw + 40, 200, 'u_C(t) : les sommets descendent, T = 10 ms');
+      marque(c, 'courbe_uC'); c.pause(.4);
+      ligneRes(c, x0, 292, 'II-1 : les sommets descendent →', 'régime pseudo-périodique', T);
+      c.repere('regime', x0 - 8, 272, larg(c, 'II-1 : les sommets descendent → régime pseudo-périodique', T) + 16, 28, 'régime pseudo-périodique');
       marque(c, 'regime'); c.pause(.4);
-      c.texte('II-2 : LC·⟦d²u_C|dt²⟧ + (R + r)·C·⟦du_C|dt⟧ + u_C = 0', x, 134, { couleur: 'blanc', taille: 18, max: 380 });
-      c.repere('equation', x - 8, 106, 388, 38, 'LC·d²u_C/dt² + (R + r)·C·du_C/dt + u_C = 0');
+      ligneRes(c, x0, 338, 'II-2 :', 'LC·⟦d²u_C|dt²⟧ + (R + r)·C·⟦du_C|dt⟧ + u_C = 0', T);
+      c.repere('equation', x0 - 8, 308, larg(c, 'II-2 : LC·⟦d²u_C|dt²⟧ + (R + r)·C·⟦du_C|dt⟧ + u_C = 0', T) + 16, 46, 'LC·d²u_C/dt² + (R + r)·C·du_C/dt + u_C = 0');
       marque(c, 'equation'); c.pause(.4);
-      const r1 = encadre(c, 'II-3 : T ≈ T₀ = 10 ms ; C = ⟦T₀²|4π²·L⟧ = 2,5·10⁻⁶ F', x, 172, { taille: 17, align: 'left', couleur: 'rouge', max: 360 });
-      c.repere('C', r1.x - 4, r1.y - 4, (r1.w + 8) / D.kt, r1.h + 8, 'C = 2,5·10⁻⁶ F');
+      const r1 = encadre(c, 'II-3 : T ≈ T₀ = 10 ms → C = ⟦T₀²|4π²·L⟧ = 2,5·10⁻⁶ F', x0, 390, { taille: T, align: 'left', couleur: 'vert' });
+      c.repere('C', r1.x - 4, r1.y - 4, r1.w + 8, r1.h + 8, 'C = 2,5·10⁻⁶ F');
       marque(c, 'C'); c.pause(.4);
     });
-    peindre(c, ctx => boiteG(ctx, 694 + D.dxm, 192));
-    droite(c, () => {
-      c.texte('on ajoute G : u_G = k·i', x, 210, { couleur: 'blanc', taille: 18, max: 320 });
-      c.texte('III-1 : sinusoïdal pour k_0 = R + r = 100 Ω', x, 236, { couleur: 'blanc', taille: 18, max: 320 });
-      c.repere('entretien', x - 8, 190, 388, 54, 'u_G = k·i ; k₀ = R + r = 100 Ω');
-      marque(c, 'entretien'); c.pause(.4);
+    // ── Tableau 2 : l’entretien (figure 6), questions III-1 et III-2 ; le montage et la figure restent au tableau 3 ──
+    const curG = c.cur;                                     // la boîte G arrive à la place d’un câble
+    {
+      const g = Math.max(0, Math.min(1, (c.t - curG) / 1.1)), v0 = TRACE.i ?? 0, tau = v0 > 0 && v0 < 1 ? 30 * v0 : horloge() * 7;
+      banc(c, curG - .09, { x: bx, y: by, k: kb, branche: 'RLG', g, R: 90, i: g < 1 ? null : -.95 * Math.sin(2 * Math.PI * tau / 10) });
+    }
+    c.pause(1.2);
+    c.texte('R = 90 Ω', bx + 282 * kb, by + 44 * kb, { couleur: 'blanc', taille: T, align: 'center' });
+    c.texte('C', bx + 194 * kb, by + 152 * kb, { couleur: 'rouge', taille: T + 2 });
+    c.texte('G : u_G = k·i', bx + 265 * kb, by + 280 * kb + 20, { couleur: 'blanc', taille: T, align: 'center' });
+    fantome(c, t2Efface, () => {
+      ligneRes(c, x0, 292, 'III-1 : oscillations sinusoïdales pour', 'k₀ = R + r = 100 Ω', T);
+      c.repere('entretien', x0 - 8, 272, larg(c, 'III-1 : oscillations sinusoïdales pour k₀ = R + r = 100 Ω', T) + 16, 28, 'u_G = k·i ; k₀ = R + r = 100 Ω');
     });
-    const gi = graphe(c, { x: 54, y: 222, w: 270, h: 128, xmax: 30, ymin: -9.5, ymax: 9.5, dx: 2.5, dy: 2, xt: [5, 10, 15, 20, 25], yt: [8, 4, -4, -8], xl: 't (ms)', xlBas: true, yl: 'i (mA)' });
-    const fi = t => -8 * Math.sin(2 * Math.PI * t / 10);
-    c.courbe(u => [gi.X(30 * u), gi.Y(fi(30 * u))], 140, { couleur: 'vert', largeur: 2.4 });
-    droite(c, () => {
-      c.texte('III-2 : i(t) : I_m = 8 mA ; T₀ = 10 ms', x, 264, { couleur: 'vert', taille: 17, max: 380 });
-      c.repere('courbe_i', 30 - D.dx, 210, (310 + D.gw) / D.kt, 160, 'i(t) entretenue : I_m = 8 mA, T₀ = 10 ms');
+    marque(c, 'entretien'); c.pause(.4);
+    const gi = graphe(c, { x: gx, y: 74, w: gw, h: 164, xmax: 30, ymin: -9.5, ymax: 11.5, dx: 2.5, dy: 2, xt: [5, 10, 15, 20, 25], yt: [8, 4, -4, -8], xl: 't (ms)', xtBas: true, yl: 'i (mA)', fixe: true });
+    const fi = t => -8 * Math.sin(2 * Math.PI * t / 10), cur1 = c.cur;
+    c.courbe(u => [gi.X(30 * u), gi.Y(fi(30 * u))], 160, { couleur: 'vert', largeur: 2.8, duree: 6.5 });
+    const v = part01(c, cur1, c.cur);
+    if (v > 0 && v < 1) spot(c, gi.X(30 * v), gi.Y(fi(30 * v)), '#4ade80');
+    if (S.tw < 1e5) TRACE.i = v;
+    // I_m et T₀ se lisent sur la figure : le niveau 8 mA s’allume, puis la cote entre deux sommets
+    c.ligne(gi.X(0), gi.Y(8), gi.X(18), gi.Y(8), { couleur: 'jaune', largeur: 1.6, pointille: [5, 4], duree: .4 });
+    c.cercle(gi.X(0) - 16, gi.Y(8) - 3, 15, { couleur: 'jaune', largeur: 1.8, duree: .3 });
+    c.cote(gi.X(7.5), gi.Y(9.6), gi.X(17.5), gi.Y(9.6), 'T₀ = 10 ms', { couleur: 'jaune', largeur: 1.8, taille: T });
+    c.repere('courbe_i', gx - 40, 52, gw + 66, 206, 'i(t) entretenue : I_m = 8 mA, T₀ = 10 ms');
+    fantome(c, t2Efface, () => {
+      ligneRes(c, x0, 322, 'III-2 : sur la figure 6,', 'I_m = 8 mA ; T₀ = 10 ms', T);
       marque(c, 'courbe_i'); c.pause(.4);
-      c.texte('i(0) = 0 → cos φ = 0 → φ = ±⟦π|2⟧', x, 294, { couleur: 'blanc', taille: 17, max: 380 });
-      c.texte('i descend → sin φ > 0 → φ = +⟦π|2⟧ rad', x, 332, { couleur: 'blanc', taille: 17, max: 380 });
-      c.repere('phase', x - 8, 272, 388, 70, 'φ = +π/2 rad');
+      c.texte('i(0) = 0 → cos φ = 0 → φ = ±⟦π|2⟧', x0, 360, { couleur: 'blanc', taille: T });
+      ligneRes(c, x0, 401, 'i commence par descendre → sin φ > 0 →', 'φ = +⟦π|2⟧ rad', T);
+      c.repere('phase', x0 - 8, 330, larg(c, 'i commence par descendre → sin φ > 0 → φ = +⟦π|2⟧ rad', T) + 16, 84, 'φ = +π/2 rad');
       marque(c, 'phase'); c.pause(.4);
-      c.texte('III-3 : E_t = ½·L·I_m² = ½ × 1 × (8·10⁻³)² = 3,2·10⁻⁵ J', x, 360, { couleur: 'blanc', taille: 17, max: 380 });
-      c.repere('energie', x - 8, 344, 388, 22, 'E_t = 3,2·10⁻⁵ J');
-      marque(c, 'energie'); c.pause(.4);
     });
-    c.point(gi.X(16), gi.Y(fi(16)), 5, 'jaune');
-    c.texte('4,8', gi.X(16) + 6, gi.Y(fi(16)) - 6, { couleur: 'jaune', taille: 13 });
-    droite(c, () => {
-      const r2 = encadre(c, 'III-4 : à 16 ms, E_e = 3,2·10⁻⁵ − ½ × 1 × (4,8·10⁻³)² ≈ 2,05·10⁻⁵ J', x, 392, { taille: 16, align: 'left', couleur: 'rouge', max: 360 });
-      c.repere('Ee', r2.x - 4, r2.y - 4, (r2.w + 8) / D.kt, r2.h + 8, 'E_e ≈ 2,05·10⁻⁵ J');
-      marque(c, 'Ee'); c.pause(.3);
-    });
-    c.texte('k_0 = R + r : oscillations à T₀', 40, 392, { couleur: 'cyan', taille: 16 * D.kt });
-    c.repere('fin', 32, 376, 290 * D.kt, 24, 'oscillations entretenues à T₀');
+    // ── Tableau 3 : l’énergie, questions III-3 et III-4, lues sur la figure 6 ──
+    const w3 = ligneRes(c, x0, 292, 'III-3 : E_t = ½·L·I_m² = ½ × 1 × (8·10⁻³)² =', '3,2·10⁻⁵ J', T);
+    c.repere('energie', x0 - 8, 272, w3 + 16, 28, 'E_t = 3,2·10⁻⁵ J');
+    marque(c, 'energie'); c.pause(.4);
+    c.ligne(gi.X(16), gi.Y(0), gi.X(16), gi.Y(fi(16)), { couleur: 'jaune', largeur: 1.8, pointille: [4, 4], duree: .4 });
+    c.texte('16', gi.X(16) + 6, gi.Y(0) - 7, { couleur: 'jaune', taille: T - 3 });
+    c.point(gi.X(16), gi.Y(fi(16)), 6, 'jaune');
+    c.ligne(gi.X(16), gi.Y(fi(16)), gi.X(0), gi.Y(fi(16)), { couleur: 'jaune', largeur: 1.8, pointille: [4, 4], duree: .5 });
+    c.texte('4,8 mA', gi.X(16) - 8, gi.Y(fi(16)) - 7, { couleur: 'jaune', taille: T - 2, align: 'right' });
+    c.texte('III-4 : à t = 16 ms, i = 4,8 mA ; E_t reste constante', x0, 326, { couleur: 'blanc', taille: T });
+    const r2 = encadre(c, 'E_e = E_t − ½·L·i² = 3,2·10⁻⁵ − 1,15·10⁻⁵ ≈ 2,05·10⁻⁵ J', x0, 366, { taille: T, align: 'left', couleur: 'vert' });
+    c.repere('Ee', r2.x - 4, r2.y - 4, r2.w + 8, r2.h + 8, 'E_e ≈ 2,05·10⁻⁵ J');
+    marque(c, 'Ee'); c.pause(.3);
+    c.texte('k₀ = R + r : le circuit oscille à T₀, sans s’amortir', x0, 408, { couleur: 'cyan', taille: T });
+    c.repere('fin', x0 - 8, 388, larg(c, 'k₀ = R + r : le circuit oscille à T₀, sans s’amortir', T) + 16, 28, 'oscillations entretenues à T₀');
     marque(c, 'fin');
   },
 
+  /* National 2025 N, refait le 12 décembre 2026 : le montage réel (K en position 2, condensateur, bobine seule) où le courant
+   * va et vient pendant que la figure 3 se trace ; puis deux tableaux de lignes sous la figure : 2-1 à 2-2-2, puis 2-3 et
+   * 2-4 (les lignes du premier s’effacent). La pseudo-période se compte : les 4 divisions s’allument une à une. */
   fig_2025N(c) {
-    titre(c, 'Pseudo-période et énergie perdue (national 2025 N)', 'national 2025 N : T, signe de i, dE_T/dt, énergie perdue');
-    c.texte('Condensateur C_0 = 1 µF chargé à U_0 = 10 V ; décharge dans une bobine (L, r) seule', 40, 68, { couleur: 'blanc', taille: 18 * D.kt, max: 610 + D.dxm * .8 });
-    peindre(c, ctx => bobinePeinte(ctx, 670 + D.dxm, 56));
-    c.repere('enonce', 32, 52, 712 + D.dxm, 28, 'C₀ = 1 µF ; U₀ = 10 V ; bobine (L, r)');
+    const L = D.L, T = tailleLigne(c), x0 = 30, kb = .62, bx = 20 - 84 * kb, by = 50, gx = 344, gw = L - gx - 60;
+    const t1Efface = apres('signe_i');
+    titre(c, 'National 2025 N : la décharge dans la bobine', 'national 2025 N : T, signe de i, dE_T/dt, énergie perdue');
+    {
+      const u0 = TRACE.u25 ?? 0, tau = u0 <= 0 ? 0 : u0 < 1 ? 10 * u0 : (horloge() * 2.4) % 12;
+      const i = tau > 10 ? 0 : -.95 * Math.sin(2 * Math.PI * tau / 4) * .7 ** (tau / 4);
+      banc(c, c.cur, { x: bx, y: by, k: kb, branche: 'L', position: 2, i: u0 > 0 ? i : null });
+    }
+    c.texte('K en (2)', bx + 300 * kb, by + 34 * kb, { couleur: 'blanc', taille: T - 2 });
+    c.texte('C_0 = 1 µF ; U_0 = 10 V', bx + 90 * kb, by + 280 * kb + 20, { couleur: 'rouge', taille: T - 1 });
+    c.texte('(L, r)', bx + 354 * kb, by + 140 * kb, { couleur: 'blanc', taille: T - 1, align: 'center' });
+    c.repere('enonce', 14, by - 14, 300, 280 * kb + 40, 'le montage : C₀ = 1 µF chargé à U₀ = 10 V, K en position 2, bobine (L, r)');
     marque(c, 'enonce'); c.pause(.4);
-    c.texte('2-1 : L·C_0·⟦d²u_C|dt²⟧ + r·C_0·⟦du_C|dt⟧ + u_C = 0', 40, 100, { couleur: 'blanc', taille: 20 * D.kt, max: 680 + D.dxm });
-    c.repere('equation', 32, 82, 440 * D.kt, 28, 'L·C₀·d²u_C/dt² + r·C₀·du_C/dt + u_C = 0');
+    fantome(c, t1Efface, () => {
+      ligneRes(c, x0, 296, '2-1 :', 'L·C_0·⟦d²u_C|dt²⟧ + r·C_0·⟦du_C|dt⟧ + u_C = 0', T);
+      c.repere('equation', x0 - 8, 266, larg(c, '2-1 : L·C_0·⟦d²u_C|dt²⟧ + r·C_0·⟦du_C|dt⟧ + u_C = 0', T) + 16, 46, 'L·C₀·d²u_C/dt² + r·C₀·du_C/dt + u_C = 0');
+    });
     marque(c, 'equation'); c.pause(.4);
-    // un carreau = 7·10⁻⁵ s ; T = 4 carreaux ; le sommet suivant vaut 7 V (0,7 du départ)
-    const g = graphe(c, { x: 50, y: 132, w: 380, h: 218, xmax: 10, ymin: -10.5,   // 132 : l'équation (fractions) au-dessus
-      ymax: 11, dx: .5, dy: 1, xt: [], yt: [7, 4, -4], xl: 't', yl: 'u_C (V)' });
-    const f = amortie(10, 4, .7), a7 = -Math.log(.7) / (2 * Math.PI), tB = 4 + 4 * (.25 + Math.atan(a7) / (2 * Math.PI));   // t_B : le zéro qui suit t_A, comme sur le sujet
-    c.courbe(u => [g.X(10 * u), g.Y(f(10 * u))], 160, { couleur: 'rouge', largeur: 2.6 });
+    // la figure 3 du sujet : un carreau = 7·10⁻⁵ s ; t_A au sommet 7 V ; t_B au passage par zéro qui suit
+    const g = graphe(c, { x: gx, y: 60, w: gw, h: 190, xmax: 10, ymin: -12.8, ymax: 11, dx: .5, dy: 1, xt: [], yt: [7, 4, -4], xl: 't', yl: 'u_C (V)', fixe: true });
+    const f = amortie(10, 4, .7), a7 = -Math.log(.7) / (2 * Math.PI), tB = 4 + 4 * (.25 + Math.atan(a7) / (2 * Math.PI)), cur0 = c.cur;
+    c.courbe(u => [g.X(10 * u), g.Y(f(10 * u))], 170, { couleur: 'rouge', largeur: 2.8, duree: 6.5 });
+    const u = part01(c, cur0, c.cur);
+    if (u > 0 && u < 1) spot(c, g.X(10 * u), g.Y(f(10 * u)), '#f87171');
     c.ligne(g.X(0), g.Y(7), g.X(4), g.Y(7), { couleur: 'faible', largeur: 1.2, pointille: [4, 4] });
     c.ligne(g.X(4), g.Y(7), g.X(4), g.Y(0), { couleur: 'faible', largeur: 1.2, pointille: [4, 4] });
-    c.ligne(g.X(tB), g.Y(f(tB)) - 12, g.X(tB), g.Y(0) + 6, { couleur: 'faible', largeur: 1.2, pointille: [4, 4] });
-    c.texte('t_A', g.X(4), g.Y(0) + 20, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.texte('t_B', g.X(tB) + 4, g.Y(0) + 20, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.cote(g.X(5.5), g.Y(9.6), g.X(6.5), g.Y(9.6), '', { couleur: 'blanc', largeur: 1.6 });
-    c.texte('7·10⁻⁵ s', g.X(6), g.Y(9.6) - 8, { couleur: 'blanc', taille: 14, align: 'center' });
-    c.repere('courbe', 30, 114, 416 + D.gw, 252, 'u_C(t) pseudo-périodique ; t_A sommet à 7 V ; flèche 7·10⁻⁵ s = 1 carreau');
+    c.ligne(g.X(tB), g.Y(0) - 12, g.X(tB), g.Y(0) + 6, { couleur: 'faible', largeur: 1.2, pointille: [4, 4] });
+    c.texte('t_A', g.X(4) - 4, g.Y(0) + 22, { couleur: 'blanc', taille: T - 3, align: 'right' });
+    c.texte('t_B', g.X(tB) + 5, g.Y(0) + 22, { couleur: 'blanc', taille: T - 3 });
+    c.cote(g.X(5.5), g.Y(9.4), g.X(6.5), g.Y(9.4), '', { couleur: 'blanc', largeur: 1.6 });
+    c.texte('7·10⁻⁵ s', g.X(6.7), g.Y(9.4) + 6, { couleur: 'blanc', taille: T - 3 });
+    c.repere('courbe', gx - 44, 44, gw + 66, 220, 'u_C(t) pseudo-périodique ; t_A sommet à 7 V ; flèche 7·10⁻⁵ s = 1 carreau');
     marque(c, 'courbe'); c.pause(.4);
-    const x = 458;
-    c.cote(g.X(0), g.Y(-9.6), g.X(4), g.Y(-9.6), '', { couleur: 'jaune', largeur: 1.6 });
-    c.texte('T', g.X(2), g.Y(-9.6) + 17, { couleur: 'jaune', taille: 15, align: 'center' });
-    droite(c, () => {
-      c.texte('2-2-1 : T = 4 × 7·10⁻⁵ = 2,8·10⁻⁴ s', x, 140, { couleur: 'blanc', taille: 19, max: 290 });
-      c.repere('periode', x - 8, 122, 296, 26, 'T = 2,8·10⁻⁴ s');
-      marque(c, 'periode'); c.pause(.4);
-      c.texte('2-2-2 : de t_A à t_B, u_C décroît', x, 168, { couleur: 'blanc', taille: 18, max: 290 });
-      c.texte('i = C_0·⟦du_C|dt⟧ < 0', x, 206, { couleur: 'vert', taille: 19, max: 290 });
-      c.repere('signe_i', x - 8, 150, 296, 66, 'i < 0 entre t_A et t_B');
-      marque(c, 'signe_i'); c.pause(.4);
-      c.texte('2-3 : ⟦dE_T|dt⟧ = C_0·u_C·⟦du_C|dt⟧ + L·i·⟦di|dt⟧', x, 248, { couleur: 'blanc', taille: 16, max: 290 });
-      c.texte('= i·(u_C + L·⟦di|dt⟧) = −r·i²', x + 30, 288, { couleur: 'blanc', taille: 17, max: 260 });
-      c.repere('dE_dt', x - 8, 222, 296, 74, 'dE_T/dt = −r·i²');
-      marque(c, 'dE_dt'); c.pause(.4);
-      c.texte('2-4 : |E_th| = ½·C_0·(U_0² − u_C(t_A)²)', x, 328, { couleur: 'blanc', taille: 18, max: 284 });
-      c.texte('= ½ × 10⁻⁶ × (10² − 7²) = 2,55·10⁻⁵ J', x, 354, { couleur: 'blanc', taille: 18, max: 284 });
-      c.rect(x - 8, 308, Math.min(298 * D.kt, D.L - 12 - D.dx - x + 8), 56, { couleur: 'jaune', arrondi: 8, largeur: 2 });
-      c.repere('energie', x - 10, 306, 302, 60, '|E_th| = 2,55·10⁻⁵ J');
-      marque(c, 'energie'); c.pause(.3);
-      c.texte('Chaleur dans r : effet Joule.', x, 390, { couleur: 'cyan', taille: 17, max: 290 });
-      c.repere('fin', x - 8, 362, 296, 26, 'effet Joule dans r');
-      marque(c, 'fin');
+    if (S.tw < 1e5) TRACE.u25 = u;
+    // 2-2-1 : les 4 divisions d’une pseudo-période s’allument une à une, du départ au sommet t_A
+    for (let k = 1; k <= 4; k++) {
+      peindre(c, ctx => { ctx.fillStyle = 'rgba(250,204,21,.22)'; ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.4; ctx.fillRect(g.X(k - 1) + 1, g.Y(-10.2), g.X(k) - g.X(k - 1) - 2, g.Y(-12.7) - g.Y(-10.2)); ctx.strokeRect(g.X(k - 1) + 1, g.Y(-10.2), g.X(k) - g.X(k - 1) - 2, g.Y(-12.7) - g.Y(-10.2)); });
+      c.texte(String(k), g.X(k - .5), g.Y(-12.3), { couleur: 'jaune', taille: T - 4, align: 'center', duree: .12 });
+      c.pause(.3);
+    }
+    fantome(c, t1Efface, () => {
+      const w = ligneRes(c, x0, 342, '2-2-1 : T = 4 × 7·10⁻⁵ s =', '2,8·10⁻⁴ s', T);
+      c.repere('periode', x0 - 8, 322, w + 16, 28, 'T = 2,8·10⁻⁴ s');
     });
+    marque(c, 'periode'); c.pause(.4);
+    // 2-2-2 : de t_A à t_B la courbe descend (surlignée)
+    c.courbe(v => [g.X(4 + (tB - 4) * v), g.Y(f(4 + (tB - 4) * v))], 30, { couleur: 'jaune', largeur: 6, alpha: .55, duree: .8 });
+    fantome(c, t1Efface, () => {
+      const w = ligneRes(c, x0, 392, '2-2-2 : de t_A à t_B, u_C décroît →', 'i = C_0·⟦du_C|dt⟧ < 0', T);
+      c.repere('signe_i', x0 - 8, 360, w + 16, 46, 'i < 0 entre t_A et t_B');
+      marque(c, 'signe_i'); c.pause(.4);
+    });
+    // ── Second tableau de lignes : 2-3 et 2-4 (le montage et la figure restent) ──
+    const w3 = ligneRes(c, x0, 296, '2-3 : ⟦dE_T|dt⟧ = C_0·u_C·⟦du_C|dt⟧ + L·i·⟦di|dt⟧ = i·(u_C + L·⟦di|dt⟧) =', '−r·i²', T);
+    c.repere('dE_dt', x0 - 8, 266, w3 + 16, 46, 'dE_T/dt = −r·i²');
+    marque(c, 'dE_dt'); c.pause(.4);
+    c.point(g.X(0), g.Y(10), 6, 'jaune'); c.texte('U_0 = 10 V', g.X(0) + 92, g.Y(10) + 4, { couleur: 'jaune', taille: T - 3 });
+    c.point(g.X(4), g.Y(7), 6, 'jaune'); c.pause(.3);
+    c.texte('2-4 : de 0 à t_A (deux sommets : i = 0) : |E_th| = ½·C_0·(U_0² − u_C(t_A)²)', x0, 342, { couleur: 'blanc', taille: T });
+    const r2 = encadre(c, '= ½ × 10⁻⁶ × (100 − 49) = 2,55·10⁻⁵ J', x0 + 60, 390, { taille: T, align: 'left', couleur: 'vert' });
+    c.repere('energie', x0 - 8, 322, Math.max(r2.w + 80, larg(c, '2-4 : de 0 à t_A (deux sommets : i = 0) : |E_th| = ½·C_0·(U_0² − u_C(t_A)²)', T) + 16), 78, '|E_th| = 2,55·10⁻⁵ J');
+    marque(c, 'energie'); c.pause(.3);
+    c.texte('chaleur dans r (effet Joule)', r2.x + r2.w + 18, 390, { couleur: 'cyan', taille: T - 2 });
+    c.repere('fin', r2.x + r2.w + 10, 370, larg(c, 'chaleur dans r (effet Joule)', T - 2) + 16, 28, 'effet Joule dans r');
+    marque(c, 'fin');
   },
 };
 
@@ -541,7 +646,8 @@ function dessiner(c) {
   MM = {};
   DESSINS[fig](c);
   M = MM;
-  return c.fin() || !S.running;   // figée sur une étape : l’image ne change plus, on cesse de la redessiner
+  const fini = c.fin();
+  return (fini || !S.running) && !VIVANTES.has(fig);   // figée sur une étape : on cesse de redessiner, sauf si un montage vit
 }
 
 // ───────────────────────── Ce que le tuteur voit et peut faire ─────────────────────────

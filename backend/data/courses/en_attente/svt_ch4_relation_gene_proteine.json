@@ -8871,8 +8871,8 @@
           "visual": {
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/examen.html?vue=amelogenine_pas",
-            "caption": "Sujet 2024 N : le document et la consigne 1",
-            "alt": "Le document 1 redessiné (améloblastes, amélogénine, dents), puis la consigne 1 seule"
+            "caption": "Sujet 2024 N : le document 1 vivant, puis la consigne 1",
+            "alt": "Le document 1 du sujet joué en animation : l'améloblaste sécrète l'amélogénine, le calcium et le phosphore la rejoignent, l'émail se forme sur la dent ; personne saine puis personne malade"
           },
           "speech_text": {
             "fr": "Un sujet entier du national deux mille vingt-quatre : l'amélogénèse imparfaite, une maladie de l'émail des dents. On le fait question par question. D'abord le document. En haut, la personne saine : les améloblastes sécrètent une protéine, l'amélogénine normale ; la minéralisation est normale, l'émail est normal. En bas, la personne malade : l'amélogénine est anormale, la minéralisation faible, l'émail atteint. Question un : montrez la relation protéine, caractère. Avant de répondre : qu'est-ce qui change dans la protéine, et qu'est-ce qui change dans le caractère ?",
@@ -8895,19 +8895,22 @@
                 {
                   "texte": "Personne saine : amélogénine normale → minéralisation normale de l'émail → émail normal",
                   "mot": "السطر ديال la personne saine",
-                  "allume": "rang_sain"
+                  "allume": [
+                    "rel_saine"
+                  ]
                 },
                 {
                   "texte": "Personne malade : amélogénine anormale → minéralisation faible → émail atteint (amélogénèse imparfaite)",
                   "mot": "السطر ديال la personne malade",
-                  "allume": "rang_malade"
+                  "allume": [
+                    "rel_malade"
+                  ]
                 },
                 {
                   "texte": "d'où la relation protéine – caractère",
                   "mot": "و ف اللخر",
                   "allume": [
-                    "rang_sain",
-                    "rang_malade"
+                    "q1_reponse"
                   ]
                 }
               ],
@@ -8921,15 +8924,46 @@
                 "mot": "اللول، le document.",
                 "commande": "play_until",
                 "parametres": {
-                  "moment": "document"
+                  "moment": "doc_saine"
                 }
               },
               {
                 "mot": "الفوق: la personne saine.",
+                "repere": "rang_sain"
+              },
+              {
+                "mot": "l'amélogénine normale.",
+                "repere": "amelogenine_normale"
+              },
+              {
+                "mot": "la minéralisation normale،",
+                "repere": "mineralisation_normale"
+              },
+              {
+                "mot": "و l'émail normal.",
                 "repere": "dent_saine"
               },
               {
                 "mot": "التحت: la personne malade.",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "document"
+                }
+              },
+              {
+                "mot": "التحت: la personne malade.",
+                "repere": "rang_malade"
+              },
+              {
+                "mot": "l'amélogénine anormale،",
+                "repere": "amelogenine_anormale"
+              },
+              {
+                "mot": "la minéralisation faible،",
+                "repere": "mineralisation_faible"
+              },
+              {
+                "mot": "و l'émail atteint.",
                 "repere": "dent_atteinte"
               },
               {
@@ -9011,7 +9045,7 @@
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/examen.html?vue=amelogenine_pas",
             "caption": "Sujet 2024 N : les consignes 2 et 3",
-            "alt": "La réponse 1 écrite, puis les deux brins non transcrits ; le triplet 3 change"
+            "alt": "Le document 2 en grand : les deux brins non transcrits, triplets 1 à 5, puis l'ARNm et les acides aminés de chaque allèle, ligne après ligne"
           },
           "speech_text": {
             "fr": "Retour au sujet. La réponse à la question un s'écrit ainsi : personne saine, amélogénine normale, minéralisation normale, émail normal ; personne malade, amélogénine anormale, minéralisation faible, émail atteint ; d'où la relation protéine, caractère. Question deux : les séquences. Le document donne le brin non transcrit, triplets un à cinq. Allèle normal : A A T, C A T, C C C, C G T, G C T. Allèle muté : la même chose, sauf le triplet trois : C T C. Écris l'ARN messager et l'acide aminé du triplet trois. Rappelle-toi : brin non transcrit, fait-on la complémentarité ?",
@@ -9023,7 +9057,7 @@
                 "mot": "نرجعو ل le sujet.",
                 "commande": "set_time",
                 "parametres": {
-                  "time_s": 5.4
+                  "time_s": 9.4
                 }
               },
               {
@@ -9157,11 +9191,16 @@
                 {
                   "texte": "ARNm (même séquence, T → U) : AAU CAU CCC CGU GCU",
                   "mot": "l'A R N messager: نفس",
-                  "allume": "brin_normal"
+                  "allume": [
+                    "arnm_normal"
+                  ]
                 },
                 {
                   "texte": "Acides aminés (tableau) : Asn – His – Pro – Arg – Ala",
-                  "mot": "le tableau كيعطي"
+                  "mot": "le tableau كيعطي",
+                  "allume": [
+                    "aa_normal"
+                  ]
                 },
                 {
                   "texte": "Allèle muté, brin non transcrit : AAT CAT CTC CGT GCT",
@@ -9171,16 +9210,23 @@
                 {
                   "texte": "ARNm muté : AAU CAU CUC CGU GCU",
                   "mot": "l'A R N messager muté",
-                  "allume": "brin_mute"
+                  "allume": [
+                    "arnm_mute"
+                  ]
                 },
                 {
                   "texte": "Acides aminés : Asn – His – Leu – Arg – Ala",
-                  "mot": "les acides aminés: asparagine، histidine، leucine"
+                  "mot": "les acides aminés: asparagine، histidine، leucine",
+                  "allume": [
+                    "aa_mute"
+                  ]
                 },
                 {
                   "texte": "Triplet 3 : CCC → CTC ; codon CCC (Pro) → CUC (Leu)",
                   "mot": "إذن ف le triplet trois",
-                  "allume": "triplet3"
+                  "allume": [
+                    "q2_reponse"
+                  ]
                 }
               ],
               "audio": "/media/audio/courses/svt_ch4_relation_gene_proteine/demos/rg_e5_national__demo_q_v17.mp3"
@@ -9213,7 +9259,7 @@
                     "mot": "نقارنو le triplet trois",
                     "allume": [
                       "brin_3",
-                      "triplet3"
+                      "brinm_3"
                     ]
                   },
                   {
@@ -9224,11 +9270,17 @@
                   {
                     "texte": "→ le codon CCC devient CUC",
                     "mot": "le codon C C C ولا",
-                    "allume": "triplet3"
+                    "allume": [
+                      "q2_reponse",
+                      "codonm_3"
+                    ]
                   },
                   {
                     "texte": "→ l'acide aminé Pro est remplacé par Leu",
-                    "mot": "l'acide aminé proline"
+                    "mot": "l'acide aminé proline",
+                    "allume": [
+                      "aam_3"
+                    ]
                   },
                   {
                     "texte": "→ amélogénine anormale (non fonctionnelle) → minéralisation faible de l'émail",
@@ -9325,16 +9377,210 @@
           ]
         },
         {
+          "id": "rg_e7a_ache",
+          "stable_id": "rg_e7a_ache",
+          "slide_type": "exercise",
+          "title": "National 2020 N, exercice 2 : question 1, l'AChE et le carbamate",
+          "screen_content": {
+            "lead": "Question 1 : le mode d'action de l'AChE, puis l'effet du carbamate, sur le document 1.",
+            "bullets": [
+              "1 : en vous basant sur le document 1, décrivez le mode d'action de l'acétylcholinestérase et l'effet du carbamate sur cette enzyme."
+            ],
+            "student_trace": "1 (2020 N) : l'acétylcholine se fixe sur le site actif de l'AChE ; une réaction d'hydrolyse libère la choline et l'acétate, et le site actif redevient libre. Le carbamate se fixe sur le site actif et l'occupe : l'AChE ne peut plus dégrader l'acétylcholine dans les synapses, d'où un dysfonctionnement du système nerveux du moustique."
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=ache",
+            "caption": "Sujet 2020 N : document 1",
+            "alt": "Un moustique Culex qui vole ; dans une synapse, l'AChE hydrolyse l'acétylcholine en choline et acétate ; le carbamate occupe le site actif ; le moustique meurt"
+          },
+          "speech_text": {
+            "fr": "Question un. Regarde bien ce moustique : Culex pipiens, il vole normalement. Entrons dans une de ses synapses : voici l'enzyme, l'acétylcholinestérase, A C h E. Regarde son site actif : le creux, en haut. L'acétylcholine arrive, et se fixe sur le site actif. L'enzyme la coupe : c'est l'hydrolyse. Elle donne la choline et l'acétate, et le site actif redevient libre : l'enzyme peut recommencer. C'est indispensable au bon fonctionnement du système nerveux. Maintenant l'insecticide : le carbamate. Il entre dans le site actif, et il y reste. L'acétylcholine arrive, mais ne trouve plus sa place : elle n'est plus coupée, et elle reste dans la synapse. Résultat : le système nerveux du moustique se dérègle, il tremble, il tombe, et il meurt. À toi : comment écrit-on la réponse à la question un ?",
+            "mixed": "السؤال un. شوف معايا مزيان هاد le moustique: Culex pipiens، كيطير عادي. دابا ندخلو ل واحد la synapse ديالو: هنا كاينة l'enzyme، l'acétylcholinestérase، A C h E. شوف le site actif ديالها: هاد الحفرة اللي لفوق. كتجي l'acétylcholine، وكتلصق ف le site actif. l'enzyme كتقطعها: هادي هي l'hydrolyse. كتعطي la choline و l'acétate، و le site actif كيرجع خاوي: l'enzyme تقدر تعاود. هادشي ضروري باش le système nerveux يخدم مزيان. دابا l'insecticide: le carbamate. كيدخل ف le site actif، وكيبقى فيه. l'acétylcholine كتجي، ولكن ما كتلقاش بلاصتها: ما بقاتش كتقطع، وكتبقى ف la synapse. النتيجة: le système nerveux ديال le moustique كيتخربق، كيترعد، كيطيح، وكيموت. دابا نتا: كيفاش كنكتبو الجواب ديال السؤال un؟"
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "1 – Quelle rédaction décrit le mode d'action de l'AChE et l'effet du carbamate ?",
+            "options": [
+              "L'AChE fabrique l'acétylcholine à partir de la choline et de l'acétate, sur son site actif. Le carbamate occupe le site actif : l'AChE ne fabrique plus l'acétylcholine.",
+              "L'acétylcholine se fixe sur le site actif de l'AChE ; l'hydrolyse libère la choline et l'acétate, et le site actif redevient libre. Le carbamate occupe le site actif : l'AChE ne dégrade plus l'acétylcholine.",
+              "L'acétylcholine se fixe sur le site actif de l'AChE ; l'hydrolyse libère la choline et l'acétate, et le site actif redevient libre. Le carbamate se fixe sur l'acétylcholine et la détruit : l'AChE n'a plus rien à dégrader."
+            ],
+            "timeout_seconds": 50,
+            "correct": 1,
+            "enonce_dit": "شوف هاد السؤال: شمن rédaction كتوصف le mode d'action ديال l'enzyme، و l'effet ديال le carbamate؟",
+            "demonstration": {
+              "parole": "السؤال un. la figure a: l'acétylcholine كتلصق ف le site actif ديال l'enzyme. من بعد l'hydrolyse: كتعطي la choline و l'acétate، و le site actif كيرجع libre. la figure b: le carbamate كيلصق ف le site actif وكيبقى فيه. إذن l'enzyme ما بقاتش تقدر تقطع l'acétylcholine ف les synapses. وهادشي كيخربق le système nerveux ديال le moustique.",
+              "lignes": [
+                {
+                  "texte": "1 : figure a : l'acétylcholine se fixe sur le site actif de l'AChE",
+                  "mot": "la figure a:",
+                  "allume": "site_actif"
+                },
+                {
+                  "texte": "→ hydrolyse : choline + acétate ; le site actif redevient libre",
+                  "mot": "من بعد l'hydrolyse",
+                  "allume": "produits"
+                },
+                {
+                  "texte": "1 : figure b : le carbamate se fixe sur le site actif et l'occupe",
+                  "mot": "la figure b:",
+                  "allume": "carbamate"
+                },
+                {
+                  "texte": "→ l'AChE ne peut plus dégrader l'acétylcholine dans les synapses",
+                  "mot": "إذن l'enzyme",
+                  "allume": "accumulation"
+                },
+                {
+                  "texte": "→ dysfonctionnement du système nerveux du moustique",
+                  "mot": "وهادشي كيخربق",
+                  "allume": "moustique"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "pointage": [
+              {
+                "mot": "السؤال un.",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "moustique"
+                }
+              },
+              {
+                "mot": "Culex pipiens",
+                "repere": "moustique"
+              },
+              {
+                "mot": "دابا ندخلو ل واحد la synapse",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "synapse"
+                }
+              },
+              {
+                "mot": "l'acétylcholinestérase",
+                "repere": "enzyme"
+              },
+              {
+                "mot": "شوف le site actif ديالها",
+                "repere": "site_actif"
+              },
+              {
+                "mot": "كتجي l'acétylcholine",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "acetylcholine"
+                }
+              },
+              {
+                "mot": "وكتلصق ف le site actif",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "fixation"
+                }
+              },
+              {
+                "mot": "l'enzyme كتقطعها",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "hydrolyse"
+                }
+              },
+              {
+                "mot": "la choline و l'acétate",
+                "repere": "produits"
+              },
+              {
+                "mot": "دابا l'insecticide",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "insecticide"
+                }
+              },
+              {
+                "mot": "كيدخل ف le site actif",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "carbamate"
+                }
+              },
+              {
+                "mot": "وكيبقى فيه",
+                "repere": "carbamate"
+              },
+              {
+                "mot": "l'acétylcholine كتجي، ولكن",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "blocage"
+                }
+              },
+              {
+                "mot": "وكتبقى ف la synapse",
+                "repere": "accumulation"
+              },
+              {
+                "mot": "النتيجة:",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "mort"
+                }
+              },
+              {
+                "mot": "وكيموت",
+                "repere": "moustique"
+              }
+            ],
+            "cahier": "Méthode : décrire le mode d'action d'une enzyme : le substrat se fixe sur le site actif → réaction → produits libérés, site actif de nouveau libre.\nUne molécule qui occupe le site actif bloque l'enzyme.",
+            "reponses": {
+              "q": {
+                "1": {
+                  "juste": {
+                    "parole": "مزيان، جواب صحيح. l'acétylcholine كتلصق ف le site actif، و l'enzyme كتقطعها ل choline و acétate. و le carbamate كيشد le site actif، و l'enzyme كتوقف.",
+                    "ecrit": "Correct : l'acétylcholine se fixe sur le site actif, l'AChE l'hydrolyse en choline et acétate ; le carbamate occupe le site actif et l'enzyme ne travaille plus."
+                  }
+                },
+                "0": {
+                  "1": {
+                    "parole": "شوف la figure a مرة أخرى: شنو اللي كيدخل ل l'enzyme، وشنو اللي كيخرج منها؟ عاود جرب.",
+                    "ecrit": "Regarde encore la figure a : qu'est-ce qui arrive sur l'enzyme, et qu'est-ce qui en sort ? Réessaie."
+                  },
+                  "2": {
+                    "parole": "لا، l'enzyme ما كتصنعش l'acétylcholine: كتقطعها. l'acétylcholine كتدخل، و la choline و l'acétate كيخرجو: هادي hydrolyse. الجواب الصحيح هو B.",
+                    "ecrit": "Non : l'AChE ne fabrique pas l'acétylcholine, elle l'hydrolyse en choline et acétate. Bonne réponse : B."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "الجزء اللول صحيح. ولكن شوف la figure b: le carbamate فين كيلصق؟ على l'acétylcholine، ولا على l'enzyme؟ عاود جرب.",
+                    "ecrit": "Le début est juste. Mais regarde la figure b : où le carbamate se fixe-t-il, sur l'acétylcholine ou sur l'enzyme ? Réessaie."
+                  },
+                  "2": {
+                    "parole": "لا، le carbamate كيلصق ف le site actif ديال l'enzyme، ماشي على l'acétylcholine. l'acétylcholine كتبقى، وما كتقطعش. الجواب الصحيح هو B.",
+                    "ecrit": "Non : le carbamate se fixe sur le site actif de l'enzyme, pas sur l'acétylcholine, qui n'est plus dégradée. Bonne réponse : B."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C2",
+            "C8"
+          ]
+        },
+        {
           "id": "rg_e7_moustiques",
           "stable_id": "rg_e7_moustiques",
           "slide_type": "exercise",
-          "title": "National 2020 N, exercice 2 : questions 1 et 2, l'AChE puis la relation",
+          "title": "National 2020 N, exercice 2 : question 2, l'activité de l'AChE et la mortalité",
           "screen_content": {
-            "lead": "L'AChE, le carbamate, puis l'activité de l'enzyme et la mortalité des souches S et R.",
+            "lead": "Deux cages, la dose d'insecticide monte : l'activité de l'AChE, puis la mortalité des souches S et R.",
             "bullets": [
-              "1 : document 1 : l'AChE hydrolyse l'acétylcholine ; le carbamate occupe son site actif et la bloque.",
-              "2 : document 2 : activité de l'AChE pour 0, 10⁻², 1 mg/L : S 97, 8, 0 % ; R 32, 32, 28 %.",
-              "2 : mortalité : S 100 % dès 1 mg/L ; R seulement à partir de 2·10² mg/L, 100 % vers 10³ mg/L.",
+              "2 : document 2, figure a : activité de l'AChE pour 0, 10⁻², 1 mg/L : S 97, 8, 0 % ; R 32, 32, 28 %.",
+              "2 : figure b, mortalité : S 100 % dès 1 mg/L ; R seulement à partir de 2·10² mg/L, 100 % vers 10³ mg/L.",
               "2 : montrez la relation entre la mortalité et l'activité de l'AChE."
             ],
             "student_trace": "2 (2020 N), relation : chez S, l'activité de l'AChE baisse (97 → 0 %) quand la concentration en carbamate augmente, et la mortalité atteint 100 % à 1 mg/L ; chez R, l'activité reste presque stable (32 → 28 %) et la mortalité ne commence que vers 2·10² mg/L : la mort suit l'arrêt de l'AChE."
@@ -9342,12 +9588,12 @@
           "visual": {
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=moustiques",
-            "caption": "Sujet 2020 N : documents 1 et 2",
-            "alt": "L'AChE et le carbamate ; l'activité de l'AChE des souches S et R ; les courbes de mortalité"
+            "caption": "Sujet 2020 N : document 2",
+            "alt": "Deux cages de dix moustiques, souches S et R ; le tableau de l'activité de l'AChE se remplit ; les moustiques tombent quand la concentration monte ; les droites de mortalité"
           },
           "speech_text": {
-            "fr": "Un autre sujet, le national deux mille vingt, exercice deux : des moustiques, Culex, devenus résistants à un insecticide, le carbamate. Question un : le document un. L'enzyme acétylcholinestérase, A C h E, coupe l'acétylcholine dans les synapses : c'est nécessaire au bon travail du système nerveux. Le carbamate vient se placer dans son site actif, et l'enzyme ne travaille plus. Maintenant le document deux. L'activité de l'enzyme chez la souche S : quatre-vingt-dix-sept, puis huit, puis zéro, quand la concentration augmente. Chez la souche R : trente-deux, trente-deux, vingt-huit : presque pas de changement. Et la mortalité : la souche S meurt toute à un milligramme par litre. La souche R ne commence à mourir que vers deux cents milligrammes par litre, et meurt toute près de mille. Question deux : montrez la relation entre la mortalité et l'activité de l'enzyme.",
-            "mixed": "sujet آخر، le national ديال deux mille vingt، l'exercice deux: des moustiques، Culex، ولاو résistants ل واحد insecticide: le carbamate. السؤال un: اللول، le document un. l'enzyme acétylcholinestérase، A C h E، كتقطع l'acétylcholine ف les synapses. هادشي ضروري باش le système nerveux يخدم مزيان. le carbamate كيدخل ف le site actif ديالها، و l'enzyme كتوقف. دابا le document deux. l'activité ديال l'enzyme عند la souche S: quatre-vingt-dix-sept، après huit، من بعد zéro، ملي la concentration كتزاد. عند la souche R: trente-deux، trente-deux، vingt-huit: تقريبا ثابتة. و la mortalité: عند la souche S، كتوصل cent pour cent ف un milligramme par litre. عند la souche R، ما كتبدا غير قريب من deux cents milligrammes par litre، و كتوصل cent pour cent قريب من mille. السؤال deux: montrez la relation entre la mortalité et l'activité de l'enzyme."
+            "fr": "Maintenant la question deux, et le document deux. Nous avons deux cages, dix moustiques dans chacune. En haut la souche S, les sensibles. En bas la souche R, les résistants. Regarde le tableau de la figure a : l'activité de l'enzyme, en pourcentage. Sans insecticide : chez S, quatre-vingt-dix-sept. Chez R, trente-deux. On ajoute un peu d'insecticide, dix puissance moins deux milligramme par litre : chez S, l'activité tombe à huit. Chez R, elle reste à trente-deux. Maintenant la figure b : la mortalité. On augmente la concentration, de zéro virgule un à un milligramme par litre. Regarde la cage de S : les moustiques tombent, l'un après l'autre. À un milligramme par litre, ils sont tous morts : cent pour cent. Et l'activité à cette concentration : chez S, zéro. Chez R, vingt-huit. Et les moustiques de R ? Ils volent encore. On augmente encore beaucoup la concentration. La souche R ne commence à mourir que vers deux cents milligrammes par litre, et atteint cent pour cent près de mille. Question deux : montrez la relation entre la mortalité et l'activité de l'enzyme.",
+            "mixed": "دابا السؤال deux، و le document deux. عندنا deux cages، ف كل وحدة dix moustiques. الفوق la souche S، les sensibles. لتحت la souche R، les résistants. شوف le tableau ديال la figure a: l'activité ديال l'enzyme، ب le pourcentage. بلا insecticide: عند S، quatre-vingt-dix-sept. عند R، trente-deux. كنزيدو شوية ديال l'insecticide، dix puissance moins deux milligramme par litre: عند S، l'activité كتطيح ل huit. عند R، كتبقى trente-deux. دابا la figure b: la mortalité. كنطلعو la concentration، من zéro virgule un حتى ل un milligramme par litre. شوف la cage ديال S: les moustiques كيطيحو، واحد مور واحد. ف un milligramme par litre، ماتو كاملين: cent pour cent. و l'activité ف هاد la concentration: عند S، zéro. عند R، vingt-huit. و les moustiques ديال R؟ مازال كيطيرو. كنزيدو نطلعو la concentration بزاف. la souche R ما كتبدا تموت غير قريب من deux cents milligrammes par litre، و كتوصل cent pour cent قريب من mille. السؤال deux: montrez la relation entre la mortalité et l'activité de l'enzyme."
           },
           "question": {
             "type": "qcm",
@@ -9364,25 +9610,25 @@
               "parole": "عند la souche S: ملي la concentration كتزاد، l'activité كتنقص، من quatre-vingt-dix-sept ل zéro. و la mortalité كتطلع، حتى ل cent pour cent ف un milligramme par litre. عند la souche R: l'activité تقريبا ثابتة، من trente-deux ل vingt-huit. و la mortalité ما كتبدا غير من cent milligrammes par litre. إذن la mort كتجي ملي l'enzyme كتوقف.",
               "lignes": [
                 {
-                  "texte": "Souche S : concentration ↑ → activité de l'AChE ↓ (97 → 0 %) → mortalité ↑ (100 % à 1 mg/L)",
+                  "texte": "2 : souche S : concentration ↑ → activité de l'AChE ↓ (97 → 0 %) → mortalité ↑ (100 % à 1 mg/L)",
                   "mot": "عند la souche S:",
                   "allume": [
-                    "activite",
+                    "ligne_s",
                     "courbe_s"
                   ]
                 },
                 {
-                  "texte": "Souche R : activité presque stable (32 → 28 %) → mortalité seulement à partir de 10² mg/L environ",
+                  "texte": "2 : souche R : activité presque stable (32 → 28 %) → mortalité seulement à partir de 10² mg/L environ",
                   "mot": "عند la souche R:",
                   "allume": [
-                    "activite",
+                    "ligne_r",
                     "courbe_r"
                   ]
                 },
                 {
-                  "texte": "La mortalité suit l'arrêt de l'AChE par le carbamate",
+                  "texte": "→ la mortalité suit l'arrêt de l'AChE par le carbamate",
                   "mot": "إذن la mort",
-                  "allume": "site_actif"
+                  "allume": "cage_s"
                 }
               ],
               "audio": "/media/audio/courses/svt_ch4_relation_gene_proteine/demos/rg_e7_moustiques__demo_q_v21.mp3"
@@ -9392,51 +9638,88 @@
           "concentration": {
             "pointage": [
               {
-                "mot": "اللول، le document un.",
+                "mot": "دابا السؤال deux",
                 "commande": "play_until",
                 "parametres": {
-                  "moment": "enzyme"
+                  "moment": "cages"
                 }
               },
               {
-                "mot": "كتقطع l'acétylcholine",
-                "repere": "enzyme"
+                "mot": "الفوق la souche S",
+                "repere": "cage_s"
               },
               {
-                "mot": "le carbamate كيدخل",
+                "mot": "لتحت la souche R",
+                "repere": "cage_r"
+              },
+              {
+                "mot": "شوف le tableau ديال la figure a",
                 "commande": "play_until",
                 "parametres": {
-                  "moment": "carbamate"
+                  "moment": "tableau"
                 }
               },
               {
-                "mot": "le site actif ديالها",
-                "repere": "site_actif"
-              },
-              {
-                "mot": "دابا le document deux.",
+                "mot": "بلا insecticide:",
                 "commande": "play_until",
                 "parametres": {
-                  "moment": "activite"
+                  "moment": "sans_insecticide"
                 }
               },
               {
-                "mot": "عند la souche S: quatre-vingt-dix-sept",
-                "repere": "activite"
+                "mot": "عند R، trente-deux.",
+                "repere": "colonne_0"
               },
               {
-                "mot": "و la mortalité:",
+                "mot": "كنزيدو شوية ديال l'insecticide",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "faible_dose"
+                }
+              },
+              {
+                "mot": "عند R، كتبقى trente-deux",
+                "repere": "colonne_1"
+              },
+              {
+                "mot": "دابا la figure b",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "axes"
+                }
+              },
+              {
+                "mot": "كنطلعو la concentration",
                 "commande": "play_until",
                 "parametres": {
                   "moment": "mortalite_s"
                 }
               },
               {
-                "mot": "عند la souche S، كتوصل",
+                "mot": "شوف la cage ديال S",
+                "repere": "cage_s"
+              },
+              {
+                "mot": "ماتو كاملين",
                 "repere": "courbe_s"
               },
               {
-                "mot": "عند la souche R، ما كتبدا",
+                "mot": "و l'activité ف هاد la concentration",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "un_mg"
+                }
+              },
+              {
+                "mot": "عند R، vingt-huit",
+                "repere": "colonne_2"
+              },
+              {
+                "mot": "و les moustiques ديال R؟",
+                "repere": "cage_r"
+              },
+              {
+                "mot": "كنزيدو نطلعو la concentration",
                 "commande": "play_until",
                 "parametres": {
                   "moment": "mortalite_r"
@@ -9486,16 +9769,7 @@
           "competence_ids": [
             "C2",
             "C8"
-          ],
-          "audio": {
-            "mixed": {
-              "url": "/media/audio/courses/svt_ch4_relation_gene_proteine/mixed/rg_e7_moustiques_v22.mp3",
-              "duration_ms": 59880,
-              "version": 22,
-              "speech_hash": "b854f47b2f22643f1149abd747aa9f4817bf63693bb5acbf30b18adffd92404e",
-              "status": "published"
-            }
-          }
+          ]
         },
         {
           "id": "rg_e7b_hypothese",
@@ -9514,9 +9788,9 @@
           },
           "visual": {
             "kind": "simulation",
-            "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=moustiques",
+            "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=hypothese",
             "caption": "Sujet 2020 N : l'hypothèse",
-            "alt": "Les documents 1 et 2 au tableau : le site actif, l'activité de l'AChE"
+            "alt": "Les souches S et R à 1 mg/L côte à côte : moustique S mort, son AChE bloquée par le carbamate ; moustique R vivant, son AChE active"
           },
           "speech_text": {
             "fr": "Question deux, deuxième partie : proposez une hypothèse. Pourquoi la souche R ne meurt-elle pas ? Regarde l'enzyme : chez S, le carbamate entre dans le site actif et l'arrête. Chez R, l'enzyme reste active. L'enzyme de R pourrait-elle être différente ? Et une protéine, qu'est-ce qui décide de sa structure ? Le gène. L'hypothèse s'écrit au conditionnel : « serait due à ». Réfléchis, puis choisis.",
@@ -9537,22 +9811,22 @@
               "parole": "عند R، l'enzyme كتبقى خدامة مع le carbamate. إذن يمكن le site actif ديالها تبدل. و le gène هو اللي كيحدد la protéine. كنكتبو ب le conditionnel: la résistance serait due à une mutation du gène de l'enzyme، qui modifie son site actif.",
               "lignes": [
                 {
-                  "texte": "Chez R, le carbamate n'arrête pas l'AChE → son site actif serait différent",
+                  "texte": "2 : chez R, le carbamate n'arrête pas l'AChE → son site actif serait différent",
                   "mot": "عند R، l'enzyme كتبقى",
                   "allume": [
-                    "courbe_r",
-                    "site_actif"
+                    "ache_r",
+                    "site_modifie"
                   ]
                 },
                 {
-                  "texte": "la structure d'une protéine est déterminée par un gène",
+                  "texte": "→ la structure d'une protéine est déterminée par un gène",
                   "mot": "و le gène هو اللي",
-                  "allume": "enzyme"
+                  "allume": "ache_r"
                 },
                 {
-                  "texte": "Hypothèse : la résistance serait due à une mutation du gène de l'AChE qui modifie son site actif (le carbamate ne s'y fixerait plus)",
+                  "texte": "2 : hypothèse : la résistance serait due à une mutation du gène de l'AChE qui modifie son site actif (le carbamate ne s'y fixerait plus)",
                   "mot": "كنكتبو ب le conditionnel",
-                  "allume": "site_actif"
+                  "allume": "site_modifie"
                 }
               ],
               "audio": "/media/audio/courses/svt_ch4_relation_gene_proteine/demos/rg_e7b_hypothese__demo_q_v17.mp3"
@@ -9563,22 +9837,32 @@
             "pointage": [
               {
                 "mot": "دابا الجزء الثاني",
-                "commande": "set_time",
+                "commande": "play_until",
                 "parametres": {
-                  "time_s": 14.4
+                  "moment": "souche_s"
                 }
               },
               {
                 "mot": "عند S، le carbamate",
-                "repere": "site_actif"
+                "repere": "ache_s"
               },
               {
                 "mot": "عند R، l'enzyme كتبقى خدامة",
-                "repere": "activite"
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "souche_r"
+                }
               },
               {
-                "mot": "le conditionnel",
-                "repere": "courbe_r"
+                "mot": "واش يمكن l'enzyme ديال R",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "question"
+                }
+              },
+              {
+                "mot": "تكون مختلفة",
+                "repere": "site_r"
               }
             ],
             "cahier": "Hypothèse, au conditionnel : « le phénotype serait dû à une mutation du gène de la protéine ».",
@@ -9961,7 +10245,7 @@
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=blackfan",
             "caption": "Sujet 2022 N : document 1, figure a",
-            "alt": "L'histogramme des grandes et petites sous-unités des ribosomes, sain puis malade"
+            "alt": "L'histogramme du sujet (0 à 50 UA) : grandes et petites sous-unités des ribosomes, l'individu sain puis l'individu malade peints près de leurs barres ; à droite, un ribosome et ses deux sous-unités"
           },
           "speech_text": {
             "fr": "Le national deux mille vingt-deux, exercice un : l'anémie de Blackfan-Diamond, une maladie où il manque beaucoup de globules rouges et d'hémoglobine. Document un, figure a : la quantité des sous-unités du ribosome. Rappelle-toi : le ribosome est fait de deux parties, la grande sous-unité et la petite sous-unité. Chez l'individu sain : la grande, quarante-six ; la petite, quarante-six. Chez l'individu malade : la grande, quarante-six ; la petite, vingt-trois. Question un : comparez, chez chacun, la quantité des petites sous-unités à celle des grandes.",
@@ -10007,7 +10291,7 @@
               },
               {
                 "mot": "la grande sous-unité، و la petite",
-                "repere": "histogramme"
+                "repere": "ribosome"
               },
               {
                 "mot": "عند l'individu sain:",
@@ -10100,7 +10384,7 @@
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=blackfan",
             "caption": "Sujet 2022 N : document 1, figure b",
-            "alt": "Les sous-unités s'assemblent sur l'ARNm de l'hémoglobine : 4 ribosomes chez le sain, 2 chez le malade"
+            "alt": "Les sous-unités s'assemblent sur l'ARNm de l'hémoglobine : 5 ribosomes chez le sain, 2 chez le malade (3 grandes sous-unités restent seules) ; l'hémoglobine produite, puis les globules rouges dans le sang"
           },
           "speech_text": {
             "fr": "Maintenant la figure b. Dans chaque cellule, l'ARN messager de l'hémoglobine. Pour faire un ribosome, il faut une petite et une grande sous-unité. Regarde chez l'individu sain : les sous-unités s'assemblent. Chez l'individu malade : regarde combien de ribosomes se forment. Et les grandes qui restent ? Sans petite, elles ne travaillent pas. Question un, la suite : expliquez le manque d'hémoglobine chez l'individu malade.",
@@ -10164,6 +10448,10 @@
               {
                 "mot": "شوف شحال من ribosome",
                 "repere": "ribosomes_malade"
+              },
+              {
+                "mot": "و les grandes اللي بقاو؟",
+                "repere": "grandes_seules"
               },
               {
                 "mot": "الجزء الثاني: expliquez",
@@ -10820,6 +11108,7 @@
         "rg_p4b_albinisme",
         "rg_p5_beadle_tatum",
         "rg_e5a_document",
+        "rg_e7a_ache",
         "rg_e7_moustiques"
       ],
       "cadre_ids": [
@@ -11572,6 +11861,7 @@
         "rg_b1_bilan",
         "rg_b2_carte",
         "rg_e5a_document",
+        "rg_e7a_ache",
         "rg_e7_moustiques",
         "rg_e7b_hypothese",
         "rg_e7c_verifier",
@@ -14749,6 +15039,7 @@
           "titre": "2020 N : la relation, l'hypothèse, la vérification",
           "slide_ids": [
             "rg_e7_enonce",
+            "rg_e7a_ache",
             "rg_e7_moustiques",
             "rg_e7b_hypothese",
             "rg_e7c_verifier"
