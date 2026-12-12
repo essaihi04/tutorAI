@@ -2385,7 +2385,7 @@ function LiveWrittenLine({ entry, isActive, voicePct }: {
   switch (type) {
     case 'title':
       return (
-        <div className="mb-3 live-line" dir={rtl ? 'rtl' : 'ltr'}>
+        <div data-encre="titre" className="mb-3 live-line" dir={rtl ? 'rtl' : 'ltr'}>
           {writing({
             color: chalk(line.color || 'yellow'), fontSize: 24, fontWeight: 700,
             borderBottom: `2px solid ${chalk(line.color || 'yellow')}55`, paddingBottom: 2,
@@ -2394,7 +2394,7 @@ function LiveWrittenLine({ entry, isActive, voicePct }: {
       );
     case 'subtitle':
       return (
-        <div className="mt-3 mb-2 live-line" dir={rtl ? 'rtl' : 'ltr'}>
+        <div data-encre="sous-titre" className="mt-3 mb-2 live-line" dir={rtl ? 'rtl' : 'ltr'}>
           {writing({ color: chalk(line.color || 'cyan'), fontSize: 19, fontWeight: 600 })}
         </div>
       );
@@ -2403,13 +2403,13 @@ function LiveWrittenLine({ entry, isActive, voicePct }: {
       // ligne mixte (« Terme général : $u_n = …$ ») vers le rendu mixte —
       // sans quoi KaTeX échoue et réaffiche toute la phrase en rouge.
       return (
-        <div className="my-2 live-line" style={{ textAlign: 'center' }}>
+        <div data-encre="formule" className="my-2 live-line" style={{ textAlign: 'center' }}>
           {writing({ fontFamily: undefined, fontSize: 17, color: chalk(line.color || 'white') })}
         </div>
       );
     case 'step':
       return (
-        <div className="my-1.5 flex items-start gap-2 live-line" dir={rtl ? 'rtl' : 'ltr'}>
+        <div data-encre="texte" className="my-1.5 flex items-start gap-2 live-line" dir={rtl ? 'rtl' : 'ltr'}>
           <span className="shrink-0 w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center mt-0.5"
             style={{ background: `${chalk(line.color || 'blue')}33`, color: chalk(line.color || 'blue'), animation: 'liveFadeIn 0.3s ease-out both' }}>
             {stepNumber || '•'}
@@ -2419,7 +2419,7 @@ function LiveWrittenLine({ entry, isActive, voicePct }: {
       );
     case 'box':
       return (
-        <div className="my-2 px-3 py-2 rounded-lg live-line" dir={rtl ? 'rtl' : 'ltr'}
+        <div data-encre="cadre-definition" className="my-2 px-3 py-2 rounded-lg live-line" dir={rtl ? 'rtl' : 'ltr'}
           style={{ border: `1.5px solid ${chalk(line.color || 'green')}88`, background: `${chalk(line.color || 'green')}11`, animation: 'liveFadeIn 0.3s ease-out both' }}>
           {writing({ fontSize: 16, color: chalk(line.color || 'green') })}
         </div>
@@ -2430,7 +2430,7 @@ function LiveWrittenLine({ entry, isActive, voicePct }: {
       const icon = type === 'warning' ? '⚠️' : type === 'tip' ? '💡' : '📝';
       const c = chalk(line.color || (type === 'warning' ? 'orange' : type === 'tip' ? 'yellow' : 'cyan'));
       return (
-        <div className="my-1.5 flex items-start gap-1.5 live-line" dir={rtl ? 'rtl' : 'ltr'}>
+        <div data-encre={type === 'warning' ? 'attention' : 'remarque'} className="my-1.5 flex items-start gap-1.5 live-line" dir={rtl ? 'rtl' : 'ltr'}>
           <span className="text-sm mt-0.5 shrink-0" style={{ animation: 'liveFadeIn 0.3s ease-out both' }}>{icon}</span>
           {writing({ fontSize: 14.5, color: c })}
         </div>
@@ -2438,7 +2438,7 @@ function LiveWrittenLine({ entry, isActive, voicePct }: {
     }
     default:
       return (
-        <div className="my-1 live-line" dir={rtl ? 'rtl' : 'ltr'}>
+        <div data-encre="texte" className="my-1 live-line" dir={rtl ? 'rtl' : 'ltr'}>
           {writing({ fontSize: 16 })}
         </div>
       );

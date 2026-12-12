@@ -133,12 +133,12 @@ const ANIMATIONS = `
   [data-scene-cours] > header p { font-size: 12px; line-height: 1.2 }
   [data-scene-cours] > main { padding-bottom: 2px }
   /* la barre flottante (12/12/2026) : les commandes du deck (sommaire, précédent…) prennent la taille des autres boutons */
-  [data-scene-cours] [data-commandes-deck] button { height: 32px; font-size: 13px }
-  [data-scene-cours] [data-commandes-deck] button.w-9 { width: 32px }
-  [data-scene-cours] [data-commandes-deck] .px-3 { padding-left: 9px; padding-right: 9px }
+  [data-cadre-cours] [data-commandes-deck] button { height: 32px; font-size: 13px }
+  [data-cadre-cours] [data-commandes-deck] button.w-9 { width: 32px }
+  [data-cadre-cours] [data-commandes-deck] .px-3 { padding-left: 9px; padding-right: 9px }
   /* « S1/5 · B1/3 · ~15 min » : la largeur manque sur une seule ligne ; il revient dès que l'écran n'est plus un téléphone couché */
-  [data-scene-cours] [data-commandes-deck] > span { display: none }
-  [data-scene-cours] [data-pied-cours] [role='group'] > button { padding-left: 9px; padding-right: 9px }
+  [data-cadre-cours] [data-commandes-deck] > span { display: none }
+  [data-cadre-cours] [data-pied-cours] [role='group'] > button { padding-left: 9px; padding-right: 9px }
   /* le tableau des questions : énoncé et choix plus serrés, les choix d'un QCM sur deux colonnes, tout sans défiler */
   [data-scene-cours]:has(.tableau-questions) > header { display: none }   /* le titre se cache, les questions prennent sa hauteur */
   .tableau-questions > div:first-child { padding-top: 1px; padding-bottom: 1px }
@@ -2460,6 +2460,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   useTailleQuiTient(formulesRef, `${slide.id}:${centre.length}:${visuel ? 1 : 0}:${obs ? 1 : 0}`);
 
   return (
+    <div data-cadre-cours className="relative h-full w-full">
     <div data-scene-cours data-tableau-surface className="relative h-full w-full flex flex-col text-white" style={{ background: '#12241c', ['--bas-barre' as string]: `${basBarre}px` }}>
       <style>{ANIMATIONS}</style>
       {piste?.url && (
@@ -2492,10 +2493,10 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       {/* 18 novembre 2026 : une seule ligne, toujours (le sous-titre se coupe d'une ellipse ; il est entier au cahier). */}
       <header className={`shrink-0 text-center ${surSim ? 'flex flex-nowrap items-baseline justify-center gap-x-4 overflow-hidden px-4 pt-1 pb-0.5' : 'px-6 pt-2 pb-1'}`}
         style={tuteur3D ? { paddingRight: COLONNE_TUTEUR } : undefined}>
-        <h1 className={`text-xl leading-tight md:text-[26px] ${surSim ? 'shrink-0 whitespace-nowrap' : ''}`} style={{ fontFamily: CRAIE, color: '#fef3c7' }}><Formule t={slide.title} /></h1>
+        <h1 data-encre="titre" className={`text-xl leading-tight md:text-[26px] ${surSim ? 'shrink-0 whitespace-nowrap' : ''}`} style={{ fontFamily: CRAIE, color: '#fef3c7' }}><Formule t={slide.title} /></h1>
         {/* pendant une question d'observation, le sous-titre se tait : il dit souvent la réponse (« la lumière s'étale ») */}
         {contenu.lead && (
-          <p className={`text-[15px] leading-snug md:text-base text-white/70 transition-opacity ${surSim ? 'min-w-0 truncate' : ''}`} title={surSim ? contenu.lead : undefined}
+          <p data-encre="sous-titre" className={`text-[15px] leading-snug md:text-base text-white/70 transition-opacity ${surSim ? 'min-w-0 truncate' : ''}`} title={surSim ? contenu.lead : undefined}
             style={{ fontFamily: CRAIE, opacity: obs && obs.etape !== 'fini' ? 0 : 1 }}><Formule t={contenu.lead} /></p>
         )}
       </header>
@@ -2642,7 +2643,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
           <table data-tableau-diapo className="w-full max-w-4xl shrink-0 border-collapse text-base md:text-lg" style={{ fontFamily: CRAIE }}>
             <thead>
               <tr>{table.headers.map((h, i) => (
-                <th key={i} className="border border-white/25 px-3 py-2 text-left" style={{ color: '#a5f3fc' }}>{h}</th>
+                <th key={i} data-encre="sous-titre" className="border border-white/25 px-3 py-2 text-left" style={{ color: '#a5f3fc' }}>{h}</th>
               ))}</tr>
             </thead>
             <tbody>
@@ -2669,6 +2670,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                 <div
                   key={i}
                   ref={el => { centreRef.current[i] = el; }}
+                  data-encre="texte"
                   className="rounded-xl px-4 py-2 transition-[opacity,transform] duration-700"  // pas la taille : elle est mesurée (useTailleQuiTient)
                   style={{
                     fontFamily: CRAIE,
@@ -2726,20 +2728,20 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                   y entre, puis le titre de la diapositive numéroté, puis les lignes (12 novembre 2026). */}
               {entete?.cours && (
                 <div className="mt-2 text-center">
-                  <h2 className="text-3xl underline decoration-amber-200/50 decoration-2 underline-offset-8" style={{ fontFamily: CRAIE, color: '#fde68a' }}>{entete.cours.titre}</h2>
-                  {entete.cours.sousTitre && <p className="mt-2 text-lg italic" style={{ fontFamily: CRAIE, color: '#e7e5c9' }}>{entete.cours.sousTitre}</p>}
+                  <h2 data-encre="titre" className="text-3xl underline decoration-amber-200/50 decoration-2 underline-offset-8" style={{ fontFamily: CRAIE, color: '#fde68a' }}>{entete.cours.titre}</h2>
+                  {entete.cours.sousTitre && <p data-encre="sous-titre" className="mt-2 text-lg italic" style={{ fontFamily: CRAIE, color: '#e7e5c9' }}>{entete.cours.sousTitre}</p>}
                 </div>
               )}
-              {entete?.partie && <h3 className="mt-3 text-2xl" style={{ fontFamily: CRAIE, color: '#fca5a5' }}>{entete.partie}</h3>}
-              <h4 className={`mt-2 text-xl underline decoration-amber-200/40 underline-offset-4 ${entete ? 'pl-4' : ''}`} style={{ fontFamily: CRAIE, color: '#fef3c7' }}><Formule t={entete?.diapo || slide.title} /></h4>
-              {contenu.lead && <p className={`mt-1 text-base italic ${entete ? 'pl-4' : ''}`} style={{ fontFamily: CRAIE, color: '#e7e5c9' }}><Formule t={contenu.lead} /></p>}
+              {entete?.partie && <h3 data-encre="sous-titre" className="mt-3 text-2xl" style={{ fontFamily: CRAIE, color: '#fca5a5' }}>{entete.partie}</h3>}
+              <h4 data-encre="sous-sous-titre" className={`mt-2 text-xl underline decoration-amber-200/40 underline-offset-4 ${entete ? 'pl-4' : ''}`} style={{ fontFamily: CRAIE, color: '#fef3c7' }}><Formule t={entete?.diapo || slide.title} /></h4>
+              {contenu.lead && <p data-encre="texte" className={`mt-1 text-base italic ${entete ? 'pl-4' : ''}`} style={{ fontFamily: CRAIE, color: '#e7e5c9' }}><Formule t={contenu.lead} /></p>}
               {cahier && cahier !== contenu.lead && <div style={{ fontFamily: CRAIE }}><LignesCahier textes={cahier.split(/\n/)} className={`mt-2 !text-lg ${entete ? 'pl-4' : ''}`} /></div>}
               {/* les dessins du cahier (courbe, schéma, croquis légendés), sous le texte */}
               <FiguresCahier figures={conc.cahier_figures} compact className={`mt-3 ${entete ? 'pl-4' : ''}`} />
               {centre.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {centre.filter(c => /=/.test(c.texte)).map((c, i) => (
-                    <span key={i} className="rounded-lg border border-amber-200/30 px-3 py-1" style={{ fontFamily: CRAIE, color: '#fef9c3' }}><Formule t={c.texte} /></span>
+                    <span key={i} data-encre="texte" className="rounded-lg border border-amber-200/30 px-3 py-1" style={{ fontFamily: CRAIE, color: '#fef9c3' }}><Formule t={c.texte} /></span>
                   ))}
                 </div>
               )}
@@ -2864,12 +2866,17 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         </div>
       )}
 
+      {tuteur3D && <AIAvatar isSpeaking={enLecture || voixParle} isProcessing={reaction?.phase === 'reflechit' || cycle?.phase === 'attente'} labControl={labControl} emotion={emotion} discret
+        isListening={obs?.etape === 'ecoute'} mainOreille={obs?.etape === 'ecoute'} />}
+    </div>
+      {/* La barre est HORS de la surface du tableau (12/12/2026) : en tableau clair, le filtre #encre délavait la
+          pastille Premium du micro et brouillait les icônes. Elle garde ses vraies couleurs, sur un fond foncé à elle. */}
       {/* ── La barre du bas : la même que la salle du mode libre (12/12/2026) ── */}
       {/* Elle flotte en bas à droite, sous le tuteur ; de gauche à droite : la pastille de lecture (pause, curseur, temps),
           « Suite », « J'ai compris », « Réexplique », le champ de saisie (ouvert à la demande), le micro, puis les
           boutons ronds du cours (cahier, explication écrite, « À toi », clavier, plein écran, commandes du deck).
           La scène s'arrête juste au-dessus (`basBarre`) : rien ne recouvre la question, la simulation ni le tableau. */}
-      <div ref={piedRef} data-pied-cours className="absolute bottom-1.5 court:bottom-0.5 left-0 right-0 z-[45] flex justify-end pointer-events-none pl-2 pr-1">
+      <div ref={piedRef} data-pied-cours className="text-white absolute bottom-1.5 court:bottom-0.5 left-0 right-0 z-[45] flex justify-end pointer-events-none pl-2 pr-1">
         <div ref={rangeeRef} className="pointer-events-auto min-w-0 max-w-full flex flex-wrap-reverse sm:flex-nowrap items-center justify-end gap-2 court:gap-1.5">
           {piste?.url && duree > 0.4 && (
             <div className={`shrink min-w-0 h-9 court:h-8 items-center gap-2 pl-1 pr-3 rounded-full bg-sky-900/45 border border-sky-300/35 shadow-lg shadow-black/30 backdrop-blur-sm ${saisieBarre.ouverte ? 'hidden xl:flex' : 'flex'}`}
@@ -2986,9 +2993,6 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
           </div>
         </div>
       </div>
-
-      {tuteur3D && <AIAvatar isSpeaking={enLecture || voixParle} isProcessing={reaction?.phase === 'reflechit' || cycle?.phase === 'attente'} labControl={labControl} emotion={emotion} discret
-        isListening={obs?.etape === 'ecoute'} mainOreille={obs?.etape === 'ecoute'} />}
     </div>
   );
 }
@@ -3863,7 +3867,7 @@ function Bulle({ icone, texte, compte, actif, pulse, disabled, onClick }: { icon
       className={`relative h-9 w-9 court:h-8 court:w-8 shrink-0 rounded-full text-sm flex items-center justify-center border transition disabled:opacity-30 ${actif
         ? 'bg-amber-200 text-black border-amber-100' : 'text-white/85 hover:text-white bg-black/35 border-white/15 hover:bg-white/10'} ${pulse ? 'animate-pulse ring-2 ring-amber-200/60' : ''}`}>
       {/* un émoji garde ses couleurs sur le tableau clair ; un signe écrit (⌨) reste de l'encre */}
-      {/\p{Emoji_Presentation}|\uFE0F/u.test(icone) ? <span data-emoji-vrai>{icone}</span> : icone}
+      {/\p{Emoji_Presentation}|\uFE0F/u.test(icone) ? <span data-emoji-vrai className="text-[17px] court:text-[15px] leading-none">{icone}</span> : <span className="text-[17px] court:text-[15px] leading-none">{icone}</span>}
       {!!compte && (
         <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-300 text-[#0f2219] text-[10px] font-bold flex items-center justify-center">{compte > 9 ? '9+' : compte}</span>
       )}

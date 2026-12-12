@@ -71,7 +71,7 @@ export function formesCahier(textes: string[]): Ligne[] {
 }
 
 function Etiquette({ texte, couleur }: { texte: string; couleur: string }) {
-  return <span className="mr-2 inline-block rounded px-1.5 align-middle text-[0.62em] font-bold uppercase tracking-wide text-slate-950" style={{ background: couleur, fontFamily: 'system-ui, sans-serif' }}>{texte}</span>;
+  return <span data-etiquette className="mr-2 inline-block rounded px-1.5 align-middle text-[0.62em] font-bold uppercase tracking-wide text-slate-950" style={{ background: couleur, fontFamily: 'system-ui, sans-serif' }}>{texte}</span>;
 }
 
 /** Le texte d'une partie du cahier, mis en page (craie sur le tableau vert). */
@@ -83,48 +83,48 @@ export default function LignesCahier({ textes, className = '', rendre }: {
   const formes = formesCahier(textes);
   const R = (t: string, i: number) => (rendre ? rendre(t, i) : <Formule t={t} />);
   return (
-    <div className={`space-y-2.5 text-xl leading-snug md:text-2xl ${className}`} style={{ color: CHARTE.texte }}>
+    <div data-encre="fond-texte" className={`space-y-2.5 text-xl leading-snug md:text-2xl ${className}`} style={{ color: CHARTE.texte }}>
       {formes.map((f, k) => {
         switch (f.genre) {
           case 'titre':
-            return <p key={k} className="pt-1 text-center text-[1.15em] font-semibold underline decoration-2 underline-offset-8" style={{ color: CHARTE.titre, textDecorationColor: `${CHARTE.titre}88` }}>{R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="titre" className="pt-1 text-center text-[1.15em] font-semibold underline decoration-2 underline-offset-8" style={{ color: CHARTE.titre, textDecorationColor: `${CHARTE.titre}88` }}>{R(f.t, f.i)}</p>;
           case 'sous-titre':
-            return <p key={k} className="pt-1 underline underline-offset-4" style={{ color: CHARTE.sousTitre, textDecorationColor: `${CHARTE.sousTitre}66` }}>{R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="sous-titre" className="pt-1 underline underline-offset-4" style={{ color: CHARTE.sousTitre, textDecorationColor: `${CHARTE.sousTitre}66` }}>{R(f.t, f.i)}</p>;
           case 'sous-sous-titre':
-            return <p key={k} className="pl-3" style={{ color: CHARTE.sousSousTitre }}>{R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="sous-sous-titre" className="pl-3" style={{ color: CHARTE.sousSousTitre }}>{R(f.t, f.i)}</p>;
           case 'definition':
-            return <div key={k} className="rounded-lg border-2 px-3 py-1.5" style={{ borderColor: CHARTE.definition, background: '#34d39914' }} dir="auto"><Etiquette texte="Définition" couleur={CHARTE.definition} />{R(f.t, f.i)}</div>;
+            return <div key={k} data-encre="cadre-definition" className="rounded-lg border-2 px-3 py-1.5" style={{ borderColor: CHARTE.definition, background: '#34d39914' }} dir="auto"><Etiquette texte="Définition" couleur={CHARTE.definition} />{R(f.t, f.i)}</div>;
           case 'formule': {
             // la formule seule, en grand ; ce que veut dire chaque lettre (après le premier « ; »), en petit dessous
             const [formule, ...sens] = f.t.split(/\s+;\s+/);
             return (
-              <div key={k} className="mx-auto w-fit max-w-full rounded-lg border-2 px-4 py-1.5 text-center" style={{ borderColor: CHARTE.formule, background: '#fbbf2414' }}>
+              <div key={k} data-encre="cadre-formule" className="mx-auto w-fit max-w-full rounded-lg border-2 px-4 py-1.5 text-center" style={{ borderColor: CHARTE.formule, background: '#fbbf2414' }}>
                 <div className="text-[1.05em]">{R(formule, f.i)}</div>
                 {sens.length > 0 && <div className="mt-0.5 text-[0.72em]" style={{ color: CHARTE.remarque }}>{R(sens.join(' ; '), f.i)}</div>}
               </div>);
           }
           case 'methode':
             return (
-              <div key={k} className="rounded-lg border-2 px-3 py-1.5" style={{ borderColor: CHARTE.methode, background: '#60a5fa14' }}>
+              <div key={k} data-encre="cadre-methode" className="rounded-lg border-2 px-3 py-1.5" style={{ borderColor: CHARTE.methode, background: '#60a5fa14' }}>
                 <Etiquette texte="Méthode" couleur={CHARTE.methode} />
                 {f.etapes.length > 1
                   ? <ol className="mt-1 list-decimal space-y-0.5 pl-7">{f.etapes.map((e, j) => <li key={j}>{R(e, f.i)}</li>)}</ol>
                   : R(f.t, f.i)}
               </div>);
           case 'attention':
-            return <p key={k} style={{ color: CHARTE.attention }}><Etiquette texte="Attention" couleur={CHARTE.attention} />{R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="attention" style={{ color: CHARTE.attention }}><Etiquette texte="Attention" couleur={CHARTE.attention} />{R(f.t, f.i)}</p>;
           case 'remarque':
-            return <p key={k} className="pl-4 text-[0.92em]" style={{ color: CHARTE.remarque }}><Etiquette texte="Remarque" couleur={CHARTE.remarque} />{R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="remarque" className="pl-4 text-[0.92em]" style={{ color: CHARTE.remarque }}><Etiquette texte="Remarque" couleur={CHARTE.remarque} />{R(f.t, f.i)}</p>;
           case 'exemple':
-            return <p key={k} className="pl-4 text-[0.92em] italic" style={{ color: CHARTE.remarque }}><Etiquette texte="Exemple" couleur={CHARTE.remarque} />{R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="remarque" className="pl-4 text-[0.92em] italic" style={{ color: CHARTE.remarque }}><Etiquette texte="Exemple" couleur={CHARTE.remarque} />{R(f.t, f.i)}</p>;
           case 'conclusion':
-            return <p key={k} className="font-semibold" style={{ color: CHARTE.conclusion }}>⇒ {R(f.t, f.i)}</p>;
+            return <p key={k} data-encre="conclusion" className="font-semibold" style={{ color: CHARTE.conclusion }}>⇒ {R(f.t, f.i)}</p>;
           case 'tableau': {
             const [tete, ...corps] = f.lignes;
             return (
               <div key={k} className="overflow-x-auto">
                 <table className="mx-auto border-collapse text-[0.85em]">
-                  <thead><tr>{tete.map((c, j) => <th key={j} className={`border px-2.5 py-1 font-semibold ${c.length <= 12 ? 'whitespace-nowrap' : ''}`} style={{ borderColor: '#f5f1dc66', color: CHARTE.titre }}>{R(c, f.sources[0])}</th>)}</tr></thead>
+                  <thead><tr>{tete.map((c, j) => <th key={j} data-encre="sous-titre" className={`border px-2.5 py-1 font-semibold ${c.length <= 12 ? 'whitespace-nowrap' : ''}`} style={{ borderColor: '#f5f1dc66', color: CHARTE.titre }}>{R(c, f.sources[0])}</th>)}</tr></thead>
                   <tbody>{corps.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`border px-2.5 py-1 text-center ${c.length <= 12 ? 'whitespace-nowrap' : ''}`} style={{ borderColor: '#f5f1dc66' }}>{R(c, f.sources[i + 1])}</td>)}</tr>)}</tbody>
                 </table>
               </div>);

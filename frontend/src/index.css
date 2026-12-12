@@ -323,6 +323,40 @@ html[data-tableau='clair'] [data-tableau-surface] :is(img, video, canvas, model-
    le rendu le plus proche (essais du 12/12/2026). */
 html[data-tableau='clair'] [data-tableau-surface] [data-emoji-vrai]:not([data-couleurs-vraies] *, [data-emoji-vrai] *) { filter: invert(1) hue-rotate(180deg) saturate(2); }
 span[data-emoji-vrai] { display: inline-block; }
+
+/* ── La charte des écritures du tableau clair (12/12/2026, l'utilisateur : « grands titres en rouge et gras, sous-titres
+   en vert foncé, écriture normale en noir foncé, titres de définition en rouge, et penser aux autres »). Chaque écriture
+   porte son rôle (`data-encre`) ; ici, en clair seulement, sa couleur. Les valeurs sont écrites AVANT le filtre #encre
+   (docs/THEME.md) : calculées pour qu'à l'écran on lise exactement l'encre voulue (rouge #c81e1e, vert #166534…).
+   Le noir parfait n'existe pas après #encre : le plus proche est #1f221f. Le tableau sombre ne change pas. */
+html[data-tableau='clair'] {
+  --encre-titre: #f0543f;          /* → rouge #c81e1e, gras : grands titres, titres de définition */
+  --encre-sous-titre: #397539;     /* → vert foncé #166534 */
+  --encre-sous-sous-titre: #4266cc;/* → bleu #1d4ed8 */
+  --encre-texte: #fff6db;          /* → noir #1f221f : l'écriture normale */
+  --encre-formule: #9f5ae1;        /* → violet #6d28d9 : formules encadrées */
+  --encre-methode: #1e6f5a;        /* → vert d'eau #117770 */
+  --encre-attention: #c34b0c;      /* → orange brûlé #c2410c : pièges */
+  --encre-remarque: #636360;       /* → gris foncé #4a5363 : remarques, exemples */
+  --encre-conclusion: #4266cc;     /* → bleu #1d4ed8, gras : donc, conclusion, bilan */
+}
+html[data-tableau='clair'] [data-tableau-surface], html[data-tableau='clair'] [data-encre='fond-texte'] { color: var(--encre-texte) !important; }
+html[data-tableau='clair'] :is([data-encre='titre'], [data-encre='titre'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-titre) !important; font-weight: 700 !important; text-decoration-color: var(--encre-titre) !important; border-color: var(--encre-titre) !important; }
+html[data-tableau='clair'] :is([data-encre='sous-titre'], [data-encre='sous-titre'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-sous-titre) !important; font-weight: 600; text-decoration-color: var(--encre-sous-titre) !important; }
+html[data-tableau='clair'] :is([data-encre='sous-sous-titre'], [data-encre='sous-sous-titre'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-sous-sous-titre) !important; text-decoration-color: var(--encre-sous-sous-titre) !important; }
+html[data-tableau='clair'] :is([data-encre='texte'], [data-encre='texte'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-texte) !important; }
+html[data-tableau='clair'] :is([data-encre='formule'], [data-encre='formule'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-formule) !important; }
+html[data-tableau='clair'] :is([data-encre='attention'], [data-encre='attention'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-attention) !important; }
+html[data-tableau='clair'] :is([data-encre='remarque'], [data-encre='remarque'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-remarque) !important; }
+html[data-tableau='clair'] :is([data-encre='conclusion'], [data-encre='conclusion'] *):not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-conclusion) !important; font-weight: 700 !important; }
+/* les cadres : le bord et l'étiquette dans la couleur du rôle (« Définition » en rouge), le contenu en noir (la formule en violet) */
+html[data-tableau='clair'] [data-encre='cadre-definition'] { --encre-cadre: var(--encre-titre); }
+html[data-tableau='clair'] [data-encre='cadre-formule'] { --encre-cadre: var(--encre-formule); }
+html[data-tableau='clair'] [data-encre='cadre-methode'] { --encre-cadre: var(--encre-methode); }
+html[data-tableau='clair'] [data-encre^='cadre-'] { border-color: var(--encre-cadre) !important; background-color: transparent !important; }
+html[data-tableau='clair'] [data-encre^='cadre-'] [data-etiquette] { background: var(--encre-cadre) !important; }
+html[data-tableau='clair'] [data-encre^='cadre-'] *:not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-texte) !important; }
+html[data-tableau='clair'] [data-encre='cadre-formule'] *:not([data-emoji-vrai], [data-emoji-vrai] *, .live-pen, [data-etiquette]) { color: var(--encre-formule) !important; }
 /* L'écriture : un trait un peu plus plein, comme une craie qui appuie (sombre) ou un stylo (clair). */
 [data-tableau-surface] { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; -webkit-text-stroke: 0.2px currentColor; }
 /* En clair, pas de trait ajouté : l'encre foncée sur le papier est déjà nette, et le trait empâtait les petits textes
@@ -330,17 +364,22 @@ span[data-emoji-vrai] { display: inline-block; }
 html[data-tableau='clair'] [data-tableau-surface] { -webkit-text-stroke: 0; }
 [data-tableau-surface], [data-tableau-surface] * { scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
 
-/* Tableau clair : la barre du cours sur fond bien foncé (12/12/2026, l'utilisateur : « rendre ces boutons avec un fond
-   bien foncé »). Les couleurs sont écrites AVANT le filtre #encre : un fond clair ici devient un fond foncé à l'écran,
-   un texte sombre devient un texte clair. Le micro en cours d'enregistrement (rouge) et l'étiquette Premium gardent les leurs. */
-html[data-tableau='clair'] [data-pied-cours] :is(button:not([aria-label^='Arrêter'], [data-premium]), [role='group'][aria-label^='Lecture']) {
-  background-color: #ffffff !important; background-image: none !important; color: #000000 !important; border-color: #cbd5e1 !important; opacity: 1;
-  -webkit-text-stroke: 0;
+/* Tableau clair : la barre du cours (12/12/2026, l'utilisateur : « les boutons ne sont pas bien affichés, voir le micro,
+   améliorer leur qualité »). La barre est sortie de la surface du tableau (CourseFocusStage : elle n'est plus sous le
+   filtre #encre, qui délavait la pastille Premium et brouillait icônes et émojis) : elle garde ses vraies couleurs, celles
+   du tableau sombre, posées sur un fond bleu nuit opaque à elle, net sur le papier à carreaux. */
+html[data-tableau='clair'] [data-pied-cours] > div {
+  background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 26px;
+  padding: 5px 6px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28), 0 1px 3px rgba(15, 23, 42, 0.25);
 }
-html[data-tableau='clair'] [data-pied-cours] :is(button:not([aria-label^='Arrêter'], [data-premium]), [role='group'][aria-label^='Lecture']) :is(span:not([data-emoji-vrai]), svg) { color: #000000 !important; opacity: 1; }
-/* le bouton en cours (panneau ouvert) : cerné de jaune */
-html[data-tableau='clair'] [data-pied-cours] button[aria-pressed='true'] { box-shadow: 0 0 0 2px #1d4ed8; }
-html[data-tableau='clair'] [data-pied-cours] [role='group'][aria-label^='Lecture'] > button { background-color: #1e293b !important; color: #ffffff !important; }
-html[data-tableau='clair'] [data-pied-cours] button:disabled { opacity: 0.45; }
-/* l'écriture grasse est pour les boutons à texte (Suite, J'ai compris, Réexplique, le temps) : sur une icône seule elle la bouche */
-html[data-tableau='clair'] [data-pied-cours] [role='group'] :is(button, span:not([data-emoji-vrai])) { font-weight: 700; -webkit-text-stroke: 0.3px currentColor; }
+/* sur ce fond, les pastilles semi-transparentes passent un cran au-dessus et les textes atténués redeviennent lisibles */
+html[data-tableau='clair'] [data-pied-cours] button:not(:disabled) { opacity: 1; }
+html[data-tableau='clair'] [data-pied-cours] [aria-label='Écrire une question'] { color: #e2e8f0; border-color: rgba(255, 255, 255, 0.25); }
+html[data-tableau='clair'] [data-pied-cours] [role='group'][aria-label^='Lecture'] { background-color: rgba(12, 74, 110, 0.6); }
+/* les boutons ronds (cahier, explication, clavier, tableau, plein écran, commandes du deck) : un fond plein un ton au-dessus
+   du bleu nuit et une bordure visible, l'icône en blanc franc ; le bouton du panneau ouvert garde son jaune */
+html[data-tableau='clair'] [data-pied-cours] :is(button.rounded-full.w-9, [data-commandes-deck] button):not([aria-pressed='true'], [data-premium]) {
+  background-color: #1e293b; border: 1px solid rgba(148, 163, 184, 0.45); color: #f8fafc;
+}
+html[data-tableau='clair'] [data-pied-cours] :is(button.rounded-full.w-9, [data-commandes-deck] button):not([aria-pressed='true'], [data-premium]):hover:not(:disabled) { background-color: #334155; }
+html[data-tableau='clair'] [data-pied-cours] [data-commandes-deck] { color: #cbd5e1; }
