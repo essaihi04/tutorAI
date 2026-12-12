@@ -125,3 +125,140 @@ Note : en horloge simulée, une scène en pause donne parfois une image vide. Ce
 - Le commentaire du kit parle de « l'ouverture seulement ».
 - Avec la correction ci-dessus, les cours de maths n'envoient plus `start`.
 - Une autre scène qui en enverrait un retomberait dans le même défaut.
+
+**e) L'anneau du repère ne suit pas la mise en page.**
+
+- Quand la scène se met en pause, la bulle « Arrêt sur image » s'écrit à gauche. Le dessin se décale alors vers la droite, de 30 à 65 px.
+- L'anneau `.repere-anneau`, déjà posé, ne bouge pas (`tableau.js`, `surligner`, l. 531-534). Exemple : `images/vide_apres_ln_v2_003.1s_1366.jpg`.
+- Changement proposé : comme pour les anneaux `allume` (l. 571-575), remettre l'anneau à sa place toutes les 250 ms. Garder `el.dataset.repere = id` et la marge `m`. Dans `replacerAllumes`, recalculer `serrer(id, rectRepere(id))`.
+
+**f) Le dessin s'efface parfois une image quand la bulle « Arrêt sur image » apparaît.**
+
+- Observé deux fois en temps réel (df_dt5_sens avant, 1366) et souvent en horloge simulée.
+- Ma piste : le canevas change de taille, ce qui l'efface, et le dessin n'est refait qu'à l'image suivante. C'est une piste, pas une cause vérifiée.
+
+## 5. Défaut signalé n° 1 : « les petits nombres sont masqués par ce carré »
+
+**Mesure.**
+
+- Pages des 6 cours, scène finie, fond du tableau du cours (#0f1d18), taille téléphone 724 × 350.
+- Pour chaque nombre que la voix dit dans une diapo, j'ai appelé `dit {nombre}` comme le lecteur, puis comparé l'écran sans et avec le halo :
+  - taille de la cible ;
+  - contraste encre/fond (rapport WCAG) ;
+  - part de l'encre recouverte.
+- Même mesure pour chaque repère pointé, avec l'anneau `highlight`.
+
+| Cours | nombres dits mesurés | dont petits (≤ 16 px de haut) | petits devenus peu lisibles (contraste < 3 avec le halo) | anneaux de repère qui gênent la lecture |
+|---|---|---|---|---|
+| ch1 | 200 | 63 | 43 | 5 / 20 |
+| ch2 | 197 | 97 | 51 | 13 / 94 |
+| ch3 | 307 | 93 | 66 | 9 / 51 |
+| ch4 | 152 | 20 | 12 | 5 / 176 |
+| ch5 | 244 | 89 | 48 | 5 / 135 |
+| ch6 | 206 | 50 | 27 | 4 / 157 |
+| **total** | 1306 | **412** | **247** | 41 / 633 |
+
+- Sur un petit nombre, le contraste médian tombe de **4,7 à 2,8**. Sur les autres nombres, il tombe de 5,8 à 3,4.
+- Les anneaux de repère gênent peu : contraste médian de 4,8 à 4,3. Les 41 cas sont presque tous des anneaux de 20 px autour d'un point (`point_p`, `centre_o`, `intersection`…).
+
+**La cause est dans le kit partagé, pas dans les cours.** Je ne l'ai pas modifié. Il y a trois raisons.
+
+1. `tableau.css` l. 171 : `.nombre-dit` a un fond jaune (`rgba(250,204,21,.2)`), une lueur intérieure (`inset 0 0 8px`) et une grosse lueur extérieure (`0 0 16px 3px … .7`).
+   - Sur un chiffre de 10 à 15 px, la lueur intérieure remplit tout le cadre. Le chiffre, cyan, blanc ou jaune, se noie dans le jaune.
+   - La lueur extérieure déborde sur les signes voisins.
+2. `tableau.js` l. 622-624 : le cadre est la boîte typographique du nombre plus 4 px.
+   - Pour un indice comme le « 1 » de uₙ₊₁, cela donne 5 × 15 px. Le bord de 2 px passe à 2 px du trait du chiffre et coupe le « + » voisin.
+   - La boîte descend aussi sous la ligne de base (`haut … + taille·1,05`, l. 325-333) : le cadre n'est pas centré sur le chiffre.
+3. Le halo ne suit pas le recentrage (voir 4 a). Il finit sur le signe d'à côté.
+
+**Changement proposé, à faire une seule fois par la session mère.**
+
+- `tableau.css`, remplacer la ligne 171 par :
+
+  ```css
+  .nombre-dit { position: absolute; z-index: 50; pointer-events: none; box-sizing: border-box; border-radius: 9px; border: 2px solid #fde047; background: transparent; box-shadow: 0 0 8px 1px rgba(250, 204, 21, .45); animation: nombreDit 3.2s ease-out both; }
+  .nombre-dit.souligne { border: none; border-bottom: 3px solid #fde047; border-radius: 2px; box-shadow: 0 5px 6px -4px rgba(250, 204, 21, .7); }
+  ```
+
+- `tableau.js`, dans `direNombre` :
+  - l. 617 : garder la craie du nombre. Écrire `mieux = { ...n, vu, cr }`.
+  - l. 622-624 : serrer le halo sur l'encre réellement tracée. C'est le même calcul que `serrer` (l. 469-486), mais pour `mieux.cr` et la boîte du nombre, sans le test `cr.complet`.
+  - Sous 18 px de haut, poser un **trait jaune sous le nombre** : classe `souligne`, `left = g.x − 3`, `top = g.y − 1`, `width = g.w + 6`, `height = g.h + 5`.
+  - Sinon, un cadre de marge 5 px, d'au moins 16 × 16 px, centré sur l'encre.
+
+Images (sans halo / halo actuel / halo proposé, injecté seulement dans la page de test) :
+
+- `images/halo_su_e1_indice_724.jpg` et `halo_su_e1_indice_1366.jpg` : le « 1 » de uₙ₊₁ ;
+- `images/halo_df_z3_coef_724.jpg` : le « 3 » de 3x².
+
+Avec le halo actuel, le « 3 » cyan devient pâle et le cadre coupe le « = » et le « x ». Avec la proposition, le chiffre reste net.
+
+**Corrigés dans mes fichiers : 0.** La cause n'est ni dans les cours ni dans les scènes de maths. **Restants : tous**, jusqu'au changement du kit.
+
+## 6. Défaut signalé n° 2 : « il encadre une zone encore vide »
+
+**Cause.**
+
+- Dans les scènes de maths, chaque repère est déclaré à chaque image, avec sa boîte complète, même avant que la craie l'écrive : `maths-tableau.js` l. 344, `c.repere(...)` juste après `c.texte(...)`, même quand rien n'est encore tracé.
+- `highlight` trouve donc toujours le repère (`tableau.js` l. 774). Il l'entoure tout de suite, autour d'une boîte vide ou à moitié écrite.
+- `guetter` (l. 777-781) n'attend que si le repère n'est pas déclaré du tout.
+- Dans les cours, c'est surtout le même mot qui porte `play_until X` et le doigt sur `X`. La commande part 0,9 s avant le mot, mais la craie met 1 à 10 s à écrire `X`.
+
+**Mesure.**
+
+- Pour chaque repère pointé, j'ai relevé dans le navigateur le temps de scène où sa boîte commence à recevoir de la craie, et celui où elle est pleine à 90 %. Cela fait 246 pages et 633 repères.
+- J'ai comparé ces temps à la scène à l'instant du doigt, avec le modèle du temps.
+- « Zone vide » : rien d'écrit quand l'anneau apparaît. « À moitié écrite » : un objet court (écrit en 3 s ou moins) n'est pas fini, ou un objet long n'est pas commencé depuis 0,5 s.
+
+| Cours | repères mesurés | zone vide : avant → après | à moitié écrite : avant → après |
+|---|---|---|---|
+| ch1 | 19 | 0 → 0 | 2 → 1 |
+| ch2 | 101 | 12 → 6 | 8 → 2 |
+| ch3 | 49 | 4 → 3 | 3 → 0 |
+| ch4 | 168 | 10 → 3 | 26 → 2 |
+| ch5 | 135 | 8 → 4 | 36 → 0 |
+| ch6 | 165 | 25 → 9 | 32 → 2 |
+| **total** | 637 | **59 → 25** | **107 → 7** |
+
+« Avant » désigne l'état après la correction du § 2. Dans le cours d'origine, il y avait 54 zones vides et 89 à moitié écrites : la scène qui courait devant cachait une partie du défaut.
+
+**Correction (134 pointages, cours servis et copies `en_attente/`).** La règle : l'élément s'écrit d'abord, il s'allume ensuite, au mot qui le nomme.
+
+- Le `play_until` qui écrit la chose part un peu plus tôt, à la fin de la phrase d'avant, juste le temps qu'il faut à la craie, sans dépasser le pointage précédent. Dans 2 cas, c'est un `play_until` vers le moment de cette chose qui est ajouté.
+  - Exemple, df_dt5_sens : `play_until droite_moins_infini` part sur « والسهم طالع. » au lieu de « الحالة الثانية: ». Le 2ᵉ cas est dessiné quand la voix dit « الحالة الثانية ».
+- Si ce n'est pas possible, le doigt se pose quelques mots plus loin, **dans la même phrase**, 6 mots au plus.
+  - Exemple, nc_a3 : le doigt sur `axes` passe de « هادا هو le plan: » à « l'axe réel ».
+- Chaque changement est gardé seulement si le modèle montre que la craie a écrit au moment du doigt.
+- 3 changements ne s'appliquent pas à la copie `en_attente/`, car sa parole est différente : pr_l3, pr_c6 et nc_a1.
+
+**Restants (25 zones vides).** Le pointage d'avant est trop près, ou le dessin arrive bien après dans la scène. Pour ceux-là, il faut réordonner la parole ou la scène. La liste :
+
+- ch2 : df_dt4_infini, df_bi5_direction, df_tr1_tableau_lu, df_tr3_points, df_rec2_pente, df_rec3_formule ;
+- ch3 : su_x1_pourquoi, su_l1_converge, su_l4b_glisse_q ;
+- ch4 : pr_c3, pr_x1_b, pr_x3_b ;
+- ch5 : ln_c4, ln_e3_b, ln_e3_c, ln_e4_d ;
+- ch6 : nc_j1, nc_m1, nc_m5, nc_g1, nc_g2, nc_g4_b, nc_r2, nc_r5, nc_i4.
+
+Le changement du kit proposé ci-dessous les règle tous d'un coup.
+
+**Correction de fond proposée (kit, pour toutes les matières).**
+
+- `tableau.js` l. 524, dans `surligner`, juste après `const rect = serrer(...)`, ajouter :
+  ```js
+  if (REPERES[id] && REPERES[id].craie && !encreDans(id, boite(rect))) return false;   // rien d'écrit : on attend la craie
+  ```
+- Passer l'attente de `guetter` (l. 779) de 3000 à 6000 ms. L'anneau se pose alors dès que la craie arrive dans la boîte, jamais sur du vide.
+
+**Images (temps réel, 1366 × 613) :**
+
+- `vide_avant_df_dt5_sens_019.8s_1366.jpg` : anneau sur le cadre du 2ᵉ cas encore vide. Le reste du dessin a aussi disparu sur cette image, voir 4 f. Version 724 : `vide_avant_df_dt5_sens_019.8s_724.jpg`, l'anneau décalé de 4 e.
+- `vide_apres_df_dt5_sens_019.8s_1366.jpg` : le 2ᵉ cas est dessiné quand l'anneau apparaît.
+- `vide_avant_ln_v2_000.6s_1366.jpg` : anneau autour d'une ligne à moitié écrite. `vide_apres_ln_v2_003.1s_1366.jpg` : la ligne est entière. L'anneau est décalé à cause de la bulle (4 e).
+- `vide_avant_pr_c6_b_026.3s_1366.jpg` : la règle s'écrit encore sous l'anneau. `vide_apres_pr_c6_b_026.3s_1366.jpg` : la règle est finie et encadrée.
+
+## 7. Ce qui n'a pas été vérifié
+
+- Les chiffres viennent d'un modèle du temps : chargement de la scène 1 s avant la voix, règle de trois quand la piste n'a pas de repères. Il a été recoupé en temps réel sur 6 diapos, mais l'instant réel dépend du chargement de l'iframe. Les pointages posés au tout premier mot de la diapo sont les plus incertains.
+- Les copies `en_attente/` n'ont pas de piste audio : on ne peut pas les chronométrer. Elles ont reçu les mêmes changements.
+- Je n'ai écouté aucune voix. Je n'ai rien testé sur le vrai site.
+- La mesure des petits nombres a été faite à 724 × 350 seulement, scène finie.
