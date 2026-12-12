@@ -2972,7 +2972,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                 </div>
               )}
               {/* ce qui est propre au cours, en boutons ronds comme 📷 💬 ⛶ de la salle du mode libre */}
-              <Bulle icone="📓" texte="À écrire dans le cahier" actif={panneau === 'cahier'} pulse={toutVisible && panneau !== 'cahier' && !!cahier} onClick={() => basculerPanneau('cahier')} disabled={!cahier} />
+              <Bulle icone="📒" texte="À écrire dans le cahier" actif={panneau === 'cahier'} pulse={toutVisible && panneau !== 'cahier' && !!cahier} onClick={() => basculerPanneau('cahier')} disabled={!cahier} />
               <Bulle icone="📖" texte="Explication écrite" actif={panneau === 'explication'} onClick={() => basculerPanneau('explication')} />
               {(questions.length > 0 || predictionEnCours) && (
                 <Bulle icone={predictionEnCours ? '🔮' : '✏️'} texte={predictionEnCours ? 'Prévois : la question avant l’explication' : `À toi : ${questions.length} question${questions.length > 1 ? 's' : ''}`}
