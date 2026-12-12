@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 import re
+import secrets
 from functools import lru_cache
 from typing import Iterable, Optional
 
@@ -31,6 +32,16 @@ _FONCTIONS = {
 }
 _CONSTANTES = {"pi": math.pi, "e": math.e}
 _JETON = re.compile(r"\s*(\d+(?:\.\d+)?|[a-z]+|[+\-*/^(),])")
+
+#: Le sceau des courbes calculées ICI : `croquis_libre` retire du mode libre toute courbe composée par le modèle
+#: (« seule la banque dessine ») et ne laisse passer que celles qui le portent. Tiré au hasard à chaque démarrage :
+#: le modèle ne peut pas l'écrire.
+SCEAU = secrets.token_hex(8)
+
+
+def calculee_ici(ligne) -> bool:
+    return isinstance(ligne, dict) and ligne.get("sceau") == SCEAU and ligne.get("type") == "graph"
+
 
 #: L'écran trace une ligne de grille par unité : au-delà, les graduations se chevauchent.
 LARGEUR_MAX = 14.0
@@ -319,7 +330,7 @@ def ligne_courbe(textes: Iterable[str]) -> Optional[dict]:
             courbes.append(c)
     premier = lus[0]
     titre = " et ".join(f"{l['nom']} = {l['ecrit']}" if l["ecrit"] else l["nom"] for l in lus)
-    return {"type": "graph", "content": f"Courbe : {titre}"[:90], "curves": courbes,
+    return {"type": "graph", "sceau": SCEAU, "content": f"Courbe : {titre}"[:90], "curves": courbes,
             "xRange": [a, b], "yRange": [bas, haut], "xLabel": premier["variable"],
             "yLabel": premier["nom"] if len(lus) == 1 else "y"}
 

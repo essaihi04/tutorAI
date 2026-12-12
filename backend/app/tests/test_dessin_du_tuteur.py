@@ -254,3 +254,17 @@ def test_une_formule_n_est_pas_un_genotype():
         assert deux_barres(formule) == formule, formule
     assert deux_barres("\\dfrac{L}{r}") == "\\dfrac{L}{\\overline{r}}"          # le génotype garde ses deux barres
     assert deux_barres("\\dfrac{A}{}") == "\\dfrac{A}{}"                        # le gamète, une seule
+
+
+def test_la_courbe_calculee_passe_le_filtre_du_mode_libre_pas_celle_du_modele():
+    """Au rejeu, `croquis_libre` (« seule la banque dessine ») retirait la courbe de 1/x calculée par la séance."""
+    from app.services import croquis_libre
+    g = dd.ligne_courbe(["courbe: f(x) = 1/x sur [-4 ; 4]"])
+    titre = {"action": "write", "line": {"type": "title", "content": "Courbe de 1/x"}}
+    message, retire = croquis_libre.filtrer({"type": "whiteboard_live", "title": "t",
+                                             "steps": [titre, {"action": "bloc", "line": g}]})
+    assert retire == 0 and any(e["action"] == "bloc" for e in message["steps"])
+    du_modele = {"type": "graph", "content": "x", "curves": [{"fn": "1/x"}], "sceau": "invente"}
+    message, retire = croquis_libre.filtrer({"type": "whiteboard_live", "title": "t",
+                                             "steps": [titre, {"action": "bloc", "line": du_modele}]})
+    assert retire == 1 and not any(e["action"] == "bloc" for e in message["steps"])
