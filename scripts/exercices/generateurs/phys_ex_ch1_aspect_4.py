@@ -20,6 +20,13 @@
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _outils import *
+_valeur_brute = valeur
+
+
+def valeur(grandeur, v, *a, **k):  # audit 12/12/2026 : pas de 0.35000000000000003
+    if isinstance(v, float) and len(repr(float(f"{v:.12g}"))) < len(repr(v)) - 6:
+        v = float(f"{v:.12g}")
+    return _valeur_brute(grandeur, v, *a, **k)
 
 # ---------- les nombres en mots (voix) ----------
 _U = "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf".split()

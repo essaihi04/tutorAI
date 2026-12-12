@@ -20,6 +20,13 @@
 import sys, os, re, importlib.util
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _outils import *
+_valeur_brute = valeur
+
+
+def valeur(grandeur, v, *a, **k):  # audit 12/12/2026 : pas de 0.35000000000000003
+    if isinstance(v, float) and len(repr(float(f"{v:.12g}"))) < len(repr(v)) - 6:
+        v = float(f"{v:.12g}")
+    return _valeur_brute(grandeur, v, *a, **k)
 from pathlib import Path
 _RACINE = Path(__file__).resolve().parents[3]
 
@@ -93,6 +100,9 @@ def figure(lam, n, d, N, num):
         el.append({"f": "ligne", "pts": [[x, 0.5], [x, 2.5]], "couleur": "blanc"})
         k += 1
     xa = round(S0 + 2 * lam, 3); xb = round(xa + n * lam, 3)
+    if xb > 9.6:   # audit 12/12/2026 : la cote doit finir sur une crête dessinée, dans le cadre (similaire : 2,25 → 9,25)
+        xa = round(S0 + lam, 3); xb = round(xa + n * lam, 3)
+    assert xb <= 9.6, "la cote sort de la figure"
     el.append({"f": "cote", "de": [xa, 0.25], "a": [xb, 0.25], "t": f"d{'₁' if num == 1 else '₂'} = {fr(d, 1)} cm", "couleur": "cyan", "pos": "s"})
     el.append({"f": "texte", "at": [8.0, 3.2], "t": f"N{'₁' if num == 1 else '₂'} = {fr(N, 1)} Hz", "couleur": "jaune", "ancre": "centre"})
     return {"type": "schema", "titre": f"Figure {num} : photo de la surface à N{'₁' if num == 1 else '₂'} = {fr(N, 1)} Hz",

@@ -49,9 +49,9 @@ def tableau(titre, legende, entetes, lignes, larg):
     return {"type": "schema", "titre": titre, "legende": legende, "cadre": {"l": L, "h": round(H, 2)}, "elements": el}
 
 
-def doc1(gA, gB, lA, lB, eB):
+def doc1(gA, gB, lA, lB, eB, duree=24):
     fr = lambda v: str(v).replace(".", ",")
-    return tableau("Document 1 : les deux cultures après 24 h", "Même souche de levures, même milieu de départ ; seule la présence du dioxygène change.",
+    return tableau(f"Document 1 : les deux cultures après {duree} h", "Même souche de levures, même milieu de départ ; seule la présence du dioxygène change.",
                    ["Mesure (pour 1 L)", "Culture A (aérée)", "Culture B (sans O₂)"],
                    [["Glucose consommé (g)", fr(gA), fr(gB)],
                     ["Levures formées (g)", fr(lA), fr(lB)],
@@ -284,7 +284,7 @@ EX = {
     "enonce": {
       "intro": "Même expérience avec une autre culture de la même souche, pendant 36 h. Le document 1 donne les résultats pour 1 L. On prend ici 2870 kJ pour l'énergie d'une mole de glucose.",
       "intro_dit": "نفس l'expérience، بقيم أخرى، pendant trente-six heures. les résultats فle document un. وهنا l'énergie d'une mole de glucose: deux mille huit cent soixante-dix kilojoules.",
-      "figures": [doc1(12, 60, 5.7, 1.5, 28)],
+      "figures": [doc1(12, 60, 5.7, 1.5, 28, 36)],
       "donnees": ["Culture A (aérée) : glucose consommé 12 g/L ; levures formées 5,7 g/L ; éthanol 0 g/L",
                   "Culture B (sans O₂) : glucose consommé 60 g/L ; levures formées 1,5 g/L ; éthanol 28 g/L",
                   "Une mole d'ATP : 30,5 kJ ; une mole de glucose : 2870 kJ ; respiration : 38 ATP ; fermentation : 2 ATP"],

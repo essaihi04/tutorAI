@@ -7,7 +7,7 @@
 # - exploration du cours : cas_types « tableau_metabolites » (2017 R, 2020 R, 2022 R), « voies_equations » (2022 N, QCM
 #   2018 N et 2023 R, association 2020 R) ; pièges « anaérobie ≠ fermentation », « équations sans ADP + Pi »,
 #   « décrit sans valeur », « explique quand on demande de décrire » ; valeurs_reperes (réserve d'ATP, PC une dizaine de
-#   secondes, fermentation une à deux minutes, 36 ATP par glucose, 38 accepté) ;
+#   secondes, fermentation une à deux minutes, 38 ATP par glucose comme au ch. 1 ; l'animation de ex_s5 écrit 36) ;
 # - vidéos des profs via l'exploration : Ikram (frise du coureur), Sarah (quatre réactions de régénération), Ouissam ;
 # - nationaux : 2017 R (100 m / 1500 m nage), 2016 N (entraîné / non entraîné), 2022 N (citer deux voies et leurs
 #   équations) : on garde la forme « décrire puis déduire » et l'écriture des équations, avec notre propre situation
@@ -84,7 +84,8 @@ for a, p, l, g in ((ATP, PC, LAC, GLY), (ATP_B, PC_B, LAC_B, GLY_B)):
 
 EQ_PC = "PC + ADP → C + ATP"
 EQ_FL = "C₆H₁₂O₆ + 2 ADP + 2 Pi → 2 CH₃-CHOH-COOH + 2 ATP"
-EQ_RE = "C₆H₁₂O₆ + 6 O₂ + 36 ADP + 36 Pi → 6 CO₂ + 6 H₂O + 36 ATP"
+EQ_RE = "C₆H₁₂O₆ + 6 O₂ + 38 ADP + 38 Pi → 6 CO₂ + 6 H₂O + 38 ATP"   # 38 ATP, comme le cours du ch. 1
+EQ_RE36 = "C₆H₁₂O₆ + 6 O₂ + 36 ADP + 36 Pi → 6 CO₂ + 6 H₂O + 36 ATP"  # écrit par l'animation voies.html (ex_s5)
 
 EX = {
   "id": "svt_ex_ch2_voies_atp_1", "type": "exercice", "version": 1, "status": "published",
@@ -148,7 +149,7 @@ EX = {
       {"id": "4", "texte": "Décrire l'évolution de l'acide lactique et du glycogène entre 10 s et 3 min, puis en déduire la voie qui prend le relais. Écrire son équation.",
        "texte_dit": "Question quatre : وصف كيفاش تبدلو l'acide lactique و le glycogène، entre dix secondes et trois minutes، ومن بعد استنتج la voie اللي كتاخد البلاصة. كتب l'équation ديالها.",
        "reponse": {"type": "phrase", "attendu": "Entre 10 s et 3 min, l'acide lactique augmente fortement, de 2 à 12 mmol/kg, et le glycogène diminue, de 99 à 78 UA, alors que la phosphocréatine reste basse (6 puis 3 mmol/kg). On en déduit que le glucose venant du glycogène est dégradé par la fermentation lactique (voie anaérobie lactique), qui prend le relais : C₆H₁₂O₆ + 2 ADP + 2 Pi → 2 CH₃-CHOH-COOH + 2 ATP."},
-       "clavier": {"aides": ["augmente de 2 à 12 mmol/kg", "diminue de 99 à 78 UA", "fermentation lactique", EQ_FL], "pieges": ["dégage du CO₂", "36 ATP"]},
+       "clavier": {"aides": ["augmente de 2 à 12 mmol/kg", "diminue de 99 à 78 UA", "fermentation lactique", EQ_FL], "pieges": ["dégage du CO₂", "38 ATP"]},
        "aides": [
          {"texte": "Lis les lignes « acide lactique » et « glycogène » à 10 s puis à 3 min : deux valeurs pour chacune.",
           "dit": "قرا السطر ديال l'acide lactique و ديال le glycogène، à dix secondes، ومن بعد à trois minutes."},
@@ -163,19 +164,19 @@ EX = {
        "explication": "ex_s4", "facile": "fa_s4"},
       {"id": "5", "texte": "Entre 3 min et 10 min, comparer l'évolution du glycogène à celle de l'acide lactique, puis en déduire la voie qui fournit alors l'essentiel de l'ATP. Écrire son équation globale.",
        "texte_dit": "Question cinq : entre trois minutes et dix minutes، قارن كيفاش تبدل le glycogène، مع l'acide lactique، ومن بعد استنتج la voie اللي كتعطي أكثر l'A T P. كتب l'équation globale ديالها.",
-       "reponse": {"type": "phrase", "attendu": "Entre 3 et 10 min, le glycogène continue à diminuer (de 78 à 56 UA) alors que l'acide lactique n'augmente plus : il diminue un peu, de 12 à 10 mmol/kg. Le glucose est donc dégradé sans production d'acide lactique : c'est la respiration (voie aérobie, avec dioxygène, dans le hyaloplasme puis la mitochondrie) qui fournit l'essentiel de l'ATP : C₆H₁₂O₆ + 6 O₂ + 36 ADP + 36 Pi → 6 CO₂ + 6 H₂O + 36 ATP."},
+       "reponse": {"type": "phrase", "attendu": "Entre 3 et 10 min, le glycogène continue à diminuer (de 78 à 56 UA) alors que l'acide lactique n'augmente plus : il diminue un peu, de 12 à 10 mmol/kg. Le glucose est donc dégradé sans production d'acide lactique : c'est la respiration (voie aérobie, avec dioxygène, dans le hyaloplasme puis la mitochondrie) qui fournit l'essentiel de l'ATP : C₆H₁₂O₆ + 6 O₂ + 38 ADP + 38 Pi → 6 CO₂ + 6 H₂O + 38 ATP."},
        "clavier": {"aides": ["continue à diminuer", "n'augmente plus", "respiration (voie aérobie)", EQ_RE], "pieges": ["fermentation lactique", "2 ATP"]},
        "aides": [
          {"texte": "De 3 à 10 min, le glycogène est-il encore utilisé ? Et l'acide lactique, monte-t-il encore ?",
           "dit": "de trois à dix minutes، واش le glycogène باقي كيتستهلك؟ و l'acide lactique، واش باقي كيطلع؟"},
-         {"texte": "Du glucose dégradé sans acide lactique : c'est la voie qui utilise le dioxygène. Son équation : glucose + 6 O₂ + 36 ADP + 36 Pi.",
-          "dit": "le glucose كيتفكك بلا acide lactique: هادي la voie اللي كتستعمل le dioxygène. l'équation: glucose plus six O deux، plus trente-six A D P plus trente-six P i."}],
+         {"texte": "Du glucose dégradé sans acide lactique : c'est la voie qui utilise le dioxygène. Son équation : glucose + 6 O₂ + 38 ADP + 38 Pi.",
+          "dit": "le glucose كيتفكك بلا acide lactique: هادي la voie اللي كتستعمل le dioxygène. l'équation: glucose plus six O deux، plus trente-huit A D P plus trente-huit P i."}],
        "correction": {"lignes": [
            {"texte": "5 : de 3 à 10 min, glycogène : 78 → 56 UA (continue à diminuer)", "mot": "le glycogène كيكمل ينقص"},
            {"texte": "acide lactique : 12 → 10 mmol/kg (n'augmente plus)", "mot": "l'acide lactique ما بقاش كيطلع"},
            {"texte": "glucose dégradé sans acide lactique : respiration (voie aérobie)", "mot": "هادي la respiration"},
            {"texte": EQ_RE, "mot": "glucose plus six O deux"}],
-         "parole": "Question cinq. de trois à dix minutes، le glycogène كيكمل ينقص، de soixante-dix-huit à cinquante-six. ولكن l'acide lactique ما بقاش كيطلع: نقص شوية، de douze à dix. إذن le glucose كيتفكك بلا ما يعطي l'acide lactique: هادي la respiration، la voie aérobie. glucose plus six O deux، plus trente-six A D P plus trente-six P i، donne six C O deux، six H deux O، et trente-six A T P."},
+         "parole": "Question cinq. de trois à dix minutes، le glycogène كيكمل ينقص، de soixante-dix-huit à cinquante-six. ولكن l'acide lactique ما بقاش كيطلع: نقص شوية، de douze à dix. إذن le glucose كيتفكك بلا ما يعطي l'acide lactique: هادي la respiration، la voie aérobie. glucose plus six O deux، plus trente-huit A D P plus trente-huit P i، donne six C O deux، six H deux O، et trente-huit A T P."},
        "explication": "ex_s5", "facile": "fa_s5"}
     ]
   },
@@ -223,13 +224,13 @@ EX = {
                     {"mot": "شوف la jauge ديال l'acide lactique", "repere": "jauge_lactique"},
                     {"mot": "glucose plus deux A D P", "repere": "equation_lactique"}]}},
     {"id": "ex_s5", "slide_type": "simulation", "title": "Question 5 : la respiration fournit l'essentiel de l'ATP",
-     "screen_content": {"lead": "Le glycogène baisse encore, l'acide lactique ne monte plus : respiration, 36 ATP par glucose."},
+     "screen_content": {"lead": "Le glycogène baisse encore, l'acide lactique ne monte plus : respiration, 36 ou 38 ATP par glucose."},
      "visual": {"kind": "simulation", "url": VOIES, "caption": "La troisième voie : la respiration"},
-     "speech_text": {"mixed": "l'effort كيطول. شوف la jauge ديال le dioxygène المستهلك: كتطلع، وولات هي الكبيرة. و l'acide lactique ما بقاش كيطلع. ف le document، le glycogène كيكمل ينقص، ولكن l'acide lactique ما بقاش كيزيد. يعني le glucose كيتفكك بلا acide lactique، ب le dioxygène: هادي la respiration، la voie aérobie. glucose plus six O deux، plus trente-six A D P plus trente-six P i، donne six C O deux، six H deux O، et trente-six A T P. ف الجري الطويل، هي اللي كتعطي تقريبا l'A T P كامل."},
+     "speech_text": {"mixed": "l'effort كيطول. شوف la jauge ديال le dioxygène المستهلك: كتطلع، وولات هي الكبيرة. و l'acide lactique ما بقاش كيطلع. ف le document، le glycogène كيكمل ينقص، ولكن l'acide lactique ما بقاش كيزيد. يعني le glucose كيتفكك بلا acide lactique، ب le dioxygène: هادي la respiration، la voie aérobie. glucose plus six O deux، plus trente-six A D P plus trente-six P i، donne six C O deux، six H deux O، et trente-six A T P، ولا trente-huit A T P حسب le document. ف الجري الطويل، هي اللي كتعطي تقريبا l'A T P كامل."},
      "concentration": {"demarrer": "reset",
        "centre": [{"texte": "glycogène : 78 → 56 UA ; acide lactique : 12 → 10 mmol/kg", "mot": "le glycogène كيكمل ينقص"},
                   {"texte": "respiration (voie aérobie)", "mot": "هادي la respiration"},
-                  {"texte": EQ_RE, "mot": "glucose plus six O deux"}],
+                  {"texte": EQ_RE36 + " (ou 38 ATP)", "mot": "glucose plus six O deux"}],
        "pointage": [{"mot": "l'effort كيطول", "commande": "play_until", "parametres": {"moment": "respiration"}},
                     {"mot": "شوف la jauge ديال le dioxygène", "repere": "jauge_o2"},
                     {"mot": "و l'acide lactique ما بقاش كيطلع", "repere": "jauge_lactique"},
@@ -315,11 +316,11 @@ EX = {
                                    {"texte": "fermentation lactique : " + EQ_FL, "mot": "la fermentation lactique"}],
                         "parole": "Question quatre. l'acide lactique طلع de trois à quatorze، و le glycogène نقص de quatre-vingt-dix-huit à soixante-douze: la fermentation lactique. glucose plus deux A D P plus deux P i، donne deux acides lactiques plus deux A T P."}},
         {"id": "5", "texte": "Entre 3 et 10 min, comparer l'évolution du glycogène à celle de l'acide lactique, puis en déduire la voie dominante. Écrire son équation globale.",
-         "reponse": {"type": "phrase", "attendu": "De 3 à 10 min, le glycogène continue à diminuer (72 → 50 UA) alors que l'acide lactique n'augmente plus (14 → 11 mmol/kg) : glucose dégradé sans acide lactique : respiration (voie aérobie) : C₆H₁₂O₆ + 6 O₂ + 36 ADP + 36 Pi → 6 CO₂ + 6 H₂O + 36 ATP."},
+         "reponse": {"type": "phrase", "attendu": "De 3 à 10 min, le glycogène continue à diminuer (72 → 50 UA) alors que l'acide lactique n'augmente plus (14 → 11 mmol/kg) : glucose dégradé sans acide lactique : respiration (voie aérobie) : C₆H₁₂O₆ + 6 O₂ + 38 ADP + 38 Pi → 6 CO₂ + 6 H₂O + 38 ATP."},
          "clavier": {"aides": ["continue à diminuer", "n'augmente plus", "respiration"], "pieges": ["fermentation lactique"]},
          "correction": {"lignes": [{"texte": "5 : glycogène 72 → 50 UA ; acide lactique 14 → 11 mmol/kg", "mot": "de soixante-douze à cinquante"},
                                    {"texte": "respiration : " + EQ_RE, "mot": "la respiration"}],
-                        "parole": "Question cinq. le glycogène كيكمل ينقص، de soixante-douze à cinquante، و l'acide lactique ما بقاش كيطلع. إذن la respiration: glucose plus six O deux، plus trente-six A D P plus trente-six P i، donne six C O deux، six H deux O، et trente-six A T P."}}
+                        "parole": "Question cinq. le glycogène كيكمل ينقص، de soixante-douze à cinquante، و l'acide lactique ما بقاش كيطلع. إذن la respiration: glucose plus six O deux، plus trente-huit A D P plus trente-huit P i، donne six C O deux، six H deux O، et trente-huit A T P."}}
       ]}}
 }
 ecrire(EX, sys.argv[1])

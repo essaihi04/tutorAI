@@ -416,7 +416,7 @@ for q, (rp, cl, co) in zip(SQ, [(phrase(ATT1), CL1, corr1(B)), (phrase(ATT2), CL
 EX = {
   "id": "phys_ex_ch1_rail_7", "type": "exercice", "version": 1, "status": "published",
   "matiere": "physique", "chapitre": "ondes_mecaniques", "cours": "phys_ch1_waves_exemple",
-  "titre": "Deux sons, un seul coup de marteau", "niveau": "difficile", "duree_min": 30,
+  "titre": "Deux sons, un seul coup de marteau", "niveau": "moyen", "duree_min": 30,
   "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre ou d'une série).",
   "competences": ["Exploiter t = d/v dans deux milieux", "Établir Δt = d·(1/v_air − 1/v_acier) et en tirer d",
                   "Justifier que la célérité dépend du milieu (et de la température de l'air), pas de l'amplitude"],

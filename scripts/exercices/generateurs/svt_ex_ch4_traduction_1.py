@@ -122,12 +122,12 @@ def q2(stop):
     return att, corr
 
 def q3(aa, cod, anti):
-    att = f"L'{NOMS[aa]} ({aa}) correspond au codon {cod} de l'ARNm. L'anticodon de l'ARNt qui l'apporte est complémentaire de ce codon : {anti}."
+    att = f"L'{NOMS[aa]} ({aa}) correspond au codon {cod} de l'ARNm. L'anticodon de l'ARNt qui l'apporte est complémentaire de ce codon et placé en sens inverse : codon 5′ {cod} 3′, anticodon 3′ {anti} 5′."
     corr = {"lignes": [
         {"texte": f"3 : {aa} ← codon {cod} de l'ARNm", "mot": f"le codon ديال l'{NOMS[aa]}"},
         {"texte": "l'anticodon est complémentaire du codon (A–U, C–G)", "mot": "l'anticodon complémentaire"},
-        {"texte": f"anticodon : {anti}", "mot": f"إذن l'anticodon هو {' '.join(anti)}"}],
-        "parole": f"question trois. le codon ديال l'{NOMS[aa]} ف l'A R N messager هو {' '.join(cod)}. l'anticodon complémentaire مع le codon: قدام A، U. قدام U، A. قدام C، G. قدام G، C. إذن l'anticodon هو {' '.join(anti)}. ماشي باش نقلبو عليه ف le tableau."}
+        {"texte": f"anticodon : 3′ {anti} 5′", "mot": f"إذن l'anticodon هو {' '.join(anti)}"}],
+        "parole": f"question trois. le codon ديال l'{NOMS[aa]} ف l'A R N messager هو {' '.join(cod)}. l'anticodon complémentaire مع le codon: قدام A، U. قدام U، A. قدام C، G. قدام G، C. إذن l'anticodon هو {' '.join(anti)}، de trois prime vers cinq prime. ماشي باش نقلبو عليه ف le tableau."}
     return att, corr
 
 ATT4 = "La traduction a lieu dans le cytoplasme, sur les ribosomes. Le ribosome se fixe sur l'ARNm au codon AUG puis avance codon par codon, de 5′ vers 3′ ; il lie les acides aminés les uns aux autres par des liaisons peptidiques. Chaque ARNt apporte un acide aminé précis et le place en face du bon codon grâce à son anticodon, complémentaire du codon."
@@ -140,7 +140,8 @@ CORR4 = {"lignes": [
 
 Q1_T = "En vous basant sur l'extrait du code génétique, donner la séquence des acides aminés correspondant à ce fragment d'ARNm."
 Q2_T = "Nommer le premier codon et le dernier codon de ce fragment, puis préciser le rôle de chacun dans la traduction."
-Q3_T = lambda aa: f"L'{NOMS[aa]} est apportée au ribosome par un ARNt. Donner l'anticodon de cet ARNt. Justifier."
+Q3_T = lambda aa: (f"L'{NOMS[aa]} est {'apporté' if NOMS[aa].startswith('acide') else 'apportée'} au ribosome par un ARNt. "
+                   "Donner l'anticodon de cet ARNt en l'écrivant de 3′ vers 5′. Justifier.")
 Q4_T = "Préciser le lieu de la traduction dans la cellule, puis le rôle des ribosomes et celui des ARNt."
 
 A1, C1 = q1(ARN, AA_ARN, STOP); A2, C2 = q2(STOP); A3, C3 = q3(AA_Q3, COD_Q3, ANTI)
@@ -179,9 +180,9 @@ EX = {
           "dit": "كاين codon ديما كتبدا بيه la traduction، وكيعطي la méthionine. وكاين codon ما كيعطي حتى acide aminé، وكيحبسها. عطي السمية ديال كل واحد."}],
        "correction": C2, "explication": "ex_s2", "facile": "fa_s2"},
       {"id": "3", "texte": Q3_T(AA_Q3),
-       "texte_dit": f"question trois: l'{NOMS[AA_Q3]} كيجيبها ل le ribosome un A R N de transfert. عطي l'anticodon ديال هاد l'A R N de transfert، وبرر.",
+       "texte_dit": f"question trois: l'{NOMS[AA_Q3]} كيجيبها ل le ribosome un A R N de transfert. عطي l'anticodon ديال هاد l'A R N de transfert، مكتوب de trois prime vers cinq prime، وبرر.",
        "reponse": {"type": "phrase", "attendu": A3},
-       "clavier": {"aides": ["codon", "anticodon", "complémentaire", "A–U", "C–G"], "pieges": ["chercher l'anticodon dans le tableau", "T"]},
+       "clavier": {"aides": ["codon", "anticodon", "complémentaire", "A–U", "C–G", "3′ → 5′"], "pieges": ["chercher l'anticodon dans le tableau", "T"]},
        "aides": [
          {"texte": f"Trouve d'abord le codon de l'ARNm qui donne l'{NOMS[AA_Q3]} ({AA_Q3}) dans le document 1.",
           "dit": f"قلب اللول على le codon ديال l'A R N messager اللي كيعطي l'{NOMS[AA_Q3]}، ف le document un."},
@@ -237,12 +238,12 @@ EX = {
                     {"mot": "هو un codon stop", "cible": "centre:1"},
                     {"mot": "les codons stop هوما", "cible": "centre:2"}]}},
     {"id": "ex_s3", "slide_type": "simulation", "title": "Question 3 : l'anticodon, complémentaire du codon",
-     "screen_content": {"lead": f"Codon {COD_Q3} ({AA_Q3}) → anticodon {ANTI}."},
+     "screen_content": {"lead": f"Codon 5′ {COD_Q3} 3′ ({AA_Q3}) → anticodon 3′ {ANTI} 5′."},
      "visual": {"kind": "simulation", "url": TRAD, "caption": "L'ARNt : un acide aminé en haut, l'anticodon en bas"},
      "speech_text": {"mixed": f"شوف l'A R N de transfert. لفوق، كيهز un acide aminé. لتحت، كاينين les trois bases ديال l'anticodon. l'anticodon كيتحط قدام le codon، وهو complémentaire معاه. هنا، قدام le codon C G C، كيجي l'anticodon G C G، وكيجيب l'arginine. ف التمرين ديالنا، le codon ديال l'{NOMS[AA_Q3]} هو {' '.join(COD_Q3)}. إذن l'anticodon هو {' '.join(ANTI)}. le tableau فيه غير les codons ديال l'A R N messager، ماشي les anticodons."},
      "concentration": {"demarrer": "reset",
        "centre": [{"texte": "anticodon = complémentaire du codon", "mot": "وهو complémentaire معاه"},
-                  {"texte": f"codon {COD_Q3} ({AA_Q3}) → anticodon {ANTI}", "mot": f"إذن l'anticodon هو {' '.join(ANTI)}"},
+                  {"texte": f"codon 5′ {COD_Q3} 3′ ({AA_Q3}) → anticodon 3′ {ANTI} 5′", "mot": f"إذن l'anticodon هو {' '.join(ANTI)}"},
                   {"texte": "le tableau donne des codons, pas des anticodons", "mot": "ماشي les anticodons"}],
        "pointage": [{"mot": "شوف l'A R N de transfert", "commande": "play_until", "parametres": {"moment": "acteurs"}},
                     {"mot": "وهو complémentaire معاه", "cible": "centre:0"},
@@ -301,13 +302,13 @@ EX = {
       (f"(1 ; a) (2 ; b) (3 ; c) : AUG début (Met), {STOP} fin, {COD_Q3} = {AA_Q3}.",
        f"A U G le début، {' '.join(STOP)} la fin، و {' '.join(COD_Q3)} كيعطي l'{NOMS[AA_Q3]}.")),
     qcm_facile("fa_s3", "Plus facile : l'anticodon", "سؤال ساهل على l'anticodon.",
-      f"Le codon {COD_Q3} est lu par un ARNt dont l'anticodon est…", [ANTI, COD_Q3, "GTA"], 0, {
+      f"Le codon 5′ {COD_Q3} 3′ est lu par un ARNt dont l'anticodon, écrit de 3′ vers 5′, est…", [ANTI, COD_Q3, "GTA"], 0, {
         "0": {"juste": rep(f"برافو! l'anticodon complémentaire مع le codon: {' '.join(ANTI)}.", f"Juste : l'anticodon {ANTI} est complémentaire du codon {COD_Q3}.")},
         "1": {"1": rep("لا، هادا هو le codon براسو. l'anticodon خاصو يكون complémentaire معاه. عاود اختار.", "C'est le codon lui-même ; l'anticodon lui est complémentaire. Réessaie."),
               "2": rep(f"الجواب هو {' '.join(ANTI)}: قدام C، G. قدام A، U. قدام U، A.", f"Réponse : {ANTI} (complémentaire de {COD_Q3}).")},
         "2": {"1": rep("قريب! ولكن l'A R N de transfert هو A R N: واش فيه T؟ عاود اختار.", "Presque : un ARNt est un ARN ; contient-il des T ? Réessaie."),
               "2": rep(f"الجواب هو {' '.join(ANTI)}. l'A R N de transfert ما فيه حتى T، فيه U.", f"Réponse : {ANTI} ; pas de T dans un ARN.")}},
-      f"le codon {' '.join(COD_Q3)}، شنو هو l'anticodon ديالو؟"),
+      f"le codon {' '.join(COD_Q3)}، شنو هو l'anticodon ديالو، de trois prime vers cinq prime؟"),
     vrai_faux("fa_s4", "Plus facile : qui fait quoi ?", "Vrai ou faux : la traduction.",
       "سؤال ساهل: صحيح ولا خطأ، على la traduction.", [
         ("La traduction a lieu dans le noyau.", False, "Faux : elle a lieu dans le cytoplasme, sur les ribosomes."),
@@ -328,7 +329,7 @@ EX = {
         {"id": "2", "texte": Q2_T, "reponse": {"type": "phrase", "attendu": A2b},
          "clavier": {"aides": ["codon d'initiation", "méthionine (Met)", "codon stop", "aucun acide aminé"], "pieges": ["Stop est un acide aminé"]}, "correction": C2b},
         {"id": "3", "texte": Q3_T(AA_Q3B), "reponse": {"type": "phrase", "attendu": A3b},
-         "clavier": {"aides": ["codon", "anticodon", "complémentaire"], "pieges": ["chercher l'anticodon dans le tableau"]}, "correction": C3b},
+         "clavier": {"aides": ["codon", "anticodon", "complémentaire", "3′ → 5′"], "pieges": ["chercher l'anticodon dans le tableau"]}, "correction": C3b},
         {"id": "4", "texte": Q4_T, "reponse": {"type": "phrase", "attendu": ATT4}, "clavier": CLAV4, "correction": CORR4}
       ]}}
 }

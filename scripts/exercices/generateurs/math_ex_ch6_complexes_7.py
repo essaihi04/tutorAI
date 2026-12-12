@@ -1,4 +1,4 @@
-# Exercice du ch. 6 (nombres complexes, partie 1), niveau difficile (« Supérieur ») : distances, ensembles de points,
+# Exercice du ch. 6 (nombres complexes, partie 1), niveau moyen (reclassé de « difficile » après l'audit du 12/12/2026 : questions classiques du national) : distances, ensembles de points,
 # et un ensemble défini par « Z réel ».
 # Usage : python -X utf8 scripts/exercices/generateurs/math_ex_ch6_complexes_7.py frontend/public/media/exercices/math_ex_ch6_complexes_7.json
 # Au-dessus du national, même forme : on enchaîne distance, milieu, un cercle |z − ω| = r (diapositive nc_m5 du cours),
@@ -41,7 +41,7 @@ def ass_reel():
 EX = {
   "id": ID, "type": "exercice", "version": 1, "status": "published",
   "matiere": "mathematiques", "chapitre": "operations_formes", "cours": "math_ch6_nombres_complexes",
-  "titre": "Distances et ensembles de points : un cercle, une médiatrice, une droite", "niveau": "difficile", "duree_min": 35,
+  "titre": "Distances et ensembles de points : un cercle, une médiatrice, une droite", "niveau": "moyen", "duree_min": 35,
   "origine": ORIGINE,
   "competences": ["Distance et milieu par les affixes", "Reconnaître |z − ω| = r (cercle) et |z − a| = |z − b| (médiatrice)",
                   "Écrire Z avec z = x + iy et traduire « Z réel » par Im(Z) = 0"],

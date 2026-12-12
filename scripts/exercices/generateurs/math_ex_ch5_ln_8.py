@@ -63,7 +63,7 @@ Q2 = Q("2", "Calculer g(e).",
 
 Q3 = Q("3", "Montrer que g(e²) = 0, puis en déduire le point d'intersection de la courbe (C_g) avec l'axe des abscisses.",
        "السؤال trois: بين بلي g de e carré égale zéro، ومن بعد استنتج النقطة اللي فيها la courbe ديال g كتقطع l'axe des abscisses.",
-       phrase("ln(e²) = 2 ln e = 2, donc g(e²) = 2 − 2 = 0. g est strictement décroissante, donc e² est la seule solution de g(x) = 0 : (C_g) coupe l'axe des abscisses au point A(e² ; 0)."),
+       phrase("ln(e²) = 2 ln e = 2, donc g(e²) = 2 − 2 = 0. De plus g(x) = 0 ⇔ ln x = 2 ⇔ ln x = ln(e²) ⇔ x = e², donc e² est la seule solution : (C_g) coupe l'axe des abscisses au seul point A(e² ; 0)."),
        ["ln(eʳ) = r", "ln(e²) = 2", "g(e²) = 2 − 2", "g(x) = 0", "A(e² ; 0)", "axe des abscisses : y = 0", "donc", "abscisse e²"],
        ["ln(e²) = e", "A(0 ; e²)", "ln(e²) = 1"],
        [("ln(eʳ) = r : ln(e²) vaut 2.", "ln de e puissance r égale r: إذن ln de e carré égale deux."),
@@ -72,7 +72,7 @@ Q3 = Q("3", "Montrer que g(e²) = 0, puis en déduire le point d'intersection de
        [("3 : ln(e²) = 2 ln e = 2", "ln de e carré égale deux"),
         ("g(e²) = 2 − 2 = 0", "إذن g de e carré égale deux moins deux"),
         ("(C_g) coupe l'axe des abscisses au point A(e² ; 0)", "النقطة A")],
-       "السؤال trois. ln de e carré égale deux fois ln de e، يعني deux. إذن g de e carré égale deux moins deux، يعني zéro. و g décroissante، إذن هادي هي الوحيدة. la courbe كتقطع l'axe des abscisses ف النقطة A، e carré، zéro.",
+       "السؤال trois. ln de e carré égale deux fois ln de e، يعني deux. إذن g de e carré égale deux moins deux، يعني zéro. و g de x égale zéro يعني ln x égale deux، يعني x égale e carré: إذن هادي هي الوحيدة. la courbe كتقطع l'axe des abscisses ف النقطة A، e carré، zéro.",
        "ex_l8_3", "fa_l8_3", 0.5)
 
 Q4 = Q("4", "Calculer g′(x) et h′(x) pour tout x ∈ ]0 ; +∞[, puis donner le sens de variation de g et de h sur ]0 ; +∞[.",

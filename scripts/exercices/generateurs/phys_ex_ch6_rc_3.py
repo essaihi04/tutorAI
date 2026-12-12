@@ -248,7 +248,7 @@ EX = {
     "enonce": {
       "intro": "Même montage (figure 1) avec E = 10 V, R = 5 kΩ, C₁ = 120 µF et C₂ inconnue, en série. Les condensateurs sont initialement déchargés ; à t = 0, on ferme K. La figure 2 donne u_C(t) et la tangente (T) à l'origine.",
       "intro_dit": "نفس التمرين، بقيم أخرى. E égale dix volts، R égale cinq kiloohms، و C un égale cent vingt microfarads، en série مع C deux. فt égale zéro كنسدو K.",
-      "figures": [charge_tangente(10, 0.15, 0.8, 0.1, "Figure 2 : u_C(t) et la tangente (T)")],
+      "figures": [charge_tangente(10, 0.15, 0.8, 0.05,"Figure 2 : u_C(t) et la tangente (T)")],
       "donnees": ["E = 10 V", "R = 5 kΩ = 5·10³ Ω", "C₁ = 120 µF"],
       "questions": [
         question_semblable("1", "Établir l'équation différentielle vérifiée par u_C(t) pendant la charge.",

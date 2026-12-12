@@ -39,12 +39,13 @@ def jeu(I, amp, a1, a30, plateau_n, rel1, rel30, bio, ph):
     p = round((a1 - a30) / a1 * 100, 6)
     (g0, g1), (pc0, pc1), (l0, l1) = bio
     assert g1 < g0 and pc1 < pc0 and l1 > l0 and ph[1] < ph[0]
+    assert l1 - l0 == 2 * (g0 - g1), "fermentation lactique : 2 acides lactiques par glucose du glycogène"
     return dict(I=I, amp=amp, seuil=seuil, amax=amax, imax=imax, fat=fat, a1=a1, a30=a30, pn=plateau_n, rel1=rel1, rel30=rel30, p=p, bio=bio, ph=ph)
 
 
-A = jeu([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5], [0, 0, 2, 6, 10, 14, 16, 16, 16], 16, 6, 4, 0.06, 0.15, ((80, 35), (20, 6), (2, 18)), (7.0, 6.4))
+A = jeu([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5], [0, 0, 2, 6, 10, 14, 16, 16, 16], 16, 6, 4, 0.06, 0.15, ((80, 72), (20, 6), (2, 18)), (7.0, 6.4))
 assert (A["seuil"], A["imax"], A["amax"], A["p"]) == (1.5, 3.5, 16, 62.5)
-B = jeu([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], [0, 0, 0, 3, 8, 13, 18, 20, 20, 20], 20, 9, 5, 0.05, 0.12, ((90, 40), (24, 8), (3, 21)), (7.1, 6.5))
+B = jeu([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], [0, 0, 0, 3, 8, 13, 18, 20, 20, 20], 20, 9, 5, 0.05, 0.12, ((90, 81), (24, 8), (3, 21)), (7.1, 6.5))
 assert (B["seuil"], B["imax"], B["amax"], B["p"]) == (2, 4, 20, 55)
 
 
@@ -100,7 +101,7 @@ def R4(d):
 def R5(d):
     (g0, g1), (pc0, pc1), (l0, l1) = d["bio"]
     return (f"Après la série, le glycogène diminue ({fr(g0)} → {fr(g1)} mmol/kg), la phosphocréatine diminue ({fr(pc0)} → {fr(pc1)} mmol/kg) et l'acide lactique augmente "
-            f"({fr(l0)} → {fr(l1)} mmol/kg) ; le pH baisse ({f"{d['ph'][0]:.1f}".replace('.', ',')} → {f"{d['ph'][1]:.1f}".replace('.', ',')}). La phosphocréatine s'épuise et le glucose du glycogène est dégradé par la fermentation lactique, "
+            f"({fr(l0)} → {fr(l1)} mmol/kg) ; le pH baisse ({f"{d['ph'][0]:.1f}".replace('.', ',')} → {f"{d['ph'][1]:.1f}".replace('.', ',')}). La phosphocréatine diminue fortement et le glucose du glycogène est dégradé par la fermentation lactique, "
             "qui ne donne que 2 ATP par glucose et produit de l'acide lactique : l'acide lactique s'accumule et le pH baisse. Le muscle dispose de moins d'ATP → l'amplitude des secousses diminue "
             "et le relâchement s'allonge : c'est la fatigue musculaire.")
 
@@ -133,11 +134,11 @@ def C4(d):
 def C5(d):
     (g0, g1), (pc0, pc1), (l0, l1) = d["bio"]
     return correction([(f"5 : glycogène {fr(g0)} → {fr(g1)} ; phosphocréatine {fr(pc0)} → {fr(pc1)} ; acide lactique {fr(l0)} → {fr(l1)} mmol/kg ; pH {f"{d['ph'][0]:.1f}".replace('.', ',')} → {f"{d['ph'][1]:.1f}".replace('.', ',')}", "le glycogène"),
-                       ("phosphocréatine épuisée ; glucose dégradé par la fermentation lactique : 2 ATP par glucose", "la fermentation lactique"),
+                       ("phosphocréatine en forte baisse ; glucose dégradé par la fermentation lactique : 2 ATP par glucose", "la fermentation lactique"),
                        ("acide lactique accumulé, pH qui baisse", "l'acide lactique كيتجمع"),
                        ("→ moins d'ATP → amplitude diminue, relâchement plus long : fatigue", "إذن la fatigue")],
                       f"question cinq. le glycogène نقص من {dit(g0)} حتى {dit(g1)}، و la phosphocréatine من {dit(pc0)} حتى {dit(pc1)}، و l'acide lactique طلع من {dit(l0)} حتى {dit(l1)}. "
-                      "la phosphocréatine كتسالى، و le glucose كيتحلل ب la fermentation lactique: غير deux ATP par glucose. و l'acide lactique كيتجمع، و le pH كيهبط. "
+                      "la phosphocréatine كتنقص بزاف، و le glucose كيتحلل ب la fermentation lactique: غير deux ATP par glucose. و l'acide lactique كيتجمع، و le pH كيهبط. "
                       "le muscle عندو ATP قليل: l'amplitude كتنقص، و le relâchement كيطول. إذن la fatigue.")
 
 
@@ -147,7 +148,9 @@ CLAV2 = clavier(["nombreuses fibres", "seuils différents", "nombre de fibres ex
                  "taille du muscle constante", "donc"], ["la taille du muscle augmente", "fibres plus grosses"])
 CLAV3 = clavier(["amplitude constante", "puis diminue", "durée du relâchement", "augmente", "1re secousse", "30e secousse", "fatigue musculaire", "mm", "s"],
                 ["tétanos parfait", "amplitude augmente"])
-CLAV4 = clavier(["p =", "1re secousse", "30e secousse", "−", "/", "× 100", "%", "="], ["(16 − 6)/6", "6/16 × 100"])
+def CLAV4(d):
+    return clavier(["p =", "1re secousse", "30e secousse", "−", "/", "× 100", "%", "="],
+                   [f"({fr(d['a1'])} − {fr(d['a30'])})/{fr(d['a30'])}", f"{fr(d['a30'])}/{fr(d['a1'])} × 100"])
 CLAV5 = clavier(["glycogène diminue", "phosphocréatine diminue", "acide lactique augmente", "pH baisse", "fermentation lactique", "2 ATP par glucose",
                  "moins d'ATP", "→", "fatigue musculaire"], ["respiration augmente", "38 ATP", "manque de Ca²⁺"])
 
@@ -161,10 +164,10 @@ EX = {
   "enonce": {
     "intro": ("On relie le muscle gastrocnémien d'une grenouille à un myographe. Expérience 1 : on lui applique des excitations isolées d'intensité croissante (document 1). "
               f"Expérience 2 : on lui applique 30 excitations de même intensité ({fr(A['imax'])} V), à raison d'une par seconde ; le document 2 donne l'amplitude de chaque secousse "
-              "et compare la 1re et la 30e. Le document 3 compare les teneurs du muscle en glycogène, phosphocréatine et acide lactique avant et après cette série."),
+              "et compare la 1re et la 30e. Le document 3 compare les teneurs du muscle (isolé, donc mal approvisionné en dioxygène) en glycogène, phosphocréatine et acide lactique avant et après cette série."),
     "intro_dit": ("نقراو l'énoncé. le muscle ديال la grenouille مربوط ب un myographe. التجربة اللولة: des excitations isolées، و l'intensité كتزاد: le document un. "
                   "التجربة الثانية: trente excitations ب نفس l'intensité، وحدة ف كل seconde. le document deux فيه l'amplitude ديال كل secousse. "
-                  "و le document trois كيقارن le glycogène، la phosphocréatine، و l'acide lactique، قبل و من بعد la série."),
+                  "و le document trois كيقارن، ف هاد le muscle المعزول اللي فيه شوية ديال le dioxygène، le glycogène، la phosphocréatine، و l'acide lactique، قبل و من بعد la série."),
     "figures": figs(A),
     "donnees": donnees(A),
     "questions": [
@@ -185,7 +188,7 @@ EX = {
               "قارن حتى la durée du relâchement ديال la première و la trentième. شنو السمية ديال هاد جوج علامات ف الدرس؟")],
         C3(A), "ex_s3", "fa_s3"),
       Q("4", 0.5, T4, "question quatre: حسب p، le pourcentage ديال النقص ديال l'amplitude، بين la première و la trentième secousse.",
-        valeur("p", A["p"], "%", R4(A), 0.01), CLAV4,
+        valeur("p", A["p"], "%", R4(A), 0.01), CLAV4(A),
         [aide("La diminution est la différence entre l'amplitude de la 1re et celle de la 30e.", "النقص هو الفرق بين l'amplitude ديال la première و ديال la trentième."),
          aide("Divise cette diminution par l'amplitude de départ, puis multiplie par 100.", "قسم هاد النقص على l'amplitude ديال البداية، و ضرب ف cent.")],
         C4(A), "ex_s4", "fa_s4"),
@@ -239,10 +242,10 @@ EX = {
       [{"mot": "ف المثال ديال الدرس", "commande": "play_until", "parametres": {"moment": "comparaison"}},
        {"mot": "fois cent: soixante", "cible": "centre:0"},
        {"mot": "ف التمرين ديالنا", "cible": "centre:1"}]),
-    diapo_sim("ex_s5", "Question 5 : pourquoi le muscle se fatigue", "Phosphocréatine épuisée, fermentation lactique (2 ATP), acide lactique accumulé → moins d'ATP.", VOIES, "Les voies de régénération de l'ATP pendant l'effort",
-      "شوف. ف البداية، la phosphocréatine كتهبط: هي اللي كتجدد l'ATP بزربة، و كتسالى. من بعد، l'acide lactique كيطلع: la fermentation lactique خدات البلاصة. "
+    diapo_sim("ex_s5", "Question 5 : pourquoi le muscle se fatigue", "Phosphocréatine en forte baisse, fermentation lactique (2 ATP), acide lactique accumulé → moins d'ATP.", VOIES, "Les voies de régénération de l'ATP pendant l'effort",
+      "شوف. ف البداية، la phosphocréatine كتهبط: هي اللي كتجدد l'ATP بزربة، و كتنقص بزاف. من بعد، l'acide lactique كيطلع: la fermentation lactique خدات البلاصة. "
       "هاد la voie كتعطي غير deux ATP par glucose، و l'acide lactique كيتجمع، و le pH كيهبط. إذن ATP قليل، و l'amplitude كتنقص: la fatigue.",
-      [("phosphocréatine épuisée", "la phosphocréatine كتهبط"), ("fermentation lactique : 2 ATP par glucose", "la fermentation lactique خدات البلاصة"), ("moins d'ATP → fatigue", "إذن ATP قليل")],
+      [("phosphocréatine en forte baisse", "la phosphocréatine كتهبط"), ("fermentation lactique : 2 ATP par glucose", "la fermentation lactique خدات البلاصة"), ("moins d'ATP → fatigue", "إذن ATP قليل")],
       [{"mot": "la phosphocréatine كتهبط", "commande": "play_until", "parametres": {"moment": "phosphocreatine"}},
        {"mot": "la phosphocréatine كتهبط", "cible": "centre:0"},
        {"mot": "l'acide lactique كيطلع", "commande": "play_until", "parametres": {"moment": "fermentation_lactique"}},
@@ -299,7 +302,7 @@ EX = {
     "id": "svt_ex_ch2_sommation_2_b", "titre": "Même exercice, autres données",
     "enonce": {
       "intro": ("On relie un autre muscle de grenouille à un myographe. Expérience 1 : excitations isolées d'intensité croissante (document 1). "
-                f"Expérience 2 : 30 excitations de même intensité ({fr(B['imax'])} V), une par seconde (document 2). Le document 3 compare les teneurs du muscle avant et après cette série."),
+                f"Expérience 2 : 30 excitations de même intensité ({fr(B['imax'])} V), une par seconde (document 2). Le document 3 compare les teneurs du muscle (isolé, donc mal approvisionné en dioxygène) avant et après cette série."),
       "intro_dit": "نفس التمرين، ب muscle آخر و valeurs أخرى.",
       "figures": figs(B),
       "donnees": donnees(B),
@@ -307,7 +310,7 @@ EX = {
         QS("1", 1, T1, phrase(R1(B)), CLAV1, C1(B)),
         QS("2", 0.75, T2(B), phrase(R2(B)), CLAV2, C2(B)),
         QS("3", 0.75, T3, phrase(R3(B)), CLAV3, C3(B)),
-        QS("4", 0.5, T4, valeur("p", B["p"], "%", R4(B), 0.01), CLAV4, C4(B)),
+        QS("4", 0.5, T4, valeur("p", B["p"], "%", R4(B), 0.01), CLAV4(B), C4(B)),
         QS("5", 1, T5, phrase(R5(B)), CLAV5, C5(B)),
       ]}}
 }

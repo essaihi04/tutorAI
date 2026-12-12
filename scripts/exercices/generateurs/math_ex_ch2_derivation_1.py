@@ -18,13 +18,13 @@ D = "/media/simulations/maths/derivation-tableau/"
 ID = "math_ex_ch2_derivation_1"
 
 
-def figure(nom, expr, x0, y0, xmin, xmax, ymin, ymax, titre):
+def figure(nom, expr, x0, y0, xmin, xmax, ymin, ymax, titre, pt="A"):
     return {"type": "courbe", "titre": titre,
             "axes": {"x": {"min": xmin, "max": xmax, "nom": "x", "graduations": list(range(int(xmin) + 1, int(xmax) + 1))},
                      "y": {"min": ymin, "max": ymax, "nom": "y", "graduations": list(range(int(ymin) + 1, int(ymax) + 1, 2))}},
-            "legende": f"La courbe ({nom}) et le point A({x0} ; {y0}) où l'on cherche la tangente.",
+            "legende": f"La courbe ({nom}) et le point {pt}({x0} ; {y0}) où l'on cherche la tangente.",
             "elements": [{"f": "courbe", "expr": expr, "de": xmin, "a": xmax, "couleur": "cyan", "texte": f"({nom})", "texte_x": xmax - 0.4, "pos": "no"},
-                         {"f": "point", "at": [x0, y0], "couleur": "jaune", "t": "A", "pos": "se"},
+                         {"f": "point", "at": [x0, y0], "couleur": "jaune", "t": pt, "pos": "se"},
                          {"f": "repere", "x": x0, "couleur": "faible"}]}
 
 
@@ -76,7 +76,7 @@ Q3 = {"id": "3", "texte": "Calculer f′(x) pour tout x de ℝ, puis déterminer
       "explication": "ex_d1_3", "facile": "fa_d1_3"}
 
 SIM1 = sim("ex_d1_1", "Question 1 : la limite du taux, sur l'exemple du cours",
-           "f(x) = x² en 1 : le taux se simplifie, sa limite est le nombre dérivé.",
+           "Exemple du cours, x ↦ x² en 1 : le taux se simplifie, sa limite est le nombre dérivé.",
            D + "calculs.html?vue=nd4", "La méthode écrite au tableau sur f(x) = x²",
            "نشوفو la méthode على هاد l'exemple ديال الدرس: f de x égale x carré، فالنقطة un. أول حاجة: f de un égale un. من بعد le taux: x carré moins un، sur x moins un. يلا عوضنا، كنلقاو zéro sur zéro. كنفكو: x moins un، fois، x plus un، وكنبسطو ب x moins un. كيبقى x plus un، و la limite ديالو deux. عدد حقيقي: إذن f est dérivable en un، و f prime de un égale deux. فالتمرين ديالك، دير نفس الخطوات: f de un، le taux، la factorisation، la limite، و الجملة ديال الخلاصة.",
            [("f(x₀) d'abord", "أول حاجة"), ("0/0 : on factorise par (x − x₀)", "كنفكو"), ("limite réelle ⇒ dérivable", "عدد حقيقي")],
@@ -150,7 +150,7 @@ EX = {
     "similaire": {"id": ID + "_b", "titre": "Même exercice, autres données", "enonce": {
         "intro": "On considère la fonction g définie sur ℝ par g(x) = x² − 2x − 3, et (C′) sa courbe ; B(3 ; 0) est un point de (C′).",
         "intro_dit": "نفس التمرين، بدالة أخرى: g de x égale x carré moins deux x moins trois، والنقطة B ديال la courbe، اللي الإحداثيات ديالها trois و zéro.",
-        "figures": [figure("C′", "x^2-2*x-3", 3, 0, -2, 4, -5, 5, "La courbe (C′) de g(x) = x² − 2x − 3")],
+        "figures": [figure("C′", "x^2-2*x-3", 3, 0, -2, 4, -5, 5, "La courbe (C′) de g(x) = x² − 2x − 3", pt="B")],
         "donnees": ["g(x) = x² − 2x − 3", "B(3 ; 0) est un point de (C′)"],
         "questions": [
             {"id": "1", "texte": "Montrer que g est dérivable en 3 et calculer g′(3) par la limite du taux d'accroissement.",

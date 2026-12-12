@@ -166,7 +166,7 @@ EX = {
              "السؤال quatre. Q un égale I zéro fois t un، يعني six fois dix puissance moins six، fois huit. Q un égale quatre virgule huit fois dix puissance moins cinq coulomb. و كنتأكدو: C fois u C de t un، un virgule cinq fois dix puissance moins six، fois trente-deux volts، كتعطي نفس النتيجة."),
         "ex_rc8_4", "fa_rc8_4"), 0.5),
       avec_points(question("5", "Pour t > t₁, la tension u_C reste constante (figure 2). En utilisant la relation i = C·du_C/dt, justifier que l'intensité du courant est nulle, puis préciser la charge du condensateur.",
-        "السؤال cinq: من بعد t un، la tension u C كتبقى ثابتة. استعمل la relation i égale C dé u C sur dé t، وبرر بلي l'intensité ديال le courant صفر، ومن بعد عطي la charge ديال le condensateur.",
+        "السؤال cinq: من بعد t un، la tension u C كتبقى ثابتة. استعمل la relation i égale C dé u C sur dé t، وبين بلي هاد le palier كيأكد بلي K محلول، يعني i égale zéro، ومن بعد عطي la charge ديال le condensateur.",
         phrase(ATT5),
         ["i = C·du_C/dt", "u_C constante", "du_C/dt = 0", "palier", "pente nulle", "Q₁", "garde sa charge", "K ouvert", "donc"],
         ["i = I₀ après t₁", "le condensateur se décharge", "q = 0"],
@@ -327,6 +327,60 @@ EX = {
                "u C ثابتة، إذن dé u C sur dé t égale zéro، وi égale zéro. le condensateur كيحافظ على la charge: q égale Q un.")), 0.5),
       ]}}
 }
+
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('E:5', "justifier que l'intensité du courant est nulle, puis préciser", 'montrer que ce palier confirme que K est ouvert (i = 0), puis préciser', 1), (None, 'donc i = C·du_C/dt = 0 (K ouvert, aucun courant).', 'donc i = C·du_C/dt = 0 : aucun courant, ce qui confirme que K est ouvert.', 2), ('E:5', 'i = C·du_C/dt = 0 : aucun courant (K ouvert)', 'i = C·du_C/dt = 0 : aucun courant, ce qui confirme que K est ouvert', 1), ('E:5', 'ما كاين حتى courant، حيت K محلول.', 'ما كاين حتى courant، وهادشي كيأكد بلي K محلول.', 1), ('S:5', 'justifier que i = 0, puis', 'montrer que ce palier confirme que K est ouvert (i = 0), puis', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
 
 if __name__ == "__main__":
     ecrire(EX)

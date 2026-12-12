@@ -293,7 +293,7 @@ QB = [
    "correction": correction([("2 : λ = (ln 2)/t½ = 0,693/5730", "lambda égale ln deux sur t un demi"), (f"λ ≈ {lamS} an⁻¹", "environ " + lamDit)],
         "lambda égale ln deux sur t un demi، égale environ " + lamDit + " an puissance moins un.")},
   {"id": "3", "texte": "Justifier le choix de a₀ : l'activité d'un os récent de même masse que l'os ancien.",
-   "reponse": phrase(JUST.replace("l'arbre", "l'animal").replace("Le bois récent", "L'os récent").replace("le bois ancien au moment où l'arbre a été coupé", "l'os ancien au moment de la mort").replace("échange du CO₂ avec l'air", "échange du carbone avec son milieu (alimentation, respiration)").replace("de bois", "d'os")),
+   "reponse": phrase(JUST.replace("le bois ancien au moment où l'arbre a été coupé", "l'os ancien au moment de la mort de l'animal").replace("l'arbre", "l'animal").replace("Le bois récent", "L'os récent").replace("échange du CO₂ avec l'air", "échange du carbone avec son milieu (alimentation, respiration)").replace("de bois", "d'os")),
    "clavier": {"aides": ["échanges de carbone", "proportion de ¹⁴C constante", "a = λ·N", "même masse"], "pieges": ["l'os récent ne contient pas de ¹⁴C"]},
    "correction": correction([("3 : vivant, l'animal échange du carbone avec son milieu : proportion de ¹⁴C constante", "ملي الحيوان حي"),
                              ("l'os récent a l'activité de l'os ancien à la mort : a₀ ; même masse car a = λ·N", "a égale lambda N")],

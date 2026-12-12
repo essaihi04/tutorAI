@@ -88,7 +88,7 @@ SODDY = ("Lors d'une désintégration ᴬ_Z X → ᴬ¹_Z¹ Y + ᴬ²_Z² x, il 
 EX = {
   "id": ID, "type": "exercice", "version": 1, "status": "published",
   "matiere": "physique", "chapitre": "radioactivite", "cours": "phys_ch4_radioactivite",
-  "titre": "Le radon des maisons : lois de Soddy et équations de désintégration", "niveau": "moyen", "duree_min": 22,
+  "titre": "Le radon des maisons : lois de Soddy et équations de désintégration", "niveau": "facile", "duree_min": 22,
   "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre ou d'une série).",
   "competences": ["Définir la radioactivité", "Énoncer et appliquer les lois de Soddy (conservation de A et de Z)",
                   "Écrire une équation α et identifier le noyau fils avec l'extrait du tableau",

@@ -8,12 +8,12 @@ __doc__ = SOURCES
 ID = "math_ex_ch4_primitives_1"
 
 
-def fig(nom_g, g, de, a, ymin, ymax, gx, gy, A):
-    return courbe(f"La courbe de {nom_g} et le point A{A}",
-                  f"La courbe de {nom_g} (en cyan) et le point A (en jaune) : une primitive de la même famille passe par A.",
+def fig(nom_g, g, de, a, ymin, ymax, gx, gy, A, pt="A"):
+    return courbe(f"La courbe de {nom_g} et le point {pt}({A[0]} ; {A[1]})",
+                  f"La courbe de {nom_g} (en cyan) et le point {pt} (en jaune) : une primitive de la même famille passe par {pt}.",
                   (de, a, gx), (ymin, ymax, gy),
                   [{"f": "courbe", "expr": g, "de": de, "a": a, "couleur": "cyan", "texte": f"y = {nom_g}(x)", "texte_x": a - 0.5, "pos": "no"},
-                   {"f": "point", "at": list(A), "couleur": "jaune", "t": "A", "pos": "ne"},
+                   {"f": "point", "at": list(A), "couleur": "jaune", "t": pt, "pos": "ne"},
                    {"f": "repere", "x": A[0], "y": A[1], "couleur": "faible"}])
 
 
@@ -218,7 +218,7 @@ EX = exercice(
   "Même exercice, autres données",
   "On considère la fonction g définie sur ℝ par : g(x) = 3x² + 2x − 2. La figure montre la courbe de H : x ↦ x³ + x² − 2x et le point B(1 ; 4).",
   "نفس التمرين ب la fonction g: g de x égale trois x au carré plus deux x moins deux. فالشكل la courbe ديال H، والنقطة B، un، quatre.",
-  [fig("H", "x^3+x^2-2*x", -2.2, 1.6, -2, 5, [-2, -1, 0, 1], [-2, 2, 4], (1, 4))],
+  [fig("H", "x^3+x^2-2*x", -2.2, 1.6, -2, 5, [-2, -1, 0, 1], [-2, 2, 4], (1, 4), pt="B")],
   ["g(x) = 3x² + 2x − 2, x ∈ ℝ", "H(x) = x³ + x² − 2x", "B(1 ; 4)"],
   SIMQ)
 

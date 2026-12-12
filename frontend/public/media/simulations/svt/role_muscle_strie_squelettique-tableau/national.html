@@ -553,7 +553,7 @@ V.intensite = (() => {
   const M = { axes: 1.4, p44: 3.2, p58: 5, p68: 6.8, p79: 8.6, p101: 10.4, palier: 12, tableau: 14.6, conclusion: 16.2 }, FIN = 16.6;
   const S = { axes: .2, p44: 2, p58: 3.8, p68: 5.6, p79: 7.4, p101: 9.2, palier: 10.8, tableau: 12.8, conclusion: 15 };
   const MOTIFS = { axes: 'les axes : intensité, O₂, acide lactique', p44: '44 kJ/min : O₂ 2,17 L/min, acide lactique : traces', p58: '58,5 kJ/min : O₂ 3,01 L/min, traces',
-    p68: '68 kJ/min : O₂ 3,04 L/min, acide lactique 1,985 g/L', p79: '79,5 kJ/min : O₂ 3,04, acide lactique 13,43 g/L', p101: '101 kJ/min : O₂ 3,04, acide lactique 37,66 g/L',
+    p68: '68 kJ/min : O₂ 3,04 L/min, acide lactique 1,985 mg/100 mL', p79: '79,5 kJ/min : O₂ 3,04, acide lactique 13,43 mg/100 mL', p101: '101 kJ/min : O₂ 3,04, acide lactique 37,66 mg/100 mL',
     palier: 'le O₂ consommé ne monte plus : palier', tableau: 'le tableau des mesures', conclusion: 'la fermentation lactique s’ajoute à la respiration' };
   const dernier = () => { let k = -1; K.forEach((m, i) => { if (chrono.t >= M[m] - .3) k = i; }); return k; };
   const lu = v => (v == null ? 'traces' : nb(v));
@@ -584,7 +584,7 @@ V.intensite = (() => {
         [50, 100].forEach(v => c.texte(String(v), X(v), yb + tk(20), { couleur: 'blanc', taille: tk(15), align: 'center' }));
         c.texte('intensité (kJ/min)', (gx0 + gx1) / 2, yb + tk(44), { couleur: 'blanc', taille: tk(15), align: 'center' });
         c.texte('O₂ (L/min)', gx0 + 6, 52, { couleur: 'cyan', taille: tk(15) });
-        c.texte('acide lactique (g/L)', gx1 - 6, 52, { couleur: 'orange', taille: tk(15), align: 'right' });
+        c.texte('acide lactique (mg/100 mL)', gx1 - 6, 52, { couleur: 'orange', taille: tk(15), align: 'right' });
       });
       c.repere('graphe', gx0 - 40, 30, gx1 - gx0 + 90, yb + 30, 'le graphique : O₂ et acide lactique selon l’intensité');
       P.forEach(([I0, o, l], i) => {
@@ -604,7 +604,7 @@ V.intensite = (() => {
       /* l’animation devient le tableau, puis la conclusion */
       const w = Math.min(L - 40, 700), x0 = (L - w) / 2, cw = [w * .36, w * .32, w * .32];
       const xs = [x0, x0 + cw[0], x0 + cw[0] + cw[1]];
-      const lignes = [['intensité (kJ/min)', 'O₂ consommé (L/min)', 'acide lactique (g/L)'], ...P.map(([I0, o, l]) => [nb(I0), nb(o), lu(l, 3)])];
+      const lignes = [['intensité (kJ/min)', 'O₂ consommé (L/min)', 'acide lactique (mg/100 mL)'], ...P.map(([I0, o, l]) => [nb(I0), nb(o), lu(l, 3)])];
       ecrit.ecrire(c, 'tab', () => lignes.forEach((ln, r) => {
         const y = 52 + r * tk(42);
         c.ligne(x0, y + 14, x0 + w, y + 14, { couleur: 'tresfaible', largeur: 1.2, duree: .1 });
@@ -629,7 +629,7 @@ V.intensite = (() => {
     const k = dernier();
     if (montre(S.tableau)) return 'Le tableau des mesures : ' + P.map(([I0, o, l]) => `${nb(I0)} kJ/min → O₂ ${nb(o)} L/min, acide lactique ${lu(l, 3)}`).join(' ; ') + '.'
       + (montre(S.conclusion, true) ? ' Conclusion écrite : la fermentation lactique s’ajoute à la respiration, qui ne suffit plus.' : '');
-    if (k < 0) return 'Les axes : intensité de l’effort (kJ/min), O₂ consommé (L/min), acide lactique du sang (g/L).';
+    if (k < 0) return 'Les axes : intensité de l’effort (kJ/min), O₂ consommé (L/min), acide lactique du sang (mg/100 mL).';
     return 'Points tracés jusqu’à ' + MOTIFS[K[k]] + '.' + (montre(S.palier) ? ' Le O₂ consommé reste à 3,04 L/min : palier.' : '');
   }
   return { M, S, FIN, MOTIFS, dessiner, voit, titre: 'Un effort de plus en plus intense', depart: 'L’effort augmente peu à peu…' };

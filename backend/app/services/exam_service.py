@@ -2444,8 +2444,6 @@ X/{question.get('points', '?')}
             is_done = bool(a.get("completed_at"))
             if is_done:
                 total_attempts += 1
-            else:
-                in_progress_count += 1
             subj = a.get("exam_subject", "Inconnu") or "Inconnu"
             answers = a.get("answers") or {}
             # answers stored as dict {question_index: str}; count non-empty
@@ -2507,13 +2505,21 @@ X/{question.get('points', '?')}
                     (a.get("exam_year"), a.get("exam_session"))
                 )
             else:
-                bucket["in_progress"] += 1
+                # (12/12/2026, audit) un examen ouvert puis laissé vide n'est pas « en cours » (« 8 en cours » pour rien)
+                if q_count > 0 or partial_max > 0:
+                    in_progress_count += 1
+                    bucket["in_progress"] += 1
                 # Partial contribution from in-progress attempts (practice mode)
                 if partial_max > 0:
                     total_score_sum += partial_score
                     total_max_sum += partial_max
                     bucket["score_sum"] += partial_score
                     bucket["max_sum"] += partial_max
+                    # (12/12/2026, audit) la moyenne comptait ces notes partielles, le meilleur non :
+                    # « Moyenne 50 % » à côté de « Meilleur 0 % ». Le meilleur les compte aussi.
+                    pct = partial_score / partial_max * 100
+                    if pct > best_pct:
+                        best_pct = pct
 
             # Treat any attempt with at least one answered question as a
             # "taken" exam (real submitted OR practice with progress). This

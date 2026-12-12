@@ -659,9 +659,7 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
         lignes.append(ligne)
         if "methode" in e:
             lignes.append(ligne_methode(e.get("methode"), comp))
-        question = _les_plus_proches(demande, comp["questions"], 1, exiger=True)
-        if question and not sans_question:
-            lignes.append(f"6. Question de vérification, sur le modèle de : « {question[0][:200]} »")
+        # (12/12/2026) plus de « question de vérification » orale en mode libre : la vérification passe par le QCM de la diapo
     if comp and nouvelle and not sans_question:
         # 04/12/2026 : l'élève doit savoir où il est — la matière et le titre du cours, avant tout le reste.
         lignes.append(f"SITUER (nouvelle notion) : ta phrase (1) commence par la matière et le titre du cours, en "
@@ -672,10 +670,12 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
                       "courtes : ce que la figure montre, l'idée, ce qu'il faut retenir. Pas de question de "
                       "vérification, pas de <suite>.")
     else:
-        lignes.append("FORME — l'élève a l'attention saturée (reels, défilement). Ton oral fait 3 PHRASES, pas une de plus : (1) « شوف… » + ce que la figure montre ; (2) l'idée, en une phrase ; (3) la question. S'il répondait à ta question, la phrase (1) juge d'abord sa réponse. Pas d'introduction, pas d'exemple chiffré, pas de deuxième idée, pas de récapitulatif : le reste attendra sa réponse.")
+        # (12/12/2026, audit en ligne) à « pourquoi N₀/8 et pas N₀/2 ? », le tuteur répondait « la diapositive n'a pas ta
+        # question » puis posait une question orale : le mode libre est un cours particulier, il RÉPOND (aucune question orale).
+        lignes.append("FORME — l'élève a l'attention saturée (reels, défilement). Ton oral fait 3 PHRASES, pas une de plus : (1) la RÉPONSE directe à ce qu'il demande (la raison ou le calcul, avec ses nombres) ; (2) « شوف… » + ce que la figure montre et qui le prouve ; (3) l'idée à retenir, en une phrase. Jamais « la diapositive n'a pas ta question » : si elle ne la contient pas, réponds quand même avec le cours. Aucune question orale (ni « واش كتعرف… ؟ », ni « واش فهمتي ؟ ») : c'est l'élève qui demande. Pas d'introduction, pas de deuxième idée, pas de récapitulatif.")
         lignes.append("PLUSIEURS PARTIES : si la question demande plus d'une idée (un mécanisme en étapes, une méthode longue, "
                       "plusieurs documents), ne donne QUE la première partie avec sa figure, puis termine par "
-                      "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
+                      "<suite>titre court de la partie suivante</suite> à la fin ; l'élève clique « Suite » "
                       "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
     lignes.append(MOTS)
     lignes.append(style_des_profs(comp, cours_particulier=sans_question))

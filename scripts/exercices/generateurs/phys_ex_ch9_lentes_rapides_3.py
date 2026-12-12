@@ -42,7 +42,7 @@ assert abs(L10 - 1.43) < 0.01 and abs(nI_10 - 7.2) < 1e-9 and abs((n2 - 2 * L10)
 C1b, V1b, C2b, V2b = 3.0e-2, 0.050, 0.10, 0.050
 n1b, n2b = round(C1b * V1b * 1e3, 9), round(C2b * V2b * 1e3, 9)      # 1,5 et 5,0 mmol
 XMb = min(n1b, n2b / 2)                           # 1,5
-L10b = XMb * (1 - math.exp(-10 / TAU))            # 1,07 lu ≈ 1,1
+L10b = XMb * (1 - math.exp(-10 / TAU))            # 1,07 (lu 1,07 : audit du 12/12)
 nI_10b = n2b - 2 * 1.1                            # 2,8
 assert abs(n1b - 1.5) < 1e-9 and abs(n2b - 5.0) < 1e-9 and abs(XMb - 1.5) < 1e-9 and abs(L10b - 1.07) < 0.01
 assert abs(nI_10b - 2.8) < 1e-9 and abs((n2b - 2 * L10b) - 2.8) / 2.8 < 0.05
@@ -90,7 +90,7 @@ EX = {
         "ex_tl3_2", "fa_tl3_2"),
       question("3", "Calculer, en mmol, les quantités de matière initiales n₀(S₂O₈²⁻) et n₀(I⁻).",
         "السؤال trois: حسب ب millimole les quantités de matière initiales ديال les ions peroxodisulfate و les ions iodure.",
-        valeur("n₀(I⁻)", 10.0, "mmol", "n₀(S₂O₈²⁻) = C₁·V₁ = 4,0·10⁻² × 0,050 = 2,0·10⁻³ mol = 2,0 mmol ; n₀(I⁻) = C₂·V₂ = 0,20 × 0,050 = 10 mmol"),
+        phrase("n₀(S₂O₈²⁻) = C₁·V₁ = 4,0·10⁻² × 0,050 = 2,0·10⁻³ mol = 2,0 mmol ; n₀(I⁻) = C₂·V₂ = 0,20 × 0,050 = 10 mmol"),
         ["n = C·V", "0,050 L", "10⁻³ mol = 1 mmol", "mmol"], ["n = C·V avec V = 50", "n = C·(V₁ + V₂)"],
         [aide("Chaque réactif est apporté par sa propre solution : utilise C₁ avec V₁, et C₂ avec V₂. Écris les volumes en litres.",
               "كل réactif جا من la solution ديالو: خدم ب C un مع V un، و C deux مع V deux. وكتب les volumes بالlitre."),
@@ -271,7 +271,7 @@ EX = {
           corr([("2 : réduction + oxydation (2e⁻ chacune) : " + EQ, "كنجمعو")],
                "la réduction ديال l'ion peroxodisulfate، و l'oxydation ديال les ions iodure، avec deux électrons: كنجمعو، و les électrons كيمشيو.")),
         question_semblable("3", "Calculer, en mmol, les quantités de matière initiales n₀(S₂O₈²⁻) et n₀(I⁻).",
-          valeur("n₀(I⁻)", 5.0, "mmol", "n₀(S₂O₈²⁻) = C₁·V₁ = 3,0·10⁻² × 0,050 = 1,5 mmol ; n₀(I⁻) = C₂·V₂ = 0,10 × 0,050 = 5,0 mmol"),
+          phrase("n₀(S₂O₈²⁻) = C₁·V₁ = 3,0·10⁻² × 0,050 = 1,5 mmol ; n₀(I⁻) = C₂·V₂ = 0,10 × 0,050 = 5,0 mmol"),
           ["n = C·V", "0,050 L", "mmol"], ["n = C·(V₁ + V₂)"],
           corr([("3 : n₀(S₂O₈²⁻) = 3,0·10⁻² × 0,050 = 1,5 mmol", "un virgule cinq millimoles"), ("n₀(I⁻) = 0,10 × 0,050 = 5,0 mmol", "cinq millimoles")],
                "n zéro égale C fois V. les ions peroxodisulfate: un virgule cinq millimoles. les ions iodure: cinq millimoles.")),
@@ -286,10 +286,10 @@ EX = {
           corr([("5 : évolution visible pendant ≈ 40 min : lente ; n(I₂) = x", "lente"), ("n(I₂)f = x_max = 1,5 mmol", "un virgule cinq millimoles")],
                "n de I deux كتطلع خلال environ quarante minutes: lente. n de I deux égale x، إذن فالأخير égale x max، un virgule cinq millimoles.")),
         question_semblable("6", "Lire n(I₂) à la date t = 10 min. En déduire, en mmol, la quantité d'ions iodure restant à cette date.",
-          valeur("n(I⁻)", 2.8, "mmol", "x(10 min) = n(I₂) ≈ 1,1 mmol ; n(I⁻) = 5,0 − 2 × 1,1 = 2,8 mmol", tol=0.05),
-          ["x = n(I₂)", "n(I⁻) = n₀(I⁻) − 2x"], ["n(I⁻) = 5,0 − 1,1"],
-          corr([("6 : à 10 min, x = n(I₂) ≈ 1,1 mmol", "un virgule un millimole"), ("n(I⁻) = 5,0 − 2 × 1,1 ≈ 2,8 mmol", "deux virgule huit millimoles")],
-               "à dix minutes، x environ un virgule un millimole. n de I moins égale cinq moins deux fois un virgule un، environ deux virgule huit millimoles.")),
+          valeur("n(I⁻)", 2.86, "mmol", "x(10 min) = n(I₂) ≈ 1,07 mmol ; n(I⁻) = 5,0 − 2 × 1,07 = 2,86 mmol", tol=0.05),
+          ["x = n(I₂)", "n(I⁻) = n₀(I⁻) − 2x"], ["n(I⁻) = 5,0 − 1,07"],
+          corr([("6 : à 10 min, x = n(I₂) ≈ 1,07 mmol", "un virgule zéro sept millimole"), ("n(I⁻) = 5,0 − 2 × 1,07 ≈ 2,86 mmol", "deux virgule quatre-vingt-six millimoles")],
+               "à dix minutes، x environ un virgule zéro sept millimole. n de I moins égale cinq moins deux fois un virgule zéro sept، environ deux virgule quatre-vingt-six millimoles.")),
       ]}}
 }
 

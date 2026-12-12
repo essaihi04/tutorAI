@@ -172,6 +172,15 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   const q = enonce?.questions[qi];
   const cle = (id: string) => `${mode}:${id}`;
   const etat: Etat = (q && etats[cle(q.id)]) || { essais: 0, juste: null, correction: false };
+  // (12/12/2026, audit sur téléphone) après « Vérifier », le verdict tombait 1 000 px plus bas, hors de l'écran (l'énoncé
+  // réapparaît au-dessus quand le clavier se ferme) : l'élève ne voyait pas s'il avait juste. Le verdict vient à l'écran.
+  const verdictRef = useRef<HTMLDivElement | null>(null);
+  const verdictVu = etat.retour && etat.verdict !== 'lecture' ? `${qi}:${etat.essais}:${etat.verdict}` : '';
+  useEffect(() => {
+    if (!verdictVu) return;
+    const t = window.setTimeout(() => verdictRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 350);
+    return () => window.clearTimeout(t);
+  }, [verdictVu]);
   const poser = (id: string, e: Partial<Etat>) => setEtats(s => ({ ...s, [cle(id)]: { ...((s[cle(id)]) || { essais: 0, juste: null, correction: false }), ...e } }));
   const diapo = useCallback((deck: 'explication' | 'facile', id?: string) =>
     ex?.[deck].activities.flatMap(a => a.slides).find(s => s.id === id), [ex]);
@@ -436,7 +445,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
                 const perdus = (etat.details || []).reduce((n, d) => n + d.sur - d.obtenu, 0);
                 const titre = perdus > 0 && etat.verdict === 'juste' ? `✔ Juste, mais −${pts(perdus)} point${perdus > 1 ? 's' : ''} : voir le tableau` : titre0;
                 return (
-                  <div className={`mt-3 border-2 p-2 ${couleur}`}>
+                  <div ref={verdictRef} className={`mt-3 scroll-mt-2 border-2 p-2 ${couleur}`}>
                     {etat.verdict !== 'lecture' && <p className="text-[15px] font-bold" style={{ fontFamily: 'system-ui, sans-serif' }}>{titre}</p>}
                     <p className="text-[18px]" style={{ fontFamily: CRAIE }}><Formule t={etat.retour} /></p>
                     {!!etat.details?.length && (

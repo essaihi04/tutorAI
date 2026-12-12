@@ -32,14 +32,14 @@ def QS(qid, texte, reponse, cl_aides, cl_pieges, lignes, parole, points):
             "correction": correction(lignes, parole), "points": points}
 
 
-def figure(nom, expr, tangente, pt, titre):
+def figure(nom, expr, tangente, pt, titre, nom_t="T"):
     return {"type": "courbe", "titre": titre,
             "axes": {"x": {"min": -6, "max": 4, "nom": "x", "graduations": [-5, -4, -3, -2, -1, 1, 2, 3]},
                      "y": {"min": -1, "max": 9, "nom": "y", "graduations": [1, 2, 3, 4, 5, 6, 7, 8]}},
-            "legende": f"Allure de ({nom}), de la droite (Δ) : y = 2x et de la tangente (T) au point d'abscisse 1 (pointillés) ; les positions sont à démontrer.",
+            "legende": f"Allure de ({nom}), de la droite (Δ) : y = 2x et de la tangente ({nom_t}) au point d'abscisse 1 (pointillés) ; les positions sont à démontrer.",
             "elements": [{"f": "courbe", "expr": expr, "de": -6, "a": 4, "couleur": "cyan", "texte": f"({nom})", "texte_x": 3, "pos": "no"},
                          {"f": "courbe", "expr": "2*x", "de": -0.5, "a": 4, "couleur": "orange", "trait": "pointille", "texte": "(Δ)", "texte_x": 3.6, "pos": "se"},
-                         {"f": "courbe", "expr": tangente, "de": -3, "a": 4, "couleur": "violet", "trait": "pointille", "texte": "(T)", "texte_x": -2.5, "pos": "no"},
+                         {"f": "courbe", "expr": tangente, "de": -3, "a": 4, "couleur": "violet", "trait": "pointille", "texte": f"({nom_t})", "texte_x": -2.5, "pos": "no"},
                          {"f": "point", "at": list(pt), "couleur": "jaune", "t": "A", "pos": "no"}]}
 
 
@@ -288,7 +288,7 @@ EX = {
     "similaire": {"id": ID + "_b", "titre": "Même exercice, autres données", "enonce": {
         "intro": "On considère la fonction g définie sur ℝ par g(x) = x + √(x² + 8), (C′) sa courbe, (Δ) la droite d'équation y = 2x et (T′) la tangente à (C′) au point A d'abscisse 1.",
         "intro_dit": "نفس التمرين، بدالة أخرى: g de x égale x plus racine de x carré plus huit.",
-        "figures": [figure("C′", "x+sqrt(x^2+8)", "4/3*x+8/3", (1, 4), "Allure de (C′), de (Δ) et de (T′)")],
+        "figures": [figure("C′", "x+sqrt(x^2+8)", "4/3*x+8/3", (1, 4), "Allure de (C′), de (Δ) et de (T′)", nom_t="T′")],
         "donnees": ["g(x) = x + √(x² + 8), x ∈ ℝ", "(Δ) : y = 2x", "(T′) : tangente à (C′) au point A d'abscisse 1"],
         "questions": [
             QS("1", "Vérifier que g(x) = 8/(√(x² + 8) − x), puis calculer lim g(x) quand x → −∞ et interpréter.",

@@ -23,14 +23,14 @@ D = "/media/simulations/maths/derivation-tableau/"
 ID = "math_ex_ch2_derivation_4"
 
 
-def figure(nom, expr, a, ymin, ymax, titre, droite):
+def figure(nom, expr, a, ymin, ymax, titre, droite, nom_d="D"):
     return {"type": "courbe", "titre": titre,
             "axes": {"x": {"min": a - 6, "max": a + 7, "nom": "x", "graduations": list(range(a - 5, a + 7))},
                      "y": {"min": ymin, "max": ymax, "nom": "y", "graduations": list(range(ymin - ymin % 4 + 4, ymax, 4))}},
-            "legende": f"Allure de ({nom}) : deux branches de part et d'autre de la droite x = {a}, et la droite (D) en pointillé.",
+            "legende": f"Allure de ({nom}) : deux branches de part et d'autre de la droite x = {a}, et la droite ({nom_d}) en pointillé.",
             "elements": [{"f": "courbe", "expr": expr, "de": a - 6, "a": a - 0.25, "couleur": "cyan"},
                          {"f": "courbe", "expr": expr, "de": a + 0.25, "a": a + 7, "couleur": "cyan", "texte": f"({nom})", "texte_x": a + 5.5, "pos": "no"},
-                         {"f": "courbe", "expr": droite, "de": a - 6, "a": a + 7, "couleur": "orange", "trait": "pointille", "texte": "(D)", "texte_x": a - 4, "pos": "se"},
+                         {"f": "courbe", "expr": droite, "de": a - 6, "a": a + 7, "couleur": "orange", "trait": "pointille", "texte": f"({nom_d})", "texte_x": a - 4, "pos": "se"},
                          {"f": "repere", "x": a, "couleur": "faible"}]}
 
 
@@ -214,7 +214,7 @@ EX = {
     "similaire": {"id": ID + "_b", "titre": "Même exercice, autres données", "enonce": {
         "intro": "On considère la fonction g définie sur ℝ∖{2} par g(x) = (x² − x + 7)/(x − 2), (C′) sa courbe et (D′) la droite d'équation y = x + 1.",
         "intro_dit": "نفس التمرين، بدالة أخرى: g de x égale x carré moins x plus sept، sur x moins deux، و la droite D prime: y égale x plus un.",
-        "figures": [figure("C′", "(x^2-x+7)/(x-2)", 2, -16, 24, "Allure de (C′) et de (D′)", "x+1")],
+        "figures": [figure("C′", "(x^2-x+7)/(x-2)", 2, -16, 24, "Allure de (C′) et de (D′)", "x+1", nom_d="D′")],
         "donnees": ["g(x) = (x² − x + 7)/(x − 2), x ≠ 2", "(D′) : y = x + 1", "lim g(x) = +∞ en +∞ et lim g(x) = −∞ en −∞ (admis)"],
         "questions": [
             {"id": "1", "texte": "Calculer lim g(x) quand x → 2⁺ et quand x → 2⁻ ; interpréter.",

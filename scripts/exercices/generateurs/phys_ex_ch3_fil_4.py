@@ -354,4 +354,58 @@ EX["similaire"] = {"id": "phys_ex_ch3_fil_4_b", "titre": "Même exercice, autres
                               f"السؤال quatre. L proportionnelle à lambda، و lambda deux صغر، إذن la tache كتصغار. L deux égale {mots(fr(b_l2, 2))} centimètres.")},
   ]}}
 
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('E', '≈ 7,03 × 10⁻⁵ m = 70,3 µm', '≈ 7,0 × 10⁻⁵ m = 70 µm', 2), (None, 'd ≈ 7,03 × 10⁻⁵ m = 70,3 µm', 'd ≈ 7,0 × 10⁻⁵ m = 70 µm', 1), (None, 'd égale sept virgule zéro trois fois dix puissance moins cinq mètre', 'd égale environ sept fois dix puissance moins cinq mètre', 1), (None, 'd égale soixante-dix virgule trois micro mètre', 'd égale environ soixante-dix micro mètre', 5)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
+
 ecrire(EX)

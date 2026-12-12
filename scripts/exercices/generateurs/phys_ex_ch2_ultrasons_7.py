@@ -20,6 +20,13 @@
 import sys, os, re, importlib.util
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _outils import *
+_valeur_brute = valeur
+
+
+def valeur(grandeur, v, *a, **k):  # audit 12/12/2026 : pas de 0.35000000000000003
+    if isinstance(v, float) and len(repr(float(f"{v:.12g}"))) < len(repr(v)) - 6:
+        v = float(f"{v:.12g}")
+    return _valeur_brute(grandeur, v, *a, **k)
 from pathlib import Path
 _RACINE = Path(__file__).resolve().parents[3]
 
@@ -425,6 +432,60 @@ EX = {
                   "enonce": {"intro": intro(B), "intro_dit": intro_dit(B), "figures": [oscillo(B), montage()],
                              "donnees": donnees_txt(B), "questions": sim_qs}},
 }
+
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('E:2', 'N = 1/T = 1/(25 × 10⁻⁶) = 4 × 10⁴ Hz', 'N = 1/T = 1/(25 × 10⁻⁶) = 4 × 10⁴ Hz = 40 kHz ; 40 kHz > 20 kHz : ce sont des ultrasons (inaudibles)', 1), ('S:2', 'N = 1/T = 1/(20 × 10⁻⁶) = 5 × 10⁴ Hz', 'N = 1/T = 1/(20 × 10⁻⁶) = 5 × 10⁴ Hz = 50 kHz ; 50 kHz > 20 kHz : ce sont des ultrasons (inaudibles)', 1), ('E:4', '(environ un dixième de λ)', '(≈ 1/9 de λ)', 1), ('S:4', '(environ un dixième de λ)', '(≈ 1/7 de λ)', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
 controler_voix(EX)
 assert not PB_VOIX, "\n".join(PB_VOIX)
 ecrire(EX)

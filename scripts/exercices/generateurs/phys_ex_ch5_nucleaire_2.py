@@ -199,5 +199,59 @@ EX = {
       ]}}
 }
 
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('S:3', 'Vérification : 0,00910 × 931,5 = 8,48 MeV ≈ 8,50 MeV (arrondis).', "Vérification : 0,00910 × 931,5 = 8,48 MeV ≈ 8,50 MeV ; l'écart vient des constantes arrondies (1,66·10⁻²⁷ kg et 1,6·10⁻¹³ J ne redonnent pas exactement 931,5 MeV).", 1), ('S:3', 'الفرق صغير، حيت قربنا les valeurs.', 'الفرق صغير، حيت les constantes مقربين: un virgule soixante-six fois dix puissance moins vingt-sept kilogramme، و un virgule six fois dix puissance moins treize joule، ما كيعطيوش بالضبط neuf cent trente et un virgule cinq méga électron volt.', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
+
 if __name__ == "__main__":
     ecrire(EX)

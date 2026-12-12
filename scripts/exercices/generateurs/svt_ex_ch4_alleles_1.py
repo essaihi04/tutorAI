@@ -1,4 +1,4 @@
-# Exercice SVT ch. 4 (relation gène – protéine), niveau difficile (« Supérieur ») : quatre allèles d'un même gène comparés
+# Exercice SVT ch. 4 (relation gène – protéine), niveau moyen (déclaré difficile avant l'audit du 12/12) : quatre allèles d'un même gène comparés
 # (mutation silencieuse, deux faux-sens aux effets différents), couleur des pétales d'une plante.
 # Entraîne : gène, allèle, locus sur une paire de chromosomes homologues ; ARNm et acides aminés de quatre allèles (brin non
 # transcrit) ; nommer chaque mutation ; redondance du code (mutation silencieuse) ; exploiter un tableau d'activité de l'enzyme ;
@@ -136,7 +136,7 @@ S = A["seq"]
 EX = {
   "id": "svt_ex_ch4_alleles_1", "type": "exercice", "version": 1, "status": "published",
   "matiere": "svt", "chapitre": "relation_gene_proteine", "cours": "svt_ch4_relation_gene_proteine",
-  "titre": "Quatre allèles pour la couleur d'une fleur", "niveau": "difficile", "duree_min": 40,
+  "titre": "Quatre allèles pour la couleur d'une fleur", "niveau": "moyen", "duree_min": 40,
   "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre).",
   "competences": ["Situer les allèles d'un gène sur une paire de chromosomes homologues", "Écrire l'ARNm et les acides aminés de plusieurs allèles",
                   "Nommer une mutation silencieuse ou faux-sens", "Expliquer la redondance du code génétique",
@@ -363,7 +363,7 @@ EX = {
       "Combien d'allèles du gène F dans une cellule ?"),
     qcm_facile("fa_s2", "Plus facile : le codon du triplet 13 de F2", "سؤال ساهل: le codon ديال F deux.",
       f"Brin non transcrit de F2, triplet 13 : {S['F2'][2]}. Le codon et l'acide aminé sont…",
-      [f"{arn(S['F2'][2])} : Thr", f"{S['F2'][2].translate(str.maketrans('ATCG', 'UAGC'))} : Trp", f"{S['F2'][2]} : Thr"], 0, {
+      [f"{arn(S['F2'][2])} : Thr", f"{S['F2'][2].translate(str.maketrans('ATCG', 'UAGC'))} : Trp", f"{S['F1'][2]} : Thr"], 0, {
         "0": {"juste": rep("مزيان! A C C كتولي A C C، و هو la thréonine، بحال F un.", f"Juste : {arn(S['F2'][2])} → Thr.")},
         "1": {"1": rep("ما تقلقش. le brin non transcrit ما كنديروش ليه la complémentarité. عاود اختار.", "Pas de complémentarité pour le brin non transcrit. Réessaie."),
               "2": rep("الجواب هو A C C، la thréonine. نفس الحروف، T كتولي U.", "Réponse : ACC (Thr).")},

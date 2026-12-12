@@ -256,7 +256,7 @@ FA6 = qcm("fa_s9_6", "Plus facile : la puissance qui tend vers 0", "سؤال س�
 EX = {
     "id": ID, "type": "exercice", "version": 1, "status": "published",
     "matiere": "mathematiques", "chapitre": "suites_definition", "cours": "math_ch3_suites_numeriques",
-    "titre": "Suite uₙ₊₁ = f(uₙ) décroissante : étude de f, limite et vitesse", "niveau": "difficile", "duree_min": 40, "origine": ORIGINE,
+    "titre": "Suite uₙ₊₁ = f(uₙ) décroissante : étude de f, limite et encadrement de l'écart", "niveau": "difficile", "duree_min": 40, "origine": ORIGINE,
     "competences": ["Calculer un terme de uₙ₊₁ = f(uₙ)", "Étudier f pour trouver l'intervalle où elle est croissante",
                     "Démontrer une minoration par récurrence", "Monotonie par le signe de f(x) − x",
                     "Convergence et limite par f(ℓ) = ℓ", "Majorer uₙ − ℓ par une suite géométrique et conclure"],

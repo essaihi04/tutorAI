@@ -32,7 +32,9 @@ T12 = 4.0
 P12 = (P0 + PMAX) / 2               # 105,8 kPa
 assert round(P12, 1) == 105.8
 _, E = x_ordre1(DP, T12)
-EXPR = f"{P0}+{E}"
+# (12/12/2026, audit) la courbe a pour tangente en 0 la droite (AB) tracée : sa constante est prise sur la pente de (AB)
+# (1,567 kPa/min au lieu de 1,559) ; t½ = ln 2/k = 3,98 min, lu 4 min.
+EXPR = f"{P0}+{DP}*(1-exp(-{(round(P0 + 6 * pente_ordre1(DP, T12, 0), 1) - P0) / 6 / DP:.6f}*x))"
 p0 = pente_ordre1(DP, T12, 0)       # kPa/min
 yB = round(P0 + 6 * p0, 1)          # B(6 min ; 110,7 kPa)
 assert yB == 110.7

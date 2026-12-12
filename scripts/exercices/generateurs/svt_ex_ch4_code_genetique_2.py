@@ -105,7 +105,7 @@ for d, ext in ((A, EXT_A), (B, EXT_B)):
 
 
 def doc1(d, nom_prot, carac, val_n, val_m):
-    return fig_brins(f"Document 1 : brin transcrit d'un fragment de trois allèles du gène de la {nom_prot}",
+    return fig_brins(f"Document 1 : brin transcrit d'un fragment de trois allèles du gène de {nom_prot}",
                      f"Brin transcrit écrit de 3′ vers 5′, du triplet {d['num0']} au triplet {d['num0'] + 7} (le triplet 1 correspond au codon d'initiation AUG).",
                      [("allèle N", d["bt_N"]), ("allèle m1", d["bt_m1"]), ("allèle m2", d["bt_m2"])], d["num0"], sens="3′ → 5′")
 
@@ -264,7 +264,7 @@ EX = {
                   "كنقارنو trois allèles ديال le gène ديال هاد l'enzyme: l'allèle N، و جوج allèles mutés، m un و m deux. "
                   "le document un فيه le brin transcrit، مكتوب de trois prime vers cinq prime. le document deux فيه جزء من le code génétique. "
                   "و le document trois فيه la protéine ديال كل allèle، و شنو كيوقع ل les bactéries ف milieu فيه l'ampicilline."),
-    "figures": [doc1(A, "pénicillinase", None, None, None), doc2(EXT_A), doc3(A, CARAC_A, ETATS_A)],
+    "figures": [doc1(A, "la pénicillinase", None, None, None), doc2(EXT_A), doc3(A, CARAC_A, ETATS_A)],
     "donnees": donnees(A, EXT_A, CARAC_A, ETATS_A),
     "questions": [
       Q("1", 1, T1,
@@ -439,7 +439,7 @@ EX = {
                 "l'allèle N et deux allèles mutés, m1 et m2. Le document 1 présente le brin transcrit d'un fragment de ces trois allèles, écrit de 3′ vers 5′ ; "
                 "le document 2 donne un extrait du tableau du code génétique ; le document 3 présente la protéine produite par chaque allèle et la croissance des levures sur galactose."),
       "intro_dit": "نفس التمرين، ب des levures و le galactose. le document un فيه le brin transcrit ديال les trois allèles، le document deux فيه le code génétique، و le document trois فيه les protéines.",
-      "figures": [doc1(B, "enzyme G", None, None, None), doc2(EXT_B), doc3(B, CARAC_B, ETATS_B)],
+      "figures": [doc1(B, "l'enzyme G", None, None, None), doc2(EXT_B), doc3(B, CARAC_B, ETATS_B)],
       "donnees": donnees(B, EXT_B, CARAC_B, ETATS_B),
       "questions": [
         QS("1", 1, T1, phrase(R1(B)), CLAV1, C1(B)),

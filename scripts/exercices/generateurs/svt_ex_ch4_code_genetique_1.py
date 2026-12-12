@@ -85,7 +85,7 @@ def doc1(sujet):
 
 
 def doc2(d, quoi):
-    return fig_brins(f"Document 2 : fragments du brin non transcrit des deux allèles du gène de la {quoi}",
+    return fig_brins(f"Document 2 : fragments du brin non transcrit des deux allèles du gène de {quoi}",
                      "Brin non transcrit, du triplet " + str(d["num0"]) + " au triplet " + str(d["num0"] + 6) + ".",
                      [("allèle normal", d["normal"]), ("allèle muté", d["mute"])], d["num0"])
 
@@ -105,8 +105,8 @@ def T3():
     return "En comparant les deux fragments, déterminer le type de la mutation : préciser le nucléotide changé, son rang dans le triplet et le numéro du triplet."
 def T4(car):
     return f"Expliquer l'origine génétique {car}."
-def T5(d):
-    return (f"Chez un troisième individu, le triplet {d['tri_s']} de ce brin est devenu {d['sil'].split()[d['i_sil']]} au lieu de "
+def T5(d, qui="un troisième individu"):
+    return (f"Chez {qui}, le triplet {d['tri_s']} de ce brin est devenu {d['sil'].split()[d['i_sil']]} au lieu de "
             f"{d['normal'].split()[d['i_sil']]}. En utilisant le document 3, préciser la conséquence de cette mutation sur la protéine et sur le caractère. Justifier.")
 
 
@@ -204,10 +204,10 @@ PHEN_A = ("écailles orange", "écailles blanches")
 CAR_N_A = {"nom": "orange", "phen": "le pigment est transporté dans les cellules de la peau, écailles orange"}
 CAR_M_A = {"nom": "blanche", "phen": "le pigment n'entre pas dans les cellules, écailles blanches"}
 PROT_B = "l'enzyme L"
-SUB_B = ("le lactose est coupé en glucose", "le lactose n'est pas utilisé",
+SUB_B = ("le lactose est coupé en glucose et galactose", "le lactose n'est pas utilisé",
          "le lactose كيتقطع، و les bactéries كيتكاثرو", "le lactose ما كيتقطعش، و ما كاين حتى colonie")
 PHEN_B = ("colonies nombreuses", "aucune colonie")
-CAR_N_B = {"nom": "Lac+", "phen": "le lactose est coupé en glucose, colonies nombreuses"}
+CAR_N_B = {"nom": "Lac+", "phen": "le lactose est coupé en glucose et galactose, colonies nombreuses"}
 CAR_M_B = {"nom": "Lac−", "phen": "le lactose n'est pas utilisé, aucune colonie"}
 
 # les explications animées citent les valeurs du jeu A : on les vérifie ici
@@ -231,7 +231,7 @@ EX = {
                   "la couleur orange جاية من un pigment ف الماكلة، و la protéine P هي اللي كتدخلو ل les cellules ديال la peau. "
                   "le document un كيقارن بين les deux lignées. le document deux فيه un fragment ديال le brin non transcrit ديال les deux allèles. "
                   "و le document trois فيه جزء من le tableau du code génétique."),
-    "figures": [doc1("A"), doc2(A, "protéine P"), fig_code("Document 3 : extrait du tableau du code génétique", EXT_A)],
+    "figures": [doc1("A"), doc2(A, "la protéine P"), fig_code("Document 3 : extrait du tableau du code génétique", EXT_A)],
     "donnees": donnees(A, EXT_A, "protéine P"),
     "questions": [
       Q("1", 0.5, T1(PROT_A),
@@ -410,10 +410,10 @@ EX = {
     "id": "svt_ex_ch4_code_genetique_1_b", "titre": "Même exercice, autres données",
     "enonce": {
       "intro": ("Une souche de bactéries (Lac+) se multiplie sur un milieu où le lactose est le seul sucre ; une souche mutante (Lac−) n'y forme aucune colonie. "
-                "Le lactose est coupé en glucose par une enzyme L. Le document 1 compare les deux souches ; le document 2 présente un fragment du brin non transcrit "
+                "Le lactose est coupé en glucose et galactose par une enzyme L. Le document 1 compare les deux souches ; le document 2 présente un fragment du brin non transcrit "
                 "des deux allèles du gène de l'enzyme L ; le document 3 donne un extrait du tableau du code génétique."),
       "intro_dit": "نفس التمرين، ب des bactéries و le lactose. le document un كيقارن les deux souches، le document deux فيه les fragments، و le document trois فيه جزء من le code génétique.",
-      "figures": [doc1("B"), doc2(B, "enzyme L"), fig_code("Document 3 : extrait du tableau du code génétique", EXT_B)],
+      "figures": [doc1("B"), doc2(B, "l'enzyme L"), fig_code("Document 3 : extrait du tableau du code génétique", EXT_B)],
       "donnees": donnees(B, EXT_B, "enzyme L"),
       "questions": [
         QS("1", 0.5, T1(PROT_B), phrase(R1(B, PROT_B, CAR_N_B, CAR_M_B, SUB_B, "souche")), CLAV1B,
@@ -421,9 +421,9 @@ EX = {
         QS("2", 1, T2(), phrase(R2(B)), CLAV2, C2(B)),
         QS("3", 0.75, T3(), phrase(R3(B)), CLAV3, C3(B)),
         QS("4", 1, T4("de l'incapacité de la souche Lac− à utiliser le lactose"),
-           phrase(R4(B, PROT_B, "aucune colonie (Lac−)", "le lactose n'est pas coupé en glucose")), CLAV4,
+           phrase(R4(B, PROT_B, "aucune colonie (Lac−)", "le lactose n'est pas coupé en glucose et galactose")), CLAV4,
            C4(B, "le lactose ما كيتقطعش", "ما كاين حتى colonie")),
-        QS("5", 0.75, T5(B), phrase(R5(B, "colonies nombreuses")), CLAV5, C5(B, "les colonies كيبقاو")),
+        QS("5", 0.75, T5(B, "une troisième souche"), phrase(R5(B, "colonies nombreuses")), CLAV5, C5(B, "les colonies كيبقاو")),
       ]}}
 }
 ecrire(EX)

@@ -479,5 +479,59 @@ for q in EX["similaire"]["enonce"]["questions"]:
         for l in q["correction"]["lignes"]:
             l["texte"] = l["texte"].replace("L_R", "L_B").replace("λ_R", "λ_B"); l["mot"] = l["mot"].replace("L R", "L B").replace("lambda R", "lambda B")
         q["correction"]["parole"] = q["correction"]["parole"].replace("L R", "L B").replace("lambda R", "lambda B")
+
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('S:4-1', '1,125 × 10⁻² m = 1,125 cm', '1,125 × 10⁻² m ≈ 1,1 cm', 2), ('S:4-1', 'L B égale un virgule un deux cinq fois dix puissance moins deux mètre، soit un virgule un deux cinq centimètres.', 'L B égale un virgule un deux cinq fois dix puissance moins deux mètre، soit environ un virgule un centimètre.', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
 controle_voix(EX)
 ecrire(EX)

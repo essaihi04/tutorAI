@@ -117,7 +117,9 @@ def C5(d):
                       "la mitochondrie كتصاوب l'ATP، ولكن ماشي غير هي.")
 
 CLAV1 = clavier(["ATP", "H₂O", "ADP", "Pi", "énergie", "→", "+", "30,5 kJ", "par mole"], ["ADP + Pi + énergie → ATP", "38 kJ"])
-CLAV2 = clavier(["n =", "masse hydrolysée par jour", "masse présente", "/", "1 kg = 1000 g", "=", "fois par jour", "g"], ["50/40", "40/50"])
+def CLAV2(d):
+    return clavier(["n =", "masse hydrolysée par jour", "masse présente", "/", "1 kg = 1000 g", "=", "fois par jour", "g"],
+                   [f"{d['stock']}/{d['jour']}", f"{d['jour']}/{d['stock']}"])
 CLAV3 = clavier(["stock très petit", "régénéré en permanence", "phosphorylation de l'ADP", "ADP + Pi + énergie", "→ ATP",
                  "dégradation du glucose", "respiration", "fermentation"], ["hydrolyse de l'ATP", "ATP mis en réserve"])
 CLAV4 = clavier(["hyaloplasme", "glycolyse", "matrice", "cycle de Krebs", "membrane interne", "ATP synthase", "chaîne respiratoire", "UA"],
@@ -145,7 +147,7 @@ EX = {
         [aide("Hydrolyse : l'eau coupe la dernière liaison de l'ATP. Que reste-t-il ?", "l'hydrolyse: الماء كيقطع آخر liaison ديال l'ATP. شنو كيبقى؟"),
          aide("Il reste l'ADP et un phosphate, et de l'énergie est libérée : combien par mole ?", "كيبقى l'ADP و phosphate، و كتحرر l'énergie: شحال par mole؟")],
         C1, "ex_s1", "fa_s1"),
-      Q("2", 0.5, T2(A), "question deux: حسب n، شحال من مرة كيتجدد كل ATP ف النهار.", valeur("n", A["n"], "fois par jour", R2(A), 0.01), CLAV2,
+      Q("2", 0.5, T2(A), "question deux: حسب n، شحال من مرة كيتجدد كل ATP ف النهار.", valeur("n", A["n"], "fois par jour", R2(A), 0.01), CLAV2(A),
         [aide("Mets les deux masses dans la même unité (des grammes).", "حط الجوج masses ف نفس l'unité، les grammes."),
          aide("n = masse hydrolysée en une journée / masse présente à un instant.", "n égale la masse اللي كتستعمل ف النهار، على la masse اللي كاينة.")],
         C2(A), "ex_s2", "fa_s2"),
@@ -270,7 +272,7 @@ EX = {
       "donnees": donnees(B),
       "questions": [
         QS("1", 0.5, T1, phrase(HYD), CLAV1, C1),
-        QS("2", 0.5, T2(B), valeur("n", B["n"], "fois par jour", R2(B), 0.01), CLAV2, C2(B)),
+        QS("2", 0.5, T2(B), valeur("n", B["n"], "fois par jour", R2(B), 0.01), CLAV2(B), C2(B)),
         QS("3", 0.75, T3, phrase(R3(B)), CLAV3, C3(B)),
         QS("4", 1, T4, phrase(R4(B)), CLAV4, C4(B)),
         QS("5", 0.5, T5, phrase(R5(B)), CLAV5, C5(B)),

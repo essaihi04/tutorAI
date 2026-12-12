@@ -72,7 +72,7 @@ def avec(d, mot):
 EX = {
   "id": ID, "type": "exercice", "version": 1, "status": "published",
   "matiere": "physique", "chapitre": "dipole_RC", "cours": "phys_ch6_dipole_RC",
-  "titre": "La décharge : K en position 2", "niveau": "moyen", "duree_min": 30,
+  "titre": "La décharge : K en position 2", "niveau": "difficile", "duree_min": 30,
   "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre).",
   "competences": ["Utiliser la continuité de u_C (condition initiale de la décharge)",
                   "Établir l'équation différentielle de la décharge et trouver A et τ",

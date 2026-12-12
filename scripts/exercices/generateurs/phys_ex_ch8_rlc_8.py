@@ -132,7 +132,7 @@ ATT3 = ("Entre t₂ et t₃, u_C(t) est croissante (elle passe d'une valeur nég
 EX = {
   "id": ID, "type": "exercice", "version": 1, "status": "published",
   "matiere": "physique", "chapitre": "circuit_RLC", "cours": "phys_ch8_circuit_RLC",
-  "titre": "La décharge dans une bobine : u_b(0⁺), le signe de i et une tangente", "niveau": "moyen", "duree_min": 25,
+  "titre": "La décharge dans une bobine : u_b(0⁺), le signe de i et une tangente", "niveau": "difficile", "duree_min": 25,
   "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre).",
   "competences": ["Calculer la charge initiale q₀ = C·E", "Justifier i(0⁺) = 0 (continuité du courant dans une bobine)",
                   "Trouver u_b(0⁺) par la loi d'additivité des tensions", "Trouver le signe de i par la pente de u_C(t)",

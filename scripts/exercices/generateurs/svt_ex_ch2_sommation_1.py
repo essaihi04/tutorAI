@@ -123,19 +123,19 @@ assert abs(1000 / 15 - 66.67) < 0.01 and abs(1000 / 12 - 83.33) < 0.01
 QUESTIONS = [
   {"id": "1", "texte": "En exploitant le document 1, décrire l'évolution de l'amplitude de la réponse en fonction de l'intensité de l'excitation, puis déduire la valeur du seuil d'excitation.",
    "texte_dit": "السؤال numéro un: ب le document un، وصف l'évolution ديال l'amplitude ديال la réponse، en fonction de l'intensité ديال l'excitation. ومن بعد، استنتج la valeur ديال le seuil d'excitation.",
-   "reponse": {"type": "phrase", "attendu": "De 1 à 3 mV, l'amplitude est nulle : les excitations sont inefficaces. À 4 mV, une première réponse apparaît (≈ 3 mm). De 4 à 9 mV, l'amplitude augmente, de ≈ 3 mm à 20 mm. Au-delà de 9 mV (10 et 11 mV), elle reste constante à 20 mm : c'est l'amplitude maximale. On en déduit que le seuil d'excitation est 4 mV (la plus petite intensité qui provoque une réponse)."},
+   "reponse": {"type": "phrase", "attendu": "De 1 à 3 mV, l'amplitude est nulle : les excitations sont inefficaces. À 4 mV, une première réponse apparaît (≈ 3 mm). De 4 à 9 mV, l'amplitude augmente, de ≈ 3 mm à 20 mm. Au-delà de 9 mV (10 et 11 mV), elle reste constante à 20 mm : c'est l'amplitude maximale. On en déduit le seuil d'excitation : il est compris entre 3 et 4 mV ; parmi les intensités appliquées, la plus petite qui provoque une réponse est 4 mV."},
    "clavier": {"aides": ["l'amplitude est nulle", "augmente", "reste constante", "seuil d'excitation", "mV", "mm"], "pieges": ["seuil = 9 mV", "seuil = 3 mV", "diminue"]},
    "aides": [
      {"texte": "Découpe la courbe en trois parties : où l'amplitude est nulle, où elle augmente, où elle ne change plus. Note les intensités qui les séparent.",
       "dit": "قسم la courbe: فين l'amplitude nulle، فين كتزاد، وفين ما بقاتش كتتبدل. وقرا les intensités اللي كيفرقو بيناتهم."},
-     {"texte": "Pour chaque partie : « De … à … mV, l'amplitude … » avec les valeurs. Le seuil est la PREMIÈRE intensité qui donne une réponse.",
-      "dit": "ف كل partie، قول: de tant à tant de millivolts، l'amplitude شنو كدير، مع les valeurs. و le seuil، هو أول intensité اللي كتعطي réponse."}],
+     {"texte": "Pour chaque partie : « De … à … mV, l'amplitude … » avec les valeurs. Le seuil est entre la dernière intensité sans réponse et la PREMIÈRE intensité qui donne une réponse.",
+      "dit": "ف كل partie، قول: de tant à tant de millivolts، l'amplitude شنو كدير، مع les valeurs. و le seuil، كاين بين آخر intensité بلا réponse و أول intensité اللي كتعطي réponse."}],
    "correction": {"lignes": [
        {"texte": "1 : de 1 à 3 mV : amplitude nulle (excitations inefficaces)", "mot": "l'amplitude est nulle"},
        {"texte": "de 4 à 9 mV : l'amplitude augmente, de ≈ 3 à 20 mm", "mot": "l'amplitude كتزاد"},
        {"texte": "au-delà de 9 mV : constante, 20 mm (amplitude maximale)", "mot": "كتبقى ثابتة"},
-       {"texte": "donc : seuil d'excitation = 4 mV", "mot": "le seuil d'excitation، c'est quatre millivolts"}],
-     "parole": "السؤال numéro un. de un à trois millivolts، l'amplitude est nulle: les excitations inefficaces. à quatre millivolts، كتبان أول réponse، environ trois millimètres. de quatre à neuf millivolts، l'amplitude كتزاد، jusqu'à vingt millimètres. après neuf millivolts، كتبقى ثابتة، à vingt millimètres: c'est l'amplitude maximale. إذن le seuil d'excitation، c'est quatre millivolts."},
+       {"texte": "donc : seuil d'excitation entre 3 et 4 mV (1re réponse à 4 mV)", "mot": "le seuil d'excitation، c'est quatre millivolts"}],
+     "parole": "السؤال numéro un. de un à trois millivolts، l'amplitude est nulle: les excitations inefficaces. à quatre millivolts، كتبان أول réponse، environ trois millimètres. de quatre à neuf millivolts، l'amplitude كتزاد، jusqu'à vingt millimètres. après neuf millivolts، كتبقى ثابتة، à vingt millimètres: c'est l'amplitude maximale. إذن le seuil d'excitation، c'est quatre millivolts تقريبا: كاين بين trois et quatre millivolts."},
    "explication": "ex_s1", "facile": "fa_s1"},
   {"id": "2", "texte": "Expliquer l'augmentation de l'amplitude entre 4 mV et 9 mV, puis sa constance au-delà de 9 mV.",
    "texte_dit": "السؤال numéro deux: فسر علاش l'amplitude كتزاد entre quatre et neuf millivolts، وعلاش كتبقى ثابتة après neuf millivolts.",
@@ -296,7 +296,7 @@ ASSO_R = {
 
 FACILE = [
   qcm_facile("fa_s1", "Plus facile : lire le seuil", "سؤال ساهل على le seuil d'excitation.",
-    "D'après le document 1, le seuil d'excitation vaut…", ["3 mV", "4 mV", "9 mV"], 1, {
+    "D'après le document 1, la première intensité appliquée qui donne une réponse (seuil) vaut…", ["3 mV", "4 mV", "9 mV"], 1, {
       "1": {"juste": rep("برافو! à quatre millivolts كتبان أول réponse، إذن le seuil، c'est quatre millivolts.", "Juste : première réponse à 4 mV, seuil = 4 mV.")},
       "0": {"1": rep("ما تقلقش. شوف la courbe à trois millivolts: واش كاينة réponse؟ عاود اختار.", "À 3 mV, y a-t-il une réponse ? Réessaie."),
             "2": rep("الجواب الصحيح: quatre millivolts. à trois millivolts، l'amplitude est nulle.", "Réponse : 4 mV ; à 3 mV l'amplitude est encore nulle.")},
@@ -338,11 +338,11 @@ FACILE = [
 
 SIM_Q = [
   {"id": "1", "texte": "En exploitant le document 1, décrire l'évolution de l'amplitude de la réponse en fonction de l'intensité de l'excitation, puis déduire la valeur du seuil d'excitation.",
-   "reponse": {"type": "phrase", "attendu": "De 1 à 2 mV, l'amplitude est nulle (excitations inefficaces). À 3 mV, une première réponse apparaît (4 mm). De 3 à 8 mV, l'amplitude augmente, de 4 à 24 mm. Au-delà de 8 mV, elle reste constante à 24 mm (amplitude maximale). On en déduit que le seuil d'excitation est 3 mV."},
+   "reponse": {"type": "phrase", "attendu": "De 1 à 2 mV, l'amplitude est nulle (excitations inefficaces). À 3 mV, une première réponse apparaît (4 mm). De 3 à 8 mV, l'amplitude augmente, de 4 à 24 mm. Au-delà de 8 mV, elle reste constante à 24 mm (amplitude maximale). On en déduit le seuil d'excitation : il est compris entre 2 et 3 mV ; la première intensité appliquée qui donne une réponse est 3 mV."},
    "clavier": {"aides": ["l'amplitude est nulle", "augmente", "reste constante", "seuil d'excitation"], "pieges": ["seuil = 8 mV"]},
    "correction": {"lignes": [{"texte": "1 : 1 à 2 mV : nulle ; 3 à 8 mV : augmente de 4 à 24 mm", "mot": "l'amplitude كتزاد"},
-                             {"texte": "au-delà de 8 mV : constante, 24 mm ; seuil = 3 mV", "mot": "le seuil d'excitation، c'est trois millivolts"}],
-                  "parole": "السؤال numéro un. de un à deux millivolts، l'amplitude est nulle. de trois à huit millivolts، l'amplitude كتزاد، de quatre à vingt-quatre millimètres. après huit millivolts، كتبقى ثابتة. إذن le seuil d'excitation، c'est trois millivolts."}},
+                             {"texte": "au-delà de 8 mV : constante, 24 mm ; seuil entre 2 et 3 mV (1re réponse à 3 mV)", "mot": "le seuil d'excitation، c'est trois millivolts"}],
+                  "parole": "السؤال numéro un. de un à deux millivolts، l'amplitude est nulle. de trois à huit millivolts، l'amplitude كتزاد، de quatre à vingt-quatre millimètres. après huit millivolts، كتبقى ثابتة. إذن le seuil d'excitation، c'est trois millivolts تقريبا: كاين بين deux et trois millivolts."}},
   {"id": "2", "texte": "Expliquer l'augmentation de l'amplitude entre 3 mV et 8 mV, puis sa constance au-delà de 8 mV.",
    "reponse": {"type": "phrase", "attendu": "Au-dessus du seuil, plus l'intensité augmente, plus le nombre de fibres musculaires excitées augmente (recrutement) ; chaque fibre ne répond pas plus fort. À 8 mV, toutes les fibres répondent : l'amplitude est maximale."},
    "clavier": {"aides": ["nombre de fibres excitées", "recrutement", "toutes les fibres"], "pieges": ["chaque fibre se contracte plus fort"]},

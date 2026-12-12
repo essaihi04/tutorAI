@@ -20,6 +20,13 @@
 import sys, os, math, importlib.util
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _outils import *
+_valeur_brute = valeur
+
+
+def valeur(grandeur, v, *a, **k):  # audit 12/12/2026 : pas de 0.35000000000000003
+    if isinstance(v, float) and len(repr(float(f"{v:.12g}"))) < len(repr(v)) - 6:
+        v = float(f"{v:.12g}")
+    return _valeur_brute(grandeur, v, *a, **k)
 from _outils import _RACINE
 
 _sp = importlib.util.spec_from_file_location("tp", _RACINE / "backend" / "kaggle_tts" / "texte_parle.py")
@@ -405,5 +412,60 @@ EX["similaire"] = {"id": "phys_ex_ch3_laser_7_b", "titre": "Même exercice, autr
      "correction": correction([("6 : θ = λ/a", "teta égale lambda sur a"), (f"θ ≈ {sci(b_th)} rad ; tan θ ≈ θ (écart < 0,01 %) : justifiée", f"teta égale {msci(b_th)} radian")],
                               f"السؤال six. teta égale lambda sur a. teta égale {msci(b_th)} radian. tangente teta تقريبا teta: l'approximation justifiée.")},
   ]}}
+
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('E:4', 'ν = c/λ = 3,00×10⁸/(5,31 × 10⁻⁷) ≈ 5,65 × 10¹⁴ Hz', 'ν = c/λ = 3,00×10⁸/(5,31 × 10⁻⁷) ≈ 5,65 × 10¹⁴ Hz ; λ ≈ 531 nm, entre 500 et 560 nm : laser vert', 1), ('S:4', 'ν = c/λ = 3,00×10⁸/(6,5 × 10⁻⁷) ≈ 4,62 × 10¹⁴ Hz', 'ν = c/λ = 3,00×10⁸/(6,5 × 10⁻⁷) ≈ 4,62 × 10¹⁴ Hz ; λ = 650 nm, dans le domaine du rouge (≈ 620 – 800 nm) : laser rouge', 1), ('S:4', 'ν ≈ 4,62 × 10¹⁴ Hz ; laser rouge', 'ν ≈ 4,62 × 10¹⁴ Hz ; λ = 650 nm, dans le rouge : laser rouge', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+EX["similaire"]["enonce"]["donnees"].append('Spectre visible : violet 400 nm … bleu … vert (≈ 500 – 560 nm) … jaune … orange … rouge (≈ 620 – 800 nm)')
+# --- fin des corrections de l'audit ---
+
 
 ecrire(EX)

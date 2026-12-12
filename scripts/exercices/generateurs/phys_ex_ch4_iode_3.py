@@ -44,10 +44,10 @@ assert abs(Db["ls"] - 1.59e-7) / 1.59e-7 < 0.01 and abs(Db["N0"] - 1.35e16) / 1.
 assert abs(Db["a0"] - 2.15e9) / 2.15e9 < 0.01 and abs(Db["a1"] - 1.42e9) / 1.42e9 < 0.01 and round(Db["t2"]) == 168
 
 
-def schema(nom, m0_txt, titre):
+def schema(nom, m0_txt, titre, contenant="la gélule"):
     """La gélule et le tableau des numéros atomiques."""
     return {"type": "schema", "titre": titre, "cadre": {"l": 4.2, "h": 2.0},
-            "legende": f"À t = 0, la gélule contient m₀ = {m0_txt} de {nom}.",
+            "legende": f"À t = 0, {contenant} contient m₀ = {m0_txt} de {nom}.",
             "elements": [
                 {"f": "rect", "de": [0.3, 0.7], "a": [1.5, 1.3], "couleur": "jaune", "remplir": "faible", "arrondi": True},
                 {"f": "texte", "at": [0.9, 0.95], "t": nom, "couleur": "blanc", "ancre": "centre"},
@@ -279,7 +279,7 @@ EX = {
     "enonce": {
       "intro": "Le strontium 89, ⁸⁹₃₈Sr, est radioactif β⁻. On l'utilise en médecine pour soulager les douleurs des os. Un flacon préparé à la date t = 0 contient une masse m₀ = 2,0 µg de strontium 89.",
       "intro_dit": "نفس التمرين، بقيم أخرى. le strontium quatre-vingt-neuf radioactif bêta moins. فt égale zéro، le flacon فيه m zéro égale deux micro grammes.",
-      "figures": [schema("strontium 89", "2,0 µg", "Le flacon de strontium 89")],
+      "figures": [schema("strontium 89", "2,0 µg", "Le flacon de strontium 89", "le flacon")],
       "donnees": ["t½ = 50,5 jours", "M(⁸⁹Sr) = 89 g·mol⁻¹", "N_A = 6,02 × 10²³ mol⁻¹", "1 jour = 86 400 s ; ln2 ≈ 0,693",
                   "Extrait du tableau périodique : ₃₇Rb ; ₃₈Sr ; ₃₉Y ; ₄₀Zr"],
       "questions": [

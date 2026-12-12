@@ -129,7 +129,7 @@ def P(q, p):
 EX = {
   "id": ID, "type": "exercice", "version": 1, "status": "published",
   "matiere": "physique", "chapitre": "ondes_mecaniques", "cours": "phys_ch1_waves_exemple",
-  "titre": "Un long ressort et une clochette : longitudinale ou transversale ?", "niveau": "moyen", "duree_min": 25,
+  "titre": "Un long ressort et une clochette : longitudinale ou transversale ?", "niveau": "facile", "duree_min": 25,
   "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre ou d'une série).",
   "competences": ["Définir une onde mécanique longitudinale",
                   "Justifier la nature transversale ou longitudinale d'une onde, et sa dimension de propagation",
@@ -410,6 +410,60 @@ EX = {
                "tau égale deux virgule deux sur quatre، كتعطي zéro virgule cinquante-cinq seconde. t deux égale tau plus teta، كتعطي zéro virgule sept seconde.")), 0.75),
       ]}}
 }
+
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('ex_res8_4', 'Simulation : d = 0,8 m en 0,8 s, v = 1 m/s. Exercice : le front F est à 1,5 m de S à t₁ = 0,5 s ; v = 1,5/0,5 = 3 m/s.', 'Exercice : le front F est à 1,5 m de S à t₁ = 0,5 s : v = SF/t₁ = 1,5/0,5 = 3 m/s.', 1), ('ex_res8_5', 'Simulation : L = 1,0 × 0,4 = 0,4 m. Exercice : L = 1,5 − 1,2 = 0,3 m, donc θ = L/v = 0,3/3 = 0,1 s.', 'Exercice : L = QF = 1,5 − 1,2 = 0,3 m, donc θ = L/v = 0,3/3 = 0,1 s.', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
 
 if __name__ == "__main__":
     ecrire(EX)

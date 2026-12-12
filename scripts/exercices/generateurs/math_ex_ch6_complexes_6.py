@@ -1,4 +1,4 @@
-# Exercice du ch. 6 (nombres complexes, partie 1), niveau difficile (« Supérieur ») : Moivre avec un entier n quelconque.
+# Exercice du ch. 6 (nombres complexes, partie 1), niveau moyen (reclassé de « difficile » après l'audit du 12/12/2026 : questions classiques du national) : Moivre avec un entier n quelconque.
 # Usage : python -X utf8 scripts/exercices/generateurs/math_ex_ch6_complexes_6.py frontend/public/media/exercices/math_ex_ch6_complexes_6.json
 # Au-dessus du national, même forme : le national demande « aⁿ est un réel » pour UN n donné (2020 R : a²⁰²⁰, 2023 R :
 # a²⁰²², 2024 N : b²⁴) ; ici on montre une formule pour tout n, on cherche le plus petit n, et on combine avec le
@@ -46,7 +46,7 @@ def ass_conjugue():
 EX = {
   "id": ID, "type": "exercice", "version": 1, "status": "published",
   "matiere": "mathematiques", "chapitre": "operations_formes", "cours": "math_ch6_nombres_complexes",
-  "titre": "Les puissances d'un complexe et de son conjugué", "niveau": "difficile", "duree_min": 35,
+  "titre": "Les puissances d'un complexe et de son conjugué", "niveau": "moyen", "duree_min": 35,
   "origine": ORIGINE,
   "competences": ["Forme trigonométrique d'un complexe du 4ᵉ quart et de son conjugué", "Formule de Moivre pour tout entier n",
                   "Condition pour que aⁿ soit réel", "Conjugué d'une puissance : āⁿ = conjugué de aⁿ"],

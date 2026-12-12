@@ -159,9 +159,9 @@ EX = {
            {"texte": "complexe actomyosine → hydrolyse forte → contraction", "mot": "le complexe actomyosine"}],
          "parole": "Question quatre. le tube A و le tube B، جوج بلا calcium. ف A، l'actine pure، بلا troponine وبلا tropomyosine: l'hydrolyse قوية، quarante. ف B، des filaments fins complets: l'hydrolyse ضعيفة، quatre. إذن la troponine و la tropomyosine كيمنعو la myosine تتشد ف l'actine. le tube C، نفس B مع le calcium: l'hydrolyse رجعات قوية، quarante. إذن le calcium ما كيخدمش على la myosine: كيحيد هاد المنع. كيلصق على la troponine، la tropomyosine كتزاح، و les sites كيتحررو. les têtes كيتشدو: le complexe actomyosine. l'hydrolyse كتولي قوية، و la contraction ممكنة."},
        "explication": "ex_s4", "facile": "fa_s4"},
-      {"id": "5", "texte": "Les myofibrilles du milieu 1 dégagent de la chaleur ; celles des milieux 3 et 4 n'en dégagent pas. Relier ce résultat à la chaleur initiale d'un muscle entier, puis expliquer pourquoi un muscle entier privé de dioxygène dégage encore une chaleur initiale mais pas de chaleur retardée.",
-       "texte_dit": "Question cinq : les myofibrilles ديال le milieu un كيطلقو la chaleur، و ديال les milieux trois et quatre لا. ربط هاد le résultat مع la chaleur initiale ديال muscle كامل، ومن بعد شرح علاش muscle بلا dioxygène كيعطي ديما la chaleur initiale، ولكن ما كيعطيش la chaleur retardée.",
-       "reponse": {"type": "phrase", "attendu": "La chaleur n'apparaît que lorsque l'ATP est hydrolysé (milieu 1) : une partie de l'énergie libérée par l'hydrolyse de l'ATP est perdue sous forme de chaleur. Dans un muscle entier, la chaleur initiale, dégagée pendant la secousse, vient de cette hydrolyse de l'ATP et de sa régénération rapide par la phosphocréatine (PC + ADP → C + ATP) : ces réactions n'utilisent pas de dioxygène, donc la chaleur initiale existe encore sans dioxygène. La chaleur retardée, après la secousse, vient de la régénération de l'ATP par la respiration (réactions aérobies) : sans dioxygène, pas de respiration, donc pas de chaleur retardée."},
+      {"id": "5", "texte": "Les myofibrilles du milieu 1 dégagent de la chaleur ; celles des milieux 3 et 4 n'en dégagent pas. Relier ce résultat à la chaleur initiale d'un muscle entier, puis expliquer pourquoi un muscle entier privé de dioxygène dégage encore une chaleur initiale, alors que sa chaleur retardée devient très faible.",
+       "texte_dit": "Question cinq : les myofibrilles ديال le milieu un كيطلقو la chaleur، و ديال les milieux trois et quatre لا. ربط هاد le résultat مع la chaleur initiale ديال muscle كامل، ومن بعد شرح علاش muscle بلا dioxygène كيعطي ديما la chaleur initiale، ولكن la chaleur retardée ديالو كتولي ضعيفة بزاف.",
+       "reponse": {"type": "phrase", "attendu": "La chaleur n'apparaît que lorsque l'ATP est hydrolysé (milieu 1) : une partie de l'énergie libérée par l'hydrolyse de l'ATP est perdue sous forme de chaleur. Dans un muscle entier, la chaleur initiale, dégagée pendant la secousse, vient de cette hydrolyse de l'ATP et de sa régénération rapide par la phosphocréatine (PC + ADP → C + ATP) : ces réactions n'utilisent pas de dioxygène, donc la chaleur initiale existe encore sans dioxygène. La chaleur retardée, après la secousse, vient de la régénération de l'ATP par la respiration (réactions aérobies) : sans dioxygène, pas de respiration, donc la chaleur retardée diminue fortement (elle devient très faible, sans être tout à fait nulle)."},
        "clavier": {"aides": ["hydrolyse de l'ATP", "chaleur initiale", "phosphocréatine", "sans dioxygène", "chaleur retardée : respiration"], "pieges": ["chaleur initiale = respiration", "chaleur retardée = phosphocréatine"]},
        "aides": [
          {"texte": "Dans quels milieux l'ATP est-il hydrolysé ? Et dans lesquels y a-t-il de la chaleur ? Compare.",
@@ -172,8 +172,8 @@ EX = {
            {"texte": "5 : chaleur seulement quand l'ATP est hydrolysé : une partie de l'énergie part en chaleur", "mot": "كتخرج غير ملي"},
            {"texte": "chaleur initiale : hydrolyse de l'ATP + régénération par la phosphocréatine, sans O₂", "mot": "la chaleur initiale"},
            {"texte": "chaleur retardée : régénération de l'ATP par la respiration (aérobie)", "mot": "la chaleur retardée"},
-           {"texte": "sans O₂ : chaleur initiale présente, pas de chaleur retardée", "mot": "بلا dioxygène"}],
-         "parole": "Question cinq. la chaleur كتخرج غير ملي l'A T P كيوقع ليه l'hydrolyse، ف le milieu un. جزء من l'énergie ديال l'hydrolyse كيمشي chaleur. ف muscle كامل، la chaleur initiale كتجي من l'hydrolyse ديال l'A T P، ومن la régénération السريعة ديالو ب la phosphocréatine: des réactions بلا dioxygène. la chaleur retardée كتجي من la régénération ديال l'A T P ب la respiration، des réactions aérobies. إذن بلا dioxygène: la chaleur initiale كتبقى، ولكن la chaleur retardée ما كتجيش."},
+           {"texte": "sans O₂ : chaleur initiale présente, chaleur retardée très faible", "mot": "بلا dioxygène"}],
+         "parole": "Question cinq. la chaleur كتخرج غير ملي l'A T P كيوقع ليه l'hydrolyse، ف le milieu un. جزء من l'énergie ديال l'hydrolyse كيمشي chaleur. ف muscle كامل، la chaleur initiale كتجي من l'hydrolyse ديال l'A T P، ومن la régénération السريعة ديالو ب la phosphocréatine: des réactions بلا dioxygène. la chaleur retardée كتجي من la régénération ديال l'A T P ب la respiration، des réactions aérobies. إذن بلا dioxygène: la chaleur initiale كتبقى، ولكن la chaleur retardée كتنقص بزاف."},
        "explication": "ex_s5", "facile": "fa_s5"}
     ]
   },
@@ -243,7 +243,7 @@ EX = {
     {"id": "ex_s5", "slide_type": "simulation", "title": "Question 5 : l'hydrolyse de l'ATP et la chaleur initiale",
      "screen_content": {"lead": "Chaleur initiale : hydrolyse de l'ATP + phosphocréatine (sans O₂). Chaleur retardée : respiration."},
      "visual": {"kind": "simulation", "url": CHAL, "caption": "La chaleur d'un muscle entier, avec puis sans dioxygène"},
-     "speech_text": {"mixed": "ف muscle كامل، pendant la secousse، كتخرج la chaleur initiale. هي كتجي من l'hydrolyse ديال l'A T P، بحال ف le milieu un، ومن la régénération السريعة ب la phosphocréatine. من بعد la secousse، كتخرج la chaleur retardée: كتجي من la respiration. دابا بلا dioxygène: la chaleur initiale هي هي، حيت هاد les réactions ما محتاجينش le dioxygène. ولكن la chaleur retardée ما جاتش، حيت la respiration محتاجة le dioxygène."},
+     "speech_text": {"mixed": "ف muscle كامل، pendant la secousse، كتخرج la chaleur initiale. هي كتجي من l'hydrolyse ديال l'A T P، بحال ف le milieu un، ومن la régénération السريعة ب la phosphocréatine. من بعد la secousse، كتخرج la chaleur retardée: كتجي من la respiration. دابا بلا dioxygène: la chaleur initiale هي هي، حيت هاد les réactions ما محتاجينش le dioxygène. ولكن la chaleur retardée تقريبا ما جاتش، حيت la respiration محتاجة le dioxygène."},
      "concentration": {"demarrer": "reset",
        "centre": [{"texte": "chaleur initiale : hydrolyse de l'ATP + phosphocréatine", "mot": "كتخرج la chaleur initiale"},
                   {"texte": "chaleur retardée : respiration", "mot": "كتخرج la chaleur retardée"},
@@ -253,7 +253,7 @@ EX = {
                     {"mot": "ومن la régénération السريعة", "repere": "origine_initiale"},
                     {"mot": "كتخرج la chaleur retardée", "repere": "origine_retardee"},
                     {"mot": "دابا بلا dioxygène", "commande": "play_until", "parametres": {"moment": "sans_dioxygene"}},
-                    {"mot": "ولكن la chaleur retardée ما جاتش", "repere": "chaleur_retardee"}]}}
+                    {"mot": "ولكن la chaleur retardée تقريبا ما جاتش", "repere": "chaleur_retardee"}]}}
   ]}]},
   "facile": {"activities": [{"id": "facile", "title": "Plus facile, pour s'entraîner", "slides": [
     vrai_faux("fa_s1", "Plus facile : lire le document 1", "Vrai ou faux, d'après le document 1.",
@@ -303,7 +303,7 @@ EX = {
        "1-b": (False, "Non : la respiration donne la chaleur retardée, pas l'initiale.", "لا، la respiration كتعطي la chaleur retardée."),
        "1-c": (False, "Non : le muscle ne fait pas de fermentation alcoolique.", "لا، le muscle ما كيديرش la fermentation alcoolique."),
        "2-a": (False, "Non : la phosphocréatine agit pendant la secousse : chaleur initiale.", "لا، la phosphocréatine كتخدم ف la secousse: la chaleur initiale."),
-       "2-b": (True, "Oui : la chaleur retardée vient de la respiration ; elle disparaît sans O₂.", "برافو: la chaleur retardée كتجي من la respiration."),
+       "2-b": (True, "Oui : la chaleur retardée vient de la respiration ; elle devient très faible sans O₂.", "برافو: la chaleur retardée كتجي من la respiration."),
        "2-c": (False, "Non : le muscle ne fait pas de fermentation alcoolique.", "لا، le muscle ما كيديرش la fermentation alcoolique.")},
       ("(1 ; a) (2 ; b) ; la fermentation alcoolique est en trop.", "la chaleur initiale: l'A T P و la phosphocréatine. la chaleur retardée: la respiration."))
   ]}]},
@@ -339,12 +339,12 @@ EX = {
          "correction": {"lignes": [{"texte": "4 : A 30 contre B 3 : troponine + tropomyosine bloquent ; B 3 contre C 30 : le Ca²⁺ lève le blocage", "mot": "le tube A"},
                                    {"texte": "Ca²⁺ sur la troponine → sites libérés → complexe actomyosine", "mot": "la troponine"}],
                         "parole": "Question quatre. le tube A، trente، contre le tube B، trois: la troponine و la tropomyosine كيمنعو la liaison. le tube C، trente: le calcium كيحيد المنع، كيلصق على la troponine، و les sites كيتحررو."}},
-        {"id": "5", "texte": "Relier la chaleur dégagée dans le milieu 1 à la chaleur initiale d'un muscle entier, puis expliquer pourquoi un muscle privé de dioxygène ne dégage pas de chaleur retardée.",
-         "reponse": {"type": "phrase", "attendu": "La chaleur vient de l'hydrolyse de l'ATP (une partie de l'énergie libérée). Chaleur initiale : hydrolyse de l'ATP et régénération par la phosphocréatine, sans dioxygène. Chaleur retardée : régénération de l'ATP par la respiration ; sans dioxygène, pas de respiration, donc pas de chaleur retardée."},
+        {"id": "5", "texte": "Relier la chaleur dégagée dans le milieu 1 à la chaleur initiale d'un muscle entier, puis expliquer pourquoi un muscle privé de dioxygène ne dégage presque plus de chaleur retardée.",
+         "reponse": {"type": "phrase", "attendu": "La chaleur vient de l'hydrolyse de l'ATP (une partie de l'énergie libérée). Chaleur initiale : hydrolyse de l'ATP et régénération par la phosphocréatine, sans dioxygène. Chaleur retardée : régénération de l'ATP par la respiration ; sans dioxygène, pas de respiration, donc la chaleur retardée diminue fortement (très faible, sans être tout à fait nulle)."},
          "clavier": {"aides": ["chaleur initiale", "phosphocréatine", "respiration"], "pieges": ["chaleur initiale = respiration"]},
          "correction": {"lignes": [{"texte": "5 : chaleur initiale : hydrolyse de l'ATP + phosphocréatine (sans O₂)", "mot": "la chaleur initiale"},
-                                   {"texte": "chaleur retardée : respiration → absente sans O₂", "mot": "la chaleur retardée"}],
-                        "parole": "Question cinq. la chaleur initiale كتجي من l'hydrolyse ديال l'A T P و la phosphocréatine، بلا dioxygène. la chaleur retardée كتجي من la respiration، إذن بلا dioxygène ما كتجيش."}}
+                                   {"texte": "chaleur retardée : respiration → très faible sans O₂", "mot": "la chaleur retardée"}],
+                        "parole": "Question cinq. la chaleur initiale كتجي من l'hydrolyse ديال l'A T P و la phosphocréatine، بلا dioxygène. la chaleur retardée كتجي من la respiration، إذن بلا dioxygène كتنقص بزاف."}}
       ]}}
 }
 ecrire(EX, sys.argv[1])

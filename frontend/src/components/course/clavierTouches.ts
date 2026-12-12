@@ -257,7 +257,10 @@ export function touchesQuestion(pistes: string[], chapitre: string, m: MatiereCl
     if (!cle || vus.has(cle)) return;
     vus.add(cle); out.push(t);
   };
-  pistes.filter(p => pisteSansReponse(p, m)).forEach(p => ajouter(p.trim()));
+  // (12/12/2026, audit) une piste-mot (« jours », « il reste 70 % ») se collait au texte : « =2,6jours ». Elle s'écrit entourée
+  // d'espaces ; `inserer` retire l'espace en trop au bord d'un espace déjà là.
+  pistes.filter(p => pisteSansReponse(p, m)).map(p => p.trim())
+    .forEach(p => ajouter(/[A-Za-zÀ-ÿ]{3,}|\s/.test(p) && !p.includes(CURSEUR) ? { l: p, t: ` ${p} ` } : p));
   if (m === 'svt') { motsDeLEnonce(enonce).forEach(x => ajouter({ l: x, t: ` ${x} ` })); LIAISONS_SVT.forEach(ajouter); }
   (CHAPITRES[chapitreDe(chapitre)] || []).forEach(ajouter);
   if (!out.length) touchesDe(m === 'maths' ? 'Maths' : m === 'svt' ? 'SVT' : m === 'physique' ? 'Grec' : 'Chimie', m).slice(0, 18).forEach(ajouter);
@@ -275,7 +278,12 @@ export function inserer(valeur: string, debut: number, fin: number, touche: stri
     const t = propre.slice(0, k) + choisi + propre.slice(k);
     return { valeur: valeur.slice(0, debut) + t + valeur.slice(fin), curseur: debut + k + choisi.length };
   }
-  return { valeur: valeur.slice(0, debut) + propre + valeur.slice(fin), curseur: debut + (k >= 0 ? k : propre.length) };
+  // pas de double espace ni d'espace en tête de ligne : l'espace de bord d'une touche (« donc », une piste) tombe s'il y en a déjà un
+  let t = propre, decal = 0;
+  const avant = valeur.slice(0, debut), apres = valeur.slice(fin);
+  if (t.startsWith(' ') && (avant === '' || /\s$/.test(avant))) { t = t.slice(1); decal = 1; }
+  if (t.endsWith(' ') && t.length > 1 && /^\s/.test(apres)) t = t.slice(0, -1);
+  return { valeur: avant + t + apres, curseur: debut + (k >= 0 ? Math.max(0, k - decal) : t.length) };
 }
 
 // ── Chimie : indices et charges posés seuls ─────────────────────────────────────────────────────────────────────

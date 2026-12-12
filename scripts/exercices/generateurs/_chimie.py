@@ -26,8 +26,30 @@ def sci(x, n=1):
 
 
 # ---------------------------------------------------------------- réponses et questions
+def _lu(texte):
+    """le nombre lu dans `attendu` (même lecture que juger.ts)"""
+    import re
+    s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+", lambda m: "^" + m.group(0).translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")), texte)
+    coupe = max(s.rfind("="), s.rfind("≈"))
+    if coupe >= 0: s = s[coupe + 1:]
+    s = re.sub(r"\s+", "", s).replace(",", ".").replace("−", "-")
+    s = re.sub(r"[×x·*]10\^?\(?(-?\d+)\)?", r"e\1", s)
+    m = re.search(r"-?\d+(?:\.\d+)?(?:e-?\d+)?", s)
+    return float(m.group(0)) if m else None
+
+
+def arrondi(valeur, attendu, tol):
+    """(12/12/2026, audit) pas de bruit flottant stocké (0,39200000000000007) : la valeur écrite dans `attendu` si elle
+    est à moins de tol/4 du calcul, sinon 3 chiffres significatifs ; une valeur déjà propre est gardée."""
+    if not isinstance(valeur, float) or valeur == 0: return valeur
+    if len(repr(valeur).replace("-", "").replace(".", "").lstrip("0").split("e")[0]) <= 6: return valeur
+    lu = _lu(attendu)
+    if lu is not None and abs(lu - valeur) <= tol / 4 * abs(valeur): return lu
+    return float(f"{valeur:.3g}")
+
+
 def val(grandeur, valeur, unite, attendu, tol=0.03):
-    d = {"type": "valeur", "grandeur": grandeur, "valeur": valeur, "tolerance": tol, "attendu": attendu}
+    d = {"type": "valeur", "grandeur": grandeur, "valeur": arrondi(valeur, attendu, tol), "tolerance": tol, "attendu": attendu}
     if unite:
         d["unite"] = unite
     return d

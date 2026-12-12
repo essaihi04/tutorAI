@@ -22,13 +22,13 @@ D = "/media/simulations/maths/derivation-tableau/"
 ID = "math_ex_ch2_derivation_5"
 
 
-def figure(nom, expr, xmin, xmax, ymin, ymax, ix, iy, titre):
+def figure(nom, expr, xmin, xmax, ymin, ymax, ix, iy, titre, pt="I"):
     return {"type": "courbe", "titre": titre,
             "axes": {"x": {"min": xmin, "max": xmax, "nom": "x", "graduations": list(range(int(xmin) + 1, int(xmax) + 1))},
                      "y": {"min": ymin, "max": ymax, "nom": "y", "graduations": list(range(int(ymin) + 1, int(ymax) + 1, 2 if ymax - ymin <= 12 else 6))}},
-            "legende": f"Allure de ({nom}) ; le point I d'abscisse {ix} sera étudié.",
+            "legende": f"Allure de ({nom}) ; le point {pt} d'abscisse {str(ix).replace('-', '−')} sera étudié.",
             "elements": [{"f": "courbe", "expr": expr, "de": xmin, "a": xmax, "couleur": "cyan", "texte": f"({nom})", "texte_x": xmax - 0.4, "pos": "no"},
-                         {"f": "point", "at": [ix, iy], "couleur": "jaune", "t": "I", "pos": "ne"}]}
+                         {"f": "point", "at": [ix, iy], "couleur": "jaune", "t": pt, "pos": "ne"}]}
 
 
 Q1 = {"id": "1", "texte": "Montrer que pour tout x de ℝ : f′(x) = 3(x − 1)(x − 3).",
@@ -204,7 +204,7 @@ EX = {
     "similaire": {"id": ID + "_b", "titre": "Même exercice, autres données", "enonce": {
         "intro": "On considère la fonction g définie sur ℝ par g(x) = x³ + 3x² − 9x, et (C′) sa courbe ; on admet lim g = −∞ en −∞ et +∞ en +∞.",
         "intro_dit": "نفس التمرين، بدالة أخرى: g de x égale x au cube plus trois x carré moins neuf x.",
-        "figures": [figure("C′", "x^3+3*x^2-9*x", -4.5, 2.5, -8, 30, -1, 11, "Allure de (C′) : g(x) = x³ + 3x² − 9x")],
+        "figures": [figure("C′", "x^3+3*x^2-9*x", -4.5, 2.5, -8, 30, -1, 11, "Allure de (C′) : g(x) = x³ + 3x² − 9x", pt="J")],
         "donnees": ["g(x) = x³ + 3x² − 9x, pour tout x réel"],
         "questions": [
             {"id": "1", "texte": "Montrer que g′(x) = 3(x − 1)(x + 3).",

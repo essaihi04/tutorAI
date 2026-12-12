@@ -390,4 +390,58 @@ EX["similaire"] = {"id": "phys_ex_ch3_prisme_5_b", "titre": "Même exercice, aut
                               "السؤال six. la célérité كتبدل مع la fréquence: milieu dispersif. و n V كبر، إذن le violet est le plus dévié.")},
   ]}}
 
+# --- Corrections de l'audit du 12/12/2026 (mêmes textes que le JSON publié) ---
+_AUDIT_1212 = [('E', "l'indice vaut n_R = 1,51 pour une radiation rouge et", "l'indice vaut n_R = 1,51 pour une radiation rouge extrême (λ₀ ≈ 750 nm) et", 1), ('E', "l'indice ديال le rouge، n R égale", "l'indice ديال le rouge extrême، اللي lambda zéro ديالو environ sept cent cinquante nanomètres، n R égale", 1), ('E', 'n_R = 1,51 (rouge) ;', 'n_R = 1,51 (rouge extrême, λ₀ ≈ 750 nm) ;', 1), ('S:5', 'v_R = c/n_R ≈ 1,88 × 10⁸ m/s', 'v_R = c/n_R = 3,00×10⁸/1,6 ≈ 1,88 × 10⁸ m/s', 1)]
+
+
+def _audit_noeud(o, ident):
+    if isinstance(o, dict):
+        if o.get("id") == ident:
+            return o
+        for v in o.values():
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = _audit_noeud(v, ident)
+            if r is not None:
+                return r
+    return None
+
+
+def _audit_rep(o, a, b):
+    n = 0
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str) and a in v:
+                o[k] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            if isinstance(v, str) and a in v:
+                o[i] = v.replace(a, b); n += v.count(a)
+            else:
+                n += _audit_rep(v, a, b)
+    return n
+
+
+for _p, _a, _b, _n in _AUDIT_1212:
+    if _p is None:
+        _r = EX
+    elif _p == "E":
+        _r = EX["enonce"]
+    elif _p == "S":
+        _r = EX["similaire"]
+    elif _p[:2] in ("E:", "S:"):
+        _en = EX["enonce"] if _p[0] == "E" else EX["similaire"]["enonce"]
+        _r = next(q for q in _en["questions"] if q["id"] == _p[2:])
+    else:
+        _r = _audit_noeud(EX, _p)
+    if _audit_rep(_r, _a, _b) != _n:
+        print("audit 12/12 : texte non retrouvé :", _a[:60])
+# --- fin des corrections de l'audit ---
+
+
 ecrire(EX)

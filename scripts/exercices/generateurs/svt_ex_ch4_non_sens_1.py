@@ -211,7 +211,7 @@ EX = {
       {"id": "4", "texte": "Calculer le nombre d'acides aminés de la protéine fabriquée à partir de l'allèle muté, puis expliquer pourquoi elle est non fonctionnelle.",
        "texte_dit": "la question quatre: حسب شحال من acide aminé ف la protéine اللي كتجي من l'allèle muté، ومن بعد فسر علاش هي non fonctionnelle.",
        "reponse": {"type": "valeur", "grandeur": "n", "valeur": N_MUTE1, "unite": "acides aminés", "tolerance": 0.02,
-                   "attendu": "Le triplet 1 (AUG) donne le 1er acide aminé ; le codon stop du triplet 39 ne code aucun acide aminé : n = 39 − 1 = 38 acides aminés (au lieu de 3685) : protéine très raccourcie, non fonctionnelle."},
+                   "attendu": "Le triplet 1 (AUG) donne le 1er acide aminé ; le codon stop du triplet 39 ne code aucun acide aminé : n = 39 − 1 = 38 acides aminés (au lieu de 3685) : protéine très raccourcie, non fonctionnelle ; cette chaîne courte est rapidement détruite dans la fibre, c'est pourquoi le document 1 montre une dystrophine absente."},
        "clavier": {"aides": ["n = 39 − 1", "triplet 1 = AUG", "acides aminés", "3685"], "pieges": ["n = 39", "n = 3685 − 39"]},
        "aides": [
          {"texte": "Chaque triplet, du triplet 1 (AUG) jusqu'au triplet juste avant le stop, donne un acide aminé. Où est le stop ?",
@@ -221,10 +221,10 @@ EX = {
        "correction": {"lignes": [
            {"texte": "4 : triplets 1 à 38 → un acide aminé chacun ; triplet 39 : stop", "mot": "من le triplet un حتى ل le triplet trente-huit"},
            {"texte": "n = 39 − 1 = 38 acides aminés (au lieu de 3685)", "mot": "n égale trente-neuf moins un"},
-           {"texte": "protéine très raccourcie, il lui manque presque toute la chaîne : non fonctionnelle", "mot": "non fonctionnelle"}],
+           {"texte": "protéine très raccourcie, il lui manque presque toute la chaîne : non fonctionnelle ; chaîne courte détruite dans la fibre → dystrophine absente (doc. 1)", "mot": "non fonctionnelle"}],
          "parole": ("la question quatre. من le triplet un حتى ل le triplet trente-huit، كل triplet كيعطي acide aminé. le triplet trente-neuf هو le stop، ما كيعطي والو. "
                     "n égale trente-neuf moins un، égale trente-huit acides aminés، au lieu de trois mille six cent quatre-vingt-cinq. "
-                    "la protéine قصيرة بزاف، ناقصاها تقريبا la chaîne كاملة، إذن non fonctionnelle.")},
+                    "la protéine قصيرة بزاف، ناقصاها تقريبا la chaîne كاملة، إذن non fonctionnelle. و هاد la chaîne القصيرة كتتهدم ف la fibre: داكشي علاش ف le document un، la dystrophine absente.")},
        "explication": "ex_s4", "facile": "fa_s4"},
       {"id": "5", "texte": "À partir de ce qui précède, montrer la relation gène – protéine – caractère chez le garçon malade.",
        "texte_dit": "la question cinq: من داكشي اللي فات، بين la relation gène protéine caractère عند le garçon malade.",
@@ -433,11 +433,11 @@ EX = {
                         "parole": "la question trois. le triplet cinquante-quatre: G C T ولات A C T. le codon C G A ولا U G A، codon stop. هادي substitution non-sens."}},
         {"id": "4", "texte": "Calculer le nombre d'acides aminés de la protéine de l'allèle muté, puis expliquer pourquoi elle est non fonctionnelle.",
          "reponse": {"type": "valeur", "grandeur": "n", "valeur": N_MUTE2, "unite": "acides aminés", "tolerance": 0.02,
-                     "attendu": "Stop au triplet 54 : n = 54 − 1 = 53 acides aminés (au lieu de 3685) : protéine très raccourcie, non fonctionnelle."},
+                     "attendu": "Stop au triplet 54 : n = 54 − 1 = 53 acides aminés (au lieu de 3685) : protéine très raccourcie, non fonctionnelle ; cette chaîne courte est rapidement détruite dans la fibre, c'est pourquoi le document 1 montre une dystrophine absente."},
          "clavier": {"aides": ["n = 54 − 1", "acides aminés"], "pieges": ["n = 54"]},
          "correction": {"lignes": [{"texte": "4 : n = 54 − 1 = 53 acides aminés", "mot": "n égale cinquante-quatre moins un"},
-                                   {"texte": "au lieu de 3685 : non fonctionnelle", "mot": "non fonctionnelle"}],
-                        "parole": "la question quatre. n égale cinquante-quatre moins un، égale cinquante-trois acides aminés، au lieu de trois mille six cent quatre-vingt-cinq: la protéine non fonctionnelle."}},
+                                   {"texte": "au lieu de 3685 : non fonctionnelle ; chaîne courte détruite dans la fibre → dystrophine absente (doc. 1)", "mot": "non fonctionnelle"}],
+                        "parole": "la question quatre. n égale cinquante-quatre moins un، égale cinquante-trois acides aminés، au lieu de trois mille six cent quatre-vingt-cinq: la protéine non fonctionnelle. و هاد la chaîne القصيرة كتتهدم ف la fibre: داكشي علاش ف le document un، la dystrophine absente."}},
         {"id": "5", "texte": "Montrer la relation gène – protéine – caractère chez le garçon malade.",
          "reponse": {"type": "phrase", "attendu": ("Allèle muté (non-sens au triplet 54) → codon stop UGA prématuré → dystrophine de 53 acides aminés, non fonctionnelle → fibres fragiles qui se déchirent "
                                                    "→ faiblesse musculaire : myopathie. Le gène détermine la protéine, qui détermine le caractère.")},

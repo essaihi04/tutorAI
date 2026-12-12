@@ -30,7 +30,7 @@ def QS(qid, texte, reponse, cl_aides, cl_pieges, lignes, parole, points):
 
 
 def fig(points):
-    return plan("Le plan complexe", "Les points M₁ et M₂ de la question 5 ; tout se calcule par écrit, rien ne se lit.",
+    return plan("Le plan complexe", "Le plan complexe, où l'on placera M₁ et M₂ à la question 5 ; tout se calcule par écrit, rien ne se lit.",
                 points, xs=(-3, 4), ys=(-4, 4))
 
 
@@ -189,8 +189,9 @@ FA5 = qcm("fa_c8_5", "Plus facile : (3i)²", "سؤال ساهل: i carré égale
                ("الجواب: moins neuf.", "Réponse : −9."))],
           "trois i au carré égale ?")
 
-PTS = [("M₁", 2, 3, "cyan", "ne"), ("M₂", 2, -3, "orange", "se")]
-PTS_B = [("M₁", -1, 2, "cyan", "no"), ("M₂", -1, -2, "orange", "so")]
+# M₁ et M₂ ne sont plus dessinés : la question 5 demande à l'élève de les placer (audit du 12/12/2026).
+PTS = []
+PTS_B = []
 
 EX = {
     "id": ID, "type": "exercice", "version": 1, "status": "published",
@@ -199,7 +200,7 @@ EX = {
     "competences": ["Puissances de i (cycle de 4)", "Forme algébrique : développer et i² = −1", "Réel, imaginaire pur",
                     "Égalité de deux complexes", "Vérifier une solution d'équation"],
     "enonce": {
-        "intro": "Le plan complexe est rapporté à un repère orthonormé direct (O ; u, v). On rappelle que i² = −1.",
+        "intro": "Le plan complexe est rapporté à un repère orthonormé direct (O ; u⃗, v⃗). On rappelle que i² = −1.",
         "intro_dit": "دابا نقراو l'énoncé. le plan complexe، و i carré égale moins un.",
         "figures": [fig(PTS)],
         "donnees": ["i² = −1", "z = a + ib (a, b réels) : Re(z) = a, Im(z) = b"],
@@ -207,7 +208,7 @@ EX = {
     "explication": deck("explication", "Explication animée", [SIM1, SIM2, SIM3, SIM4, SIM5]),
     "facile": deck("facile", "Plus facile, pour s'entraîner", [FA1, FA2, FA3, FA4, FA5]),
     "similaire": {"id": ID + "_b", "titre": "Même exercice, autres données", "enonce": {
-        "intro": "Le plan complexe est rapporté à un repère orthonormé direct (O ; u, v). On rappelle que i² = −1.",
+        "intro": "Le plan complexe est rapporté à un repère orthonormé direct (O ; u⃗, v⃗). On rappelle que i² = −1.",
         "intro_dit": "نفس التمرين، بأعداد أخرى.",
         "figures": [fig(PTS_B)],
         "donnees": ["i² = −1"],

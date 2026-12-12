@@ -77,7 +77,7 @@ EX = {
       question("1", "Nommer le régime des oscillations observé sur la figure 1. Justifier.",
         "السؤال un: سمي le régime ديال les oscillations اللي كنشوفو فla figure un، وعلل.",
         phrase(REG),
-        ["pseudo-périodique", "amplitude", "sommets", "effet Joule", "R + r"], ["périodique", "apériodique"],
+        ["pseudo-périodique", "amplitude", "sommets", "effet Joule", "R + r"], ["périodique", "apériodique", "périodique, car u_C change de signe"],
         [aide("Regarde deux choses : u_C change-t-elle de signe ? Les sommets restent-ils à la même hauteur ?",
               "شوف حاجتين: واش u C كتبدل le signe؟ وواش les sommets كيبقاو بنفس العلو؟"),
          aide("Oscille + sommets égaux : périodique. Oscille + sommets qui baissent : pseudo-périodique. Ne change pas de signe : apériodique.",
