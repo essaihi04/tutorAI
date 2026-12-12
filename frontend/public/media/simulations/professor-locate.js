@@ -154,3 +154,63 @@
   function demander() { try { if (window.parent !== window) window.parent.postMessage({ type: 'moalim_tableau_demande' }, '*'); } catch (err) { /* hors de la plateforme */ } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demander); else demander();
 })();
+
+/* Feuilles claires (12/12/2026, l'utilisateur : « les diapos qui sont en blanc dans le mode sombre doivent être
+   renversées, et vice versa ») : une grande zone claire dessinée dans la figure (feuille d'enregistrement, papier
+   millimétré) suit le tableau. On la repère dans le canevas (grand rectangle clair) et on pose dessus un voile qui
+   retourne sa luminosité en gardant les teintes : sur le tableau sombre elle devient sombre à écriture claire ; sur
+   le tableau clair, la page retourne ensuite toute la figure (#encre) et la feuille redevient claire à encre foncée. */
+(function () {
+  if (window.__moalimFeuillesClaires) return; window.__moalimFeuillesClaires = true;
+  var GW = 96, GH = 54, petit = document.createElement('canvas'); petit.width = GW; petit.height = GH;
+  var g = petit.getContext('2d', { willReadFrequently: true }), voiles = [];
+  function rectangles(cv) {
+    var out = [];
+    try { g.clearRect(0, 0, GW, GH); g.drawImage(cv, 0, 0, GW, GH); var d = g.getImageData(0, 0, GW, GH).data; } catch (e) { return out; }
+    var clair = new Uint8Array(GW * GH), i, n = GW * GH;
+    for (i = 0; i < n; i++) clair[i] = (0.2126 * d[4 * i] + 0.7152 * d[4 * i + 1] + 0.0722 * d[4 * i + 2]) * d[4 * i + 3] / 65025 > 0.72 ? 1 : 0;
+    var vu = new Uint8Array(n), pile = [];
+    for (i = 0; i < n; i++) {
+      if (!clair[i] || vu[i]) continue;
+      var x0 = GW, x1 = 0, y0 = GH, y1 = 0, nb = 0; pile.push(i); vu[i] = 1;
+      while (pile.length) {
+        var k = pile.pop(), x = k % GW, y = (k - x) / GW; nb++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && clair[k - 1] && !vu[k - 1]) { vu[k - 1] = 1; pile.push(k - 1); }
+        if (x < GW - 1 && clair[k + 1] && !vu[k + 1]) { vu[k + 1] = 1; pile.push(k + 1); }
+        if (y > 0 && clair[k - GW] && !vu[k - GW]) { vu[k - GW] = 1; pile.push(k - GW); }
+        if (y < GH - 1 && clair[k + GW] && !vu[k + GW]) { vu[k + GW] = 1; pile.push(k + GW); }
+      }
+      var w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (w < 9 || h < 9 || w * h < n * 0.03 || nb < w * h * 0.6) continue;
+      // un rectangle a ses quatre bords clairs ; un disque ou une tache, non
+      var bord = 0, tot = 0, a;
+      for (a = x0; a <= x1; a++) { bord += clair[y0 * GW + a] + clair[y1 * GW + a]; tot += 2; }
+      for (a = y0; a <= y1; a++) { bord += clair[a * GW + x0] + clair[a * GW + x1]; tot += 2; }
+      if (bord < tot * 0.85) continue;
+      out.push([x0 / GW, y0 / GH, w / GW, h / GH]);
+    }
+    return out;
+  }
+  function passe() {
+    var k = 0;
+    document.querySelectorAll('canvas').forEach(function (cv) {
+      if (cv === petit || !cv.width || !cv.height) return;
+      var r = cv.getBoundingClientRect(); if (r.width < 60 || r.height < 60) return;
+      rectangles(cv).forEach(function (q) {
+        var v = voiles[k++];
+        if (!v) {
+          v = document.createElement('div'); v.setAttribute('aria-hidden', 'true');
+          v.style.cssText = 'position:fixed;pointer-events:none;z-index:40;-webkit-backdrop-filter:invert(.93) hue-rotate(180deg);backdrop-filter:invert(.93) hue-rotate(180deg)';
+          (document.body || document.documentElement).appendChild(v); voiles.push(v);
+        }
+        v.style.display = '';
+        v.style.left = (r.left + q[0] * r.width).toFixed(1) + 'px'; v.style.top = (r.top + q[1] * r.height).toFixed(1) + 'px';
+        v.style.width = (q[2] * r.width).toFixed(1) + 'px'; v.style.height = (q[3] * r.height).toFixed(1) + 'px';
+      });
+    });
+    for (; k < voiles.length; k++) voiles[k].style.display = 'none';
+  }
+  function demarrer() { passe(); setInterval(passe, 500); }
+  if (document.readyState === 'complete') demarrer(); else window.addEventListener('load', demarrer);
+})();

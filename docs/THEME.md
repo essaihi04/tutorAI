@@ -57,6 +57,9 @@ Pour une couleur de craie de luminosité `Y` (0 = noir, 1 = blanc) :
 | rouge `#ef4444` | rouge `#dc2136` |
 | fond du tableau `#12241c` | vert très pâle `#e0f2e2` |
 
+Une grande feuille claire dessinée dans une figure (feuille d'enregistrement, papier millimétré) suit le tableau :
+`professor-locate.js` la repère dans le canevas et la retourne (sombre sur le tableau sombre, claire sur le clair).
+
 Le filtre `#encre-retour` fait le chemin inverse (photos, feuille d'examen) ; il est recopié dans
 `public/media/simulations/professor-locate.js` : on change les deux ensemble.
 
