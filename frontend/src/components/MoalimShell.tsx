@@ -62,7 +62,8 @@ export function MoalimLogo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
         <div
           className={`${sizes.box} rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30`}
         >
-          <span className={`text-white font-bold ${sizes.text} font-brand`}>م</span>
+          {/* le visage du prof : le même repère que sur l'accueil et dans la salle */}
+          <img src="/media/avatar/moalim-tete.png" alt="" className="h-[88%] w-[88%] object-contain drop-shadow" />
         </div>
         <div
           className={`absolute inset-0 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 blur-md opacity-50 group-hover:opacity-80 transition-opacity`}

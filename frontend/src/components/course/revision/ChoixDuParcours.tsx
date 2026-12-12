@@ -29,7 +29,7 @@ export default function ChoixDuParcours({ deck, fiche, progress, onChoisir, onRe
       detail: `${total} diapos${minutes ? ` · ~${minutes} min` : ''}`, couleur: 'from-cyan-500 to-indigo-500' },
   ];
   return (
-    <div data-choix-parcours className="grid h-full w-full place-items-center overflow-y-auto bg-[#050b14] p-4 text-white court:p-2">
+    <div data-choix-parcours className="grid h-full w-full place-items-center overflow-y-auto bg-[#070718] p-4 text-white court:p-2">
       <div className="w-full max-w-2xl text-center">
         <h2 className="text-2xl font-semibold court:text-base">{deck.title}</h2>
         <p className="mt-1 text-sm text-white/60 court:text-xs">

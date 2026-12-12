@@ -585,7 +585,7 @@ function LecteurCours({
   return (
     // overflow-clip, pas hidden : un conteneur « hidden » défile encore quand un bouton qui déborde prend le focus,
     // et tout le lecteur glissait hors de l'écran sur téléphone (fenêtre du cahier de fin de bloc, 14 novembre 2026)
-    <div data-lecteur-cours className="relative h-full w-full overflow-clip bg-[#07101f] text-white flex flex-col">
+    <div data-lecteur-cours className="relative h-full w-full overflow-clip bg-[#070718] text-white flex flex-col">
       {/* le clavier prend les touches de la matière du cours */}
       <MatiereDuClavier id={deck.stable_id || deck.id} subject={(deck as { subject?: string }).subject} />
       {/* Avancement dans le DECK : deux pixels, comme le fil du tableau. Le
@@ -632,7 +632,7 @@ function LecteurCours({
         {started && mode === 'concentration' && <ClavierFlottant droite={tuteur3D ? COLONNE_TUTEUR : 0} bas={memoire.ecran ? 16 : 76} />}
         {started && memoire.ecran && (
           // le tuteur 3D garde sa colonne à droite : il reste visible et parle pendant le cahier, le rappel, l'exercice
-          <div className={`absolute inset-0 z-[110] flex items-stretch justify-center bg-[#07101f]/92 p-2 backdrop-blur-sm sm:p-3 ${tuteur3D ? 'md:pr-[var(--colonne-tuteur)] court:pr-[var(--colonne-tuteur)] court:p-1' : ''}`}
+          <div className={`absolute inset-0 z-[110] flex items-stretch justify-center bg-[#070718]/92 p-2 backdrop-blur-sm sm:p-3 ${tuteur3D ? 'md:pr-[var(--colonne-tuteur)] court:pr-[var(--colonne-tuteur)] court:p-1' : ''}`}
             style={{ ['--colonne-tuteur' as string]: `${COLONNE_TUTEUR + placeClavier}px`, paddingRight: !tuteur3D && placeClavier ? placeClavier : undefined,
               paddingBottom: hauteurClavierTelephone(clavierOuvert) || undefined }}>
             {/* large (14 novembre 2026) : le cahier et ses dessins prennent la place de l'écran au lieu de rester petits */}
@@ -666,7 +666,7 @@ function LecteurCours({
           vitesse, ni loupe, ni plein écran — sa barre d'outils les porte.
           Seulement ce qui lui échappe, l'ordre des diapositives. */}
       {!started && (
-        <div className="absolute inset-0 z-[120] grid place-items-center bg-[#050b14]/90 backdrop-blur-sm p-6 court:p-2">
+        <div className="absolute inset-0 z-[120] grid place-items-center bg-[#070718]/90 backdrop-blur-sm p-6 court:p-2">
           <div className="max-w-md text-center">
             <div className="text-5xl court:hidden">🎓</div>
             <h2 className="mt-4 text-2xl font-semibold court:mt-0 court:text-lg">{deck.title}</h2>
@@ -696,7 +696,7 @@ function LecteurCours({
       )}
 
       {courseCompleted && (
-        <div className="absolute inset-0 z-[120] grid place-items-center bg-[#050b14]/92 p-6 backdrop-blur-sm">
+        <div className="absolute inset-0 z-[120] grid place-items-center bg-[#070718]/92 p-6 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl border border-emerald-400/25 bg-[#0d1c29] p-6 text-center shadow-2xl shadow-emerald-500/10">
             <div className="text-5xl">🎉</div>
             <h2 className="mt-4 text-2xl font-semibold text-emerald-100">Cours terminé</h2>
@@ -736,7 +736,7 @@ export default function CoursePlayer(props: CoursePlayerProps) {
   }, [deck, demarrerSeul]);
   const deckChoisi = useMemo(() => (fiche && parcours ? deckDuParcours(deck, fiche, parcours) : deck), [deck, fiche, parcours]);
 
-  if (fiche === undefined) return <div className="h-full w-full bg-[#07101f]" />;
+  if (fiche === undefined) return <div className="h-full w-full bg-[#070718]" />;
   if (!fiche) return <LecteurCours {...props} />;
   if (!parcours) {
     return <ChoixDuParcours deck={deck} fiche={fiche} progress={props.progress}
@@ -748,7 +748,7 @@ export default function CoursePlayer(props: CoursePlayerProps) {
       onResume={p => { setParcours(p); setResume('choix'); }} />;
   }
   if (resume === 'choix') {
-    return <div className="relative h-full w-full bg-[#07101f]"><ResumeACompleter deck={deck} fiche={fiche} parcours={parcours} onFermer={() => { setResume(false); setParcours(null); }} /></div>;
+    return <div className="relative h-full w-full bg-[#070718]"><ResumeACompleter deck={deck} fiche={fiche} parcours={parcours} onFermer={() => { setResume(false); setParcours(null); }} /></div>;
   }
   return (
     <div className="relative h-full w-full">

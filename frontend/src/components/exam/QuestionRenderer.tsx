@@ -84,7 +84,7 @@ export default function QuestionRenderer({ question, examId, showCorrection = fa
             onClick={() => setContextOpen((o) => !o)}
             className="w-full flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-slate-50 to-blue-50/40 border-b border-slate-100 hover:from-slate-100/80 hover:to-blue-50/60 transition-colors"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-sm flex-shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-sm flex-shrink-0">
               <Microscope className="w-4 h-4 text-white" />
             </div>
             <div className="flex-1 text-left min-w-0">

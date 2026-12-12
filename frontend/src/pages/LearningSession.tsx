@@ -2922,7 +2922,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   // Error screen
   if (error) {
     return (
-      <div className="h-screen flex items-center justify-center bg-[#080816]">
+      <div className="h-screen flex items-center justify-center bg-[#070718]">
         <div className="text-center max-w-md mx-auto p-8">
           <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -2964,7 +2964,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   return (
     // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
-    <div data-tableau-surface={mode === 'libre' ? '' : undefined} className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
+    <div data-tableau-surface={mode === 'libre' ? '' : undefined} className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#070718]'}`}>
       {/* (11/12/2026) entrée du mode libre : la carte de la voix se réveille ; écran d'attente seulement si elle dort */}
       {salleLibre && <ReveilDuProf />}
       {exerciceBanque && (
@@ -3390,8 +3390,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               onClick={() => setShowChat(false)}
             />
           <div className={salleLibre
-            ? 'absolute inset-y-0 left-0 z-[140] w-[85vw] max-w-[340px] border-r border-white/10 bg-[#0a0a18]/97 backdrop-blur-sm flex flex-col min-w-0 shadow-2xl shadow-black/60'
-            : 'fixed md:relative inset-y-0 left-0 z-40 w-[85vw] max-w-[320px] md:w-[280px] shrink-0 border-r border-white/5 bg-[#0a0a18]/95 md:bg-[#0a0a18]/80 backdrop-blur-sm flex flex-col min-w-0'}>
+            ? 'absolute inset-y-0 left-0 z-[140] w-[85vw] max-w-[340px] border-r border-white/10 bg-[#070718]/97 backdrop-blur-sm flex flex-col min-w-0 shadow-2xl shadow-black/60'
+            : 'fixed md:relative inset-y-0 left-0 z-40 w-[85vw] max-w-[320px] md:w-[280px] shrink-0 border-r border-white/5 bg-[#070718]/95 md:bg-[#070718]/80 backdrop-blur-sm flex flex-col min-w-0'}>
             <ChatHistory messages={conversation} isProcessing={isProcessing} />
             {contextSuggestions.length > 0 && (
               <QuickActions

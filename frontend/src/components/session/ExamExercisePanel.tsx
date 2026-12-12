@@ -382,7 +382,7 @@ ${textPart}
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
             <span className="text-[11px] font-bold text-slate-500 min-w-[40px] text-center">{currentQIdx + 1}/{ex.questions.length}</span>
-            <button onClick={goNext} disabled={currentQIdx >= ex.questions.length - 1} className="p-1.5 rounded-lg text-white transition-all disabled:opacity-30 bg-gradient-to-r from-blue-500 to-indigo-500">
+            <button onClick={goNext} disabled={currentQIdx >= ex.questions.length - 1} className="p-1.5 rounded-lg text-white transition-all disabled:opacity-30 bg-gradient-to-r from-indigo-500 to-cyan-500">
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -529,7 +529,7 @@ ${textPart}
                   <ArrowLeft className="w-3.5 h-3.5" /> Préc.
                 </button>
                 <span className="text-[11px] font-bold text-slate-500">{currentQIdx + 1}/{ex.questions.length}</span>
-                <button onClick={goNext} disabled={currentQIdx >= ex.questions.length - 1} className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-gradient-to-r from-blue-500 to-indigo-500 rounded-lg disabled:opacity-30">
+                <button onClick={goNext} disabled={currentQIdx >= ex.questions.length - 1} className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-gradient-to-r from-indigo-500 to-cyan-500 rounded-lg disabled:opacity-30">
                   Suiv. <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -555,7 +555,7 @@ ${textPart}
             <button
               onClick={() => { setCurrentExIdx((p) => Math.min(exercises.length - 1, p + 1)); setCurrentQIdx(0); }}
               disabled={currentExIdx === exercises.length - 1}
-              className="px-2.5 py-1 rounded-lg text-xs text-white bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 disabled:opacity-30 transition-colors"
+              className="px-2.5 py-1 rounded-lg text-xs text-white bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 disabled:opacity-30 transition-colors"
             >
               Exercice suivant →
             </button>

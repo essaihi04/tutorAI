@@ -427,7 +427,7 @@ export default function DiagnosticQuiz() {
             <div className="relative">
               {/* Hero icon + welcome chip */}
               <div className="flex items-center gap-3 mb-5">
-                <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-3xl shadow-lg shadow-blue-500/30">
+                <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-cyan-500 rounded-3xl shadow-lg shadow-blue-500/30">
                   <Brain className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
                 </div>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-200 text-xs font-semibold">
@@ -529,7 +529,7 @@ export default function DiagnosticQuiz() {
       <div className="min-h-screen bg-[#070718] text-white flex items-center justify-center p-6 relative overflow-hidden">
         <div className="max-w-md w-full glass-strong rounded-3xl shadow-xl p-10 text-center">
           <div className="relative inline-block mb-6">
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/30">
               <Loader2 className="w-10 h-10 text-white animate-spin" />
             </div>
           </div>
@@ -539,7 +539,7 @@ export default function DiagnosticQuiz() {
           </p>
           <div className="w-full bg-white/5 rounded-full h-1.5 overflow-hidden mb-3">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-500"
+              className="h-full bg-gradient-to-r from-indigo-500 to-cyan-500 transition-all duration-500"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -623,7 +623,7 @@ export default function DiagnosticQuiz() {
                     }}
                     className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-xs font-semibold transition-all flex-shrink-0 ${
                       isCurrent
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                        ? 'bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow-md'
                         : isCompleted
                         ? 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/20'
                         : isLocked
@@ -680,7 +680,7 @@ export default function DiagnosticQuiz() {
             </div>
             <div className="w-full bg-white/5 rounded-full h-1 overflow-hidden mt-1">
               <div
-                className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-indigo-500 to-cyan-500 transition-all duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -710,7 +710,7 @@ export default function DiagnosticQuiz() {
                   <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm font-black flex-shrink-0 transition-all ${
                     isCurrentAnswered
                       ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
-                      : 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
+                      : 'bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-md shadow-blue-500/20'
                   }`}>
                     {currentQuestionIndex + 1}
                   </div>
@@ -789,7 +789,7 @@ export default function DiagnosticQuiz() {
                           }`}
                         >
                           <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md flex items-center justify-center text-xs sm:text-xs font-black flex-shrink-0 transition-all ${
-                            isSelected ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm' : 'bg-white/5 text-white/70'
+                            isSelected ? 'bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-sm' : 'bg-white/5 text-white/70'
                           }`}>
                             {letter}
                           </span>
@@ -844,7 +844,7 @@ export default function DiagnosticQuiz() {
                 (isLastQuestion && !allAnswered) ||
                 (!isLastQuestion && currentQuestionIndex + 1 >= currentQuestions.length)
               }
-              className="px-3 sm:px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-bold shadow-lg shadow-indigo-500/30 hover:shadow-xl disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 transition-all text-xs sm:text-sm"
+              className="px-3 sm:px-5 py-2 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-lg font-bold shadow-lg shadow-indigo-500/30 hover:shadow-xl disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 transition-all text-xs sm:text-sm"
             >
               {submitting ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> <span className="hidden sm:inline">Évaluer…</span></>
@@ -911,7 +911,7 @@ export default function DiagnosticQuiz() {
           <div className="text-center space-y-4">
             <button
               onClick={handleGeneratePlan}
-              className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl font-bold text-lg hover:shadow-2xl shadow-lg shadow-indigo-500/30 transition-all flex items-center gap-3 mx-auto"
+              className="px-8 py-4 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-2xl font-bold text-lg hover:shadow-2xl shadow-lg shadow-indigo-500/30 transition-all flex items-center gap-3 mx-auto"
             >
               <Sparkles className="w-6 h-6" />
               Générer mon Programme Personnalisé

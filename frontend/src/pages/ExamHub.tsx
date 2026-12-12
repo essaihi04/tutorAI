@@ -672,7 +672,7 @@ function ModeInfoBar() {
         <div className="grid grid-cols-1 md:grid-cols-2 border-t border-white/10">
           <div className="p-4 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-b md:border-b-0 md:border-r border-white/10">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 text-white flex items-center justify-center">
                 <Play className="w-4 h-4" />
               </div>
               <p className="font-bold text-white">Mode Entraînement</p>
@@ -852,7 +852,7 @@ function ModeModal({
             onClick={() => onStart('practice')}
             className="w-full flex items-center gap-4 p-4 glass rounded-2xl border-2 border-blue-400/30 hover:border-blue-400/60 hover:bg-blue-500/10 transition-all group text-left"
           >
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white flex items-center justify-center">
               <GraduationCap className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
@@ -921,7 +921,7 @@ function MyExamStatsPanel({
     return (
       <section className="glass rounded-2xl p-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-sm shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-sm shrink-0">
             <Trophy className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">
@@ -1202,7 +1202,7 @@ function ExamShareModal({
     },
     {
       name: 'X',
-      color: 'bg-black hover:bg-gray-800',
+      color: 'bg-black hover:bg-slate-800',
       logo: (
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
           <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -1232,7 +1232,7 @@ function ExamShareModal({
     },
     {
       name: 'TikTok',
-      color: 'bg-black hover:bg-gray-800',
+      color: 'bg-black hover:bg-slate-800',
       logo: (
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
           <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005.8 20.1a6.34 6.34 0 0010.86-4.43V8.73a8.16 8.16 0 004.77 1.52V6.8a4.85 4.85 0 01-1.84-.11z" />
@@ -1310,7 +1310,7 @@ function ExamShareModal({
           <button
             onClick={shareNative}
             disabled={generating}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-700 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all disabled:opacity-60"
           >
             {generating ? (
               <>

@@ -24,7 +24,7 @@ interface Question {
 
 const SUBJECT_COLOR: Record<string, string> = {
   'SVT': 'from-emerald-600 to-teal-600',
-  'Physique-Chimie': 'from-blue-600 to-indigo-600',
+  'Physique-Chimie': 'from-indigo-500 to-cyan-500',
   'Mathématiques': 'from-violet-600 to-purple-600',
 };
 const SUBJECT_ICON: Record<string, string> = {
@@ -116,7 +116,7 @@ export default function DiagnosticBac() {
           {/* Main card */}
           <div className="bg-white/[.04] border border-white/10 rounded-3xl p-8 shadow-2xl backdrop-blur-sm">
             <div className="text-center mb-6">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
                 <Brain className="w-8 h-8 text-white" />
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white mb-2">
@@ -169,7 +169,7 @@ export default function DiagnosticBac() {
 
             <button
               onClick={loadQuestions}
-              className="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-bold text-base shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all"
+              className="w-full py-4 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-xl font-bold text-base shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99] transition-all"
             >
               <span className="flex items-center justify-center gap-2">
                 <Zap className="w-5 h-5" />
@@ -198,7 +198,7 @@ export default function DiagnosticBac() {
   // ── QUIZ ─────────────────────────────────────────────────────────────────
   if ((phase === 'quiz' || phase === 'submitting') && currentQ) {
     const progress = (answeredCount / total) * 100;
-    const gradClass = SUBJECT_COLOR[currentQ.subject] || 'from-blue-600 to-indigo-600';
+    const gradClass = SUBJECT_COLOR[currentQ.subject] || 'from-indigo-500 to-cyan-500';
 
     return (
       <div ref={containerRef} className="min-h-screen bg-[#070718] text-white flex flex-col">
@@ -242,7 +242,7 @@ export default function DiagnosticBac() {
             {/* Progress bar */}
             <div className="w-full bg-white/5 rounded-full h-1 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-indigo-500 to-cyan-500 transition-all duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -334,7 +334,7 @@ export default function DiagnosticBac() {
               <button
                 onClick={handleNext}
                 disabled={!isAnswered}
-                className="flex-1 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-bold shadow-lg disabled:opacity-40 flex items-center justify-center gap-2 text-sm transition-all hover:shadow-xl"
+                className="flex-1 py-2.5 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-xl font-bold shadow-lg disabled:opacity-40 flex items-center justify-center gap-2 text-sm transition-all hover:shadow-xl"
               >
                 Suivant <ArrowRight className="w-4 h-4" />
               </button>

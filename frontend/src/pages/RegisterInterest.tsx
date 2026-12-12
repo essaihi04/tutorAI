@@ -383,7 +383,7 @@ function InfoCard({ icon: Icon, title, desc, color }: {
   color: 'indigo' | 'amber' | 'purple' | 'emerald';
 }) {
   const grads: Record<string, string> = {
-    indigo: 'from-indigo-500 to-blue-600',
+    indigo: 'from-indigo-500 to-cyan-500',
     amber:  'from-amber-500 to-orange-500',
     purple: 'from-purple-500 to-fuchsia-600',
     emerald:'from-emerald-500 to-teal-600',

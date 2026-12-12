@@ -511,7 +511,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
 
       {/* L'explication animée ou la version facile : le lecteur des cours, sur une seule diapositive */}
       {(ouvert?.genre === 'explication' || ouvert?.genre === 'facile') && (
-        <div className="fixed inset-0 z-40 flex flex-col bg-[#0a0a18]/95 p-1 text-white sm:p-2">
+        <div className="fixed inset-0 z-40 flex flex-col bg-[#070718]/95 p-1 text-white sm:p-2">
           <div className="flex shrink-0 items-center gap-2 px-2 py-1">
             <p className="flex-1 truncate text-sm text-white/70">{ouvert.genre === 'explication' ? '🎬 Explication animée' : '🎯 Plus facile'} — question {q.id}</p>
             <button onClick={() => { taireTout(); setOuvert(null); }} className="rounded-full bg-white/15 px-4 py-1 text-sm hover:bg-white/25">× Revenir à l’exercice</button>

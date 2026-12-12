@@ -102,7 +102,7 @@ function badgeMarche(level?: string): string {
   if (level === 'très_forte') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
   if (level === 'forte') return 'bg-green-50 text-green-700 border-green-200';
   if (level === 'moyenne') return 'bg-amber-50 text-amber-700 border-amber-200';
-  return 'bg-gray-50 text-gray-600 border-gray-200';
+  return 'bg-slate-50 text-slate-600 border-slate-200';
 }
 
 function badgeClass(level: string): string {
@@ -118,7 +118,7 @@ function badgeClass(level: string): string {
     case 'echec':
       return 'bg-red-50 text-red-700 border border-red-200';
     default:
-      return 'bg-gray-50 text-gray-700 border border-gray-200';
+      return 'bg-slate-50 text-slate-700 border border-slate-200';
   }
 }
 
@@ -196,7 +196,7 @@ export default function Orientation() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <MoalimChatbot />
       {/* Hero */}
       <div className="bg-gradient-to-br from-indigo-900 via-purple-900 to-fuchsia-900 text-white">
@@ -222,22 +222,22 @@ export default function Orientation() {
       <div className="max-w-6xl mx-auto px-4 -mt-8 relative z-10">
         <div className="bg-white rounded-3xl border border-indigo-200 shadow-lg p-6 md:p-8">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-md">
+            <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-md">
               <Calculator className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Calculateur de chances</h2>
-              <p className="text-sm text-gray-600">Entre ta filière de Bac, ta note du Régional et ta note nationale projetée.</p>
+              <h2 className="text-2xl font-bold text-slate-900">Calculateur de chances</h2>
+              <p className="text-sm text-slate-600">Entre ta filière de Bac, ta note du Régional et ta note nationale projetée.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Filière du Baccalauréat</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Filière du Baccalauréat</label>
               <select
                 value={bacType}
                 onChange={(e) => setBacType(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
               >
                 {BAC_OPTIONS.map((o) => (
                   <option key={o.key} value={o.key}>
@@ -247,7 +247,7 @@ export default function Orientation() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Examen Régional (1ère bac)</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Examen Régional (1ère bac)</label>
               <input
                 type="number"
                 min={0}
@@ -256,12 +256,12 @@ export default function Orientation() {
                 value={regional}
                 onChange={(e) => setRegional(e.target.value)}
                 placeholder="Ex : 14.50"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
               />
-              <div className="text-xs text-gray-500 mt-1">Pondération 25 %</div>
+              <div className="text-xs text-slate-500 mt-1">Pondération 25 %</div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Note projetée Examen National</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Note projetée Examen National</label>
               <input
                 type="number"
                 min={0}
@@ -279,7 +279,7 @@ export default function Orientation() {
           <button
             onClick={submit}
             disabled={simLoading}
-            className="w-full mt-5 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full mt-5 py-3 bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {simLoading ? 'Calcul…' : (
               <>
@@ -342,16 +342,16 @@ export default function Orientation() {
                   Note de présélection (75% N + 25% R)
                 </div>
                 <div className="flex items-end gap-2">
-                  <div className="text-5xl font-extrabold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  <div className="text-5xl font-extrabold bg-gradient-to-r from-indigo-500 to-cyan-500 bg-clip-text text-transparent">
                     {sim.note_admission.toFixed(2)}
                   </div>
-                  <div className="text-2xl text-gray-400 mb-1">/20</div>
+                  <div className="text-2xl text-slate-400 mb-1">/20</div>
                 </div>
                 {sim.moyenne_bac_projetee != null && (
-                  <div className="text-xs text-gray-500 mt-2 border-t border-gray-100 pt-2">
+                  <div className="text-xs text-slate-500 mt-2 border-t border-slate-100 pt-2">
                     <b>Moyenne officielle du Bac (avec CC) :</b>
-                    <span className="font-semibold text-gray-800"> {sim.moyenne_bac_projetee!.toFixed(2)}/20</span>
-                    <span className="text-xs text-gray-400 ml-2">— affichée sur le diplôme, pas utilisée pour les concours.</span>
+                    <span className="font-semibold text-slate-800"> {sim.moyenne_bac_projetee!.toFixed(2)}/20</span>
+                    <span className="text-xs text-slate-400 ml-2">— affichée sur le diplôme, pas utilisée pour les concours.</span>
                   </div>
                 )}
                 <div className="grid grid-cols-3 gap-2 mt-4 text-center">
@@ -370,14 +370,14 @@ export default function Orientation() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-5 py-3 bg-gray-50 border-b font-semibold text-sm">Résultats détaillés ({sim.results.length} concours)</div>
-                <div className="divide-y divide-gray-100">
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div className="px-5 py-3 bg-slate-50 border-b font-semibold text-sm">Résultats détaillés ({sim.results.length} concours)</div>
+                <div className="divide-y divide-slate-100">
                   {sim.results.map((r) => (
-                    <div key={r.concours_id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 transition">
+                    <div key={r.concours_id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
                       <div className="min-w-0">
                         <div className="font-medium text-sm truncate">{r.concours_name}</div>
-                        <div className="text-xs text-gray-500">Seuil {r.seuil ?? '—'} · {r.tagline || r.type}</div>
+                        <div className="text-xs text-slate-500">Seuil {r.seuil ?? '—'} · {r.tagline || r.type}</div>
                       </div>
                       <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${badgeClass(r.status.level)}`}>
                         {r.status.label}{typeof r.status.margin === 'number' ? ` (${r.status.margin >= 0 ? '+' : ''}${r.status.margin})` : ''}
@@ -398,7 +398,7 @@ export default function Orientation() {
               <div className="text-center pt-2">
                 <Link
                   to="/inscription"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-black text-white rounded-xl font-semibold transition"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 hover:bg-black text-white rounded-xl font-semibold transition"
                 >
                   Créer un compte gratuit <ArrowRight className="w-4 h-4" />
                 </Link>
@@ -417,8 +417,8 @@ export default function Orientation() {
                 <Compass className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">Quelle filière est faite pour toi ?</h2>
-                <p className="text-sm text-gray-600">5 questions — 1 minute. On te recommande les concours adaptés à ton profil.</p>
+                <h2 className="text-2xl font-bold text-slate-900">Quelle filière est faite pour toi ?</h2>
+                <p className="text-sm text-slate-600">5 questions — 1 minute. On te recommande les concours adaptés à ton profil.</p>
               </div>
             </div>
             <button
@@ -434,7 +434,7 @@ export default function Orientation() {
             <div className="mt-5 space-y-4">
               {QUIZ.map((q) => (
                 <div key={q.id} className="bg-white rounded-2xl border border-pink-100 p-4">
-                  <div className="font-semibold text-gray-900 mb-2">{q.q}</div>
+                  <div className="font-semibold text-slate-900 mb-2">{q.q}</div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {q.choices.map((ch, i) => {
                       const selected = quizAnswers[q.id] === i;
@@ -445,7 +445,7 @@ export default function Orientation() {
                           className={`text-left text-sm px-3 py-2 rounded-lg border transition ${
                             selected
                               ? 'bg-pink-50 border-pink-400 text-pink-900 font-medium'
-                              : 'bg-white border-gray-200 hover:border-pink-300'
+                              : 'bg-white border-slate-200 hover:border-pink-300'
                           }`}
                         >
                           {ch.label}
@@ -467,7 +467,7 @@ export default function Orientation() {
                   <Sparkles className="w-4 h-4" /> Voir ma filière idéale
                 </button>
                 {!quizComplete && (
-                  <div className="text-xs text-gray-500">{answeredCount} / {QUIZ.length} questions répondues — termine pour découvrir ta filière.</div>
+                  <div className="text-xs text-slate-500">{answeredCount} / {QUIZ.length} questions répondues — termine pour découvrir ta filière.</div>
                 )}
               </div>
 
@@ -475,7 +475,7 @@ export default function Orientation() {
                 <div className="bg-white rounded-2xl border-2 border-pink-300 p-5 mt-2">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="w-5 h-5 text-pink-600" />
-                    <div className="font-bold text-gray-900">Tes 3 concours les plus compatibles</div>
+                    <div className="font-bold text-slate-900">Tes 3 concours les plus compatibles</div>
                   </div>
                   <div className="space-y-2">
                     {topMatches.map(({ c, score }, idx) => (
@@ -486,7 +486,7 @@ export default function Orientation() {
                           </div>
                           <div className="min-w-0">
                             <div className="font-semibold text-sm truncate">{c.name}</div>
-                            <div className="text-xs text-gray-500 truncate">{c.tagline}</div>
+                            <div className="text-xs text-slate-500 truncate">{c.tagline}</div>
                           </div>
                         </div>
                         <div className="text-xs text-pink-700 font-bold whitespace-nowrap">{score} pts d'affinité</div>
@@ -504,8 +504,8 @@ export default function Orientation() {
       <div className="max-w-6xl mx-auto px-4 py-12">
         <div className="flex items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900">Seuils nationaux {catalog?.year || '—'}</h2>
-            <p className="text-sm text-gray-600 mt-1">
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">Seuils nationaux {catalog?.year || '—'}</h2>
+            <p className="text-sm text-slate-600 mt-1">
               Seuils de <b>présélection 2025-2026</b> par filière de Bac. Identiques pour toutes les écoles d'un même concours.
             </p>
           </div>
@@ -513,7 +513,7 @@ export default function Orientation() {
             <select
               value={bacType}
               onChange={(e) => setBacType(e.target.value)}
-              className="px-3 py-2 text-sm rounded-lg border border-gray-200"
+              className="px-3 py-2 text-sm rounded-lg border border-slate-200"
             >
               {BAC_OPTIONS.map((o) => (
                 <option key={o.key} value={o.key}>
@@ -524,19 +524,19 @@ export default function Orientation() {
           </div>
         </div>
 
-        {loadingCatalog && <div className="text-center py-12 text-gray-500">Chargement…</div>}
+        {loadingCatalog && <div className="text-center py-12 text-slate-500">Chargement…</div>}
 
         {!loadingCatalog && catalog && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {(catalog.concours || []).map((c: any) => (
-              <div key={c.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition overflow-hidden">
-                <div className="px-5 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+              <div key={c.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden">
+                <div className="px-5 py-4 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white">
                   <div className="text-xs uppercase tracking-widest opacity-80 mb-1">{c.type}</div>
                   <div className="text-xl font-bold">{c.name}</div>
                   {c.tagline && <div className="text-sm opacity-90 mt-1">{c.tagline}</div>}
                 </div>
                 <div className="p-5 space-y-3">
-                  <div className="text-sm text-gray-700">
+                  <div className="text-sm text-slate-700">
                     <b>Seuil {BAC_OPTIONS.find((b) => b.key === bacType)?.label} :</b>{' '}
                     <span className="font-semibold">{typeof c.seuils_preselection_2025?.[bacType] === 'number' ? c.seuils_preselection_2025[bacType] : '—'}</span>
                   </div>
@@ -552,7 +552,7 @@ export default function Orientation() {
                           Marché {c.debouches.demande_marche?.replace('_', ' ')}
                         </span>
                       </div>
-                      <div className="text-xs text-gray-700 leading-relaxed">{c.debouches.avenir}</div>
+                      <div className="text-xs text-slate-700 leading-relaxed">{c.debouches.avenir}</div>
                       <div className="flex flex-wrap gap-1">
                         {(c.debouches.metiers || []).slice(0, 4).map((m: string, i: number) => (
                           <span key={i} className="inline-flex items-center gap-1 text-xs bg-white border border-emerald-200 text-emerald-800 rounded-full px-2 py-0.5">
@@ -571,7 +571,7 @@ export default function Orientation() {
                   )}
 
                   <div className="flex items-center justify-between text-sm gap-2">
-                    <div className="text-gray-500">Écoles : <b>{(c.schools || []).length}</b></div>
+                    <div className="text-slate-500">Écoles : <b>{(c.schools || []).length}</b></div>
                     <a
                       href={c.registration?.site || '#'}
                       target="_blank"
@@ -603,13 +603,13 @@ export default function Orientation() {
 
         {/* Step-by-step registration guide */}
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-            <div className="px-5 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="px-5 py-3 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white">
               <div className="text-xs uppercase tracking-widest opacity-80">Procédure</div>
               <div className="font-bold">Inscription sur cursussup.gov.ma</div>
               <div className="text-xs opacity-90 mt-1">ENSA · ENSAM · ENCG · Médecine · Architecture</div>
             </div>
-            <ol className="p-5 space-y-2.5 text-sm text-gray-800 list-decimal list-inside">
+            <ol className="p-5 space-y-2.5 text-sm text-slate-800 list-decimal list-inside">
               <li>Crée ton compte sur <b>cursussup.gov.ma</b> avec ton <b>CNE</b> (code Massar) et ton <b>CIN</b>.</li>
               <li>Remplis ton dossier : informations personnelles, filière du Bac, notes du régional.</li>
               <li>Téléverse les pièces : photo, CIN, relevé de notes 1<sup>ère</sup> bac, attestation de scolarité.</li>
@@ -621,13 +621,13 @@ export default function Orientation() {
             </ol>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             <div className="px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
               <div className="text-xs uppercase tracking-widest opacity-80">Procédure</div>
               <div className="font-bold">Inscription sur cpge.ac.ma</div>
               <div className="text-xs opacity-90 mt-1">Classes Préparatoires — gratuit</div>
             </div>
-            <ol className="p-5 space-y-2.5 text-sm text-gray-800 list-decimal list-inside">
+            <ol className="p-5 space-y-2.5 text-sm text-slate-800 list-decimal list-inside">
               <li>Dès la <b>publication des résultats du Bac</b>, va sur <b>cpge.ac.ma</b>.</li>
               <li>Crée ton compte avec <b>CNE</b> et <b>CIN</b> (inscription gratuite).</li>
               <li>Saisis tes notes du Bac et tes notes de 1<sup>ère</sup> et 2<sup>ème</sup> année.</li>
@@ -640,28 +640,28 @@ export default function Orientation() {
         </div>
 
         {/* Helpful tip */}
-        <div className="mt-4 text-xs text-gray-500 bg-amber-50 border border-amber-200 rounded-xl p-3">
+        <div className="mt-4 text-xs text-slate-500 bg-amber-50 border border-amber-200 rounded-xl p-3">
           <b className="text-amber-800">Astuce :</b> Inscris-toi sur <b>plusieurs concours</b> pour multiplier tes chances (cursussup + CPGE en parallèle, c'est très courant). Prépare un dossier numérique avec toutes tes pièces scannées à l'avance.
         </div>
 
       {/* Calendar 2025 */}
         {catalog?.calendar_2025 && (
-          <div className="mt-12 bg-white border border-gray-200 rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-gray-50 border-b flex items-center gap-2">
+          <div className="mt-12 bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-slate-50 border-b flex items-center gap-2">
               <Calendar className="w-4 h-4 text-indigo-700" />
               <div className="font-semibold text-sm">Calendrier 2025 — Concours communs</div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-0">
               <div className="p-4 border-b md:border-b-0 md:border-r">
-                <div className="text-xs text-gray-500">Inscriptions</div>
+                <div className="text-xs text-slate-500">Inscriptions</div>
                 <div className="text-sm font-medium">{catalog.calendar_2025.registration_open} → {catalog.calendar_2025.registration_close}</div>
               </div>
               <div className="p-4 border-b md:border-b-0 md:border-r">
-                <div className="text-xs text-gray-500">Listes de présélection</div>
+                <div className="text-xs text-slate-500">Listes de présélection</div>
                 <div className="text-sm font-medium">{catalog.calendar_2025.preselection_lists}</div>
               </div>
               <div className="p-4">
-                <div className="text-xs text-gray-500">Écrits et résultats</div>
+                <div className="text-xs text-slate-500">Écrits et résultats</div>
                 <div className="text-sm font-medium">{catalog.calendar_2025.written_exams} · {catalog.calendar_2025.final_results}</div>
               </div>
             </div>

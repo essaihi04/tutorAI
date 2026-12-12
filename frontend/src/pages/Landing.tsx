@@ -28,7 +28,8 @@ import {
    et le tuteur 3D de la séance.
    ────────────────────────────────────────────────────────────── */
 
-const MATIERE = { maths: '#facc15', physique: '#22d3ee', chimie: '#fb923c', svt: '#4ade80' } as const;
+// les mêmes couleurs de matière que dans l'application (exercices, labo) : voir docs/THEME.md
+const MATIERE = { maths: '#38bdf8', physique: '#fbbf24', chimie: '#fb923c', svt: '#34d399' } as const;
 const SIM = '/media/simulations';
 
 /** Les extraits du hero : de vraies diapositives des cours (scripts/extraits_landing.py). */

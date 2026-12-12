@@ -158,9 +158,9 @@ function Cours({ id }: { id: string }) {
       .then(([d, r]) => { setReprise(r); setCours(aPartirDe(d, diapo)); }).catch(() => setIntrouvable(true));
   }, [id]);
   if (introuvable) return <Accueil />;
-  if (!cours) return <div className="grid h-[100dvh] place-items-center bg-[#0a0a18] text-white/70">Chargement du cours…</div>;
+  if (!cours) return <div className="grid h-[100dvh] place-items-center bg-[#070718] text-white/70">Chargement du cours…</div>;
   return (
-    <div className="flex h-[100dvh] w-screen flex-col bg-[#0a0a18] p-1 text-white sm:p-2 [@media(max-height:520px)]:p-0.5">
+    <div className="flex h-[100dvh] w-screen flex-col bg-[#070718] p-1 text-white sm:p-2 [@media(max-height:520px)]:p-0.5">
       <div className="flex h-9 shrink-0 items-center gap-2 px-2 text-sm [@media(max-height:520px)]:h-7 [@media(max-height:520px)]:text-xs">
         <a href="./" className="shrink-0 rounded-lg px-2 py-1 text-white/70 hover:bg-white/10" title="Tronc Commun">☰</a>
         <select value={id} onChange={e => { window.location.search = `cours=${e.target.value}`; }}

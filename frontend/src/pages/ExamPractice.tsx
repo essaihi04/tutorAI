@@ -814,7 +814,7 @@ export default function ExamPractice() {
   /* ---------- Color helpers ---------- */
   const c = currentPartData?.color || 'blue';
   const accentMap: Record<string, { bg: string; bgLight: string; border: string; text: string; gradient: string }> = {
-    blue: { bg: 'bg-blue-600', bgLight: 'bg-blue-500/15', border: 'border-blue-400/30', text: 'text-blue-200', gradient: 'from-blue-600 to-indigo-600' },
+    blue: { bg: 'bg-blue-600', bgLight: 'bg-blue-500/15', border: 'border-blue-400/30', text: 'text-blue-200', gradient: 'from-indigo-500 to-cyan-500' },
     emerald: { bg: 'bg-emerald-600', bgLight: 'bg-emerald-500/15', border: 'border-emerald-400/30', text: 'text-emerald-200', gradient: 'from-emerald-600 to-teal-600' },
   };
   const accent = accentMap[c] || accentMap.blue;
@@ -828,7 +828,7 @@ export default function ExamPractice() {
       {/* Resume toast */}
       {resumeToast && (
         <div className="fixed top-4 right-4 z-50 max-w-sm glass-strong border border-blue-400/30 shadow-xl rounded-2xl overflow-hidden animate-in slide-in-from-top-4">
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 flex items-center gap-2">
+          <div className="bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-2.5 flex items-center gap-2">
             <Save className="w-4 h-4 text-white" />
             <span className="text-xs font-bold text-white">Progression restaurée</span>
             <button onClick={() => setResumeToast(null)} className="ml-auto text-white/80 hover:text-white text-lg leading-none">×</button>
@@ -1186,7 +1186,7 @@ function ExamPracticeResults({
           {hasAnyEvaluation && (
             <button
               onClick={() => setShareOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 text-white text-xs font-semibold shadow-sm hover:shadow-md transition-shadow"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-xs font-semibold shadow-sm hover:shadow-md transition-shadow"
             >
               <Share2 className="w-3.5 h-3.5" /> Partager
             </button>
@@ -1202,7 +1202,7 @@ function ExamPracticeResults({
             <div className="p-6 md:p-8">
               <div className="flex flex-col md:flex-row items-center gap-6">
                 {/* Score circle — shows raw earned points, not misleading /20 projection */}
-                <div className={`relative w-32 h-32 rounded-full bg-gradient-to-br ${mentionReliable ? mention.gradient : 'from-indigo-500 to-blue-600'} flex flex-col items-center justify-center shadow-lg flex-shrink-0`}>
+                <div className={`relative w-32 h-32 rounded-full bg-gradient-to-br ${mentionReliable ? mention.gradient : 'from-indigo-500 to-cyan-500'} flex flex-col items-center justify-center shadow-lg flex-shrink-0`}>
                   <span className="text-4xl font-black text-white leading-none">{earned.toFixed(2)}</span>
                   <span className="text-xs font-bold text-white/80 mt-1">
                     / {evaluatedMax.toFixed(0)} pts
@@ -1260,7 +1260,7 @@ function ExamPracticeResults({
                 <div className="mt-5 pt-5 border-t border-indigo-400/30">
                   <button
                     onClick={onContinue}
-                    className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-700 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all"
+                    className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all"
                   >
                     <Send className="w-4 h-4" />
                     Continuer les {questionsRemaining} question{questionsRemaining > 1 ? 's' : ''} restante{questionsRemaining > 1 ? 's' : ''}
@@ -1285,7 +1285,7 @@ function ExamPracticeResults({
             {onContinue && (
               <button
                 onClick={onContinue}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 text-white text-sm font-semibold shadow-sm hover:shadow-md transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold shadow-sm hover:shadow-md transition-all"
               >
                 <Send className="w-4 h-4" /> Commencer l'examen <ArrowRight className="w-4 h-4" />
               </button>
@@ -1297,7 +1297,7 @@ function ExamPracticeResults({
         {hasAnyEvaluation && (
           <button
             onClick={() => setShareOpen(true)}
-            className="sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 text-white text-sm font-semibold shadow-sm"
+            className="sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold shadow-sm"
           >
             <Share2 className="w-4 h-4" /> Partager mes résultats
           </button>
@@ -1719,7 +1719,7 @@ function ExamResultsShareModal(props: ShareModalProps) {
           <button
             onClick={shareNative}
             disabled={generating}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-700 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all disabled:opacity-60"
           >
             {generating ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Génération…</>

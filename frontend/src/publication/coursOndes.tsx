@@ -37,7 +37,7 @@ class Garde extends Component<{ children: ReactNode }, { panne: boolean }> {
   render() {
     if (!this.state.panne) return this.props.children;
     return (
-      <div className="grid h-[100dvh] place-items-center bg-[#0a0a18] p-6 text-center text-white" role="alert">
+      <div className="grid h-[100dvh] place-items-center bg-[#070718] p-6 text-center text-white" role="alert">
         <div className="space-y-3">
           <div className="text-lg font-semibold">Le cours n'a pas pu s'ouvrir</div>
           <div className="text-base text-white/70">Vérifie ta connexion, puis réessaie.</div>
@@ -48,7 +48,7 @@ class Garde extends Component<{ children: ReactNode }, { panne: boolean }> {
   }
 }
 const Attente = () => (
-  <div className="grid h-[100dvh] place-items-center bg-[#0a0a18] text-white/80" role="status" aria-live="polite">
+  <div className="grid h-[100dvh] place-items-center bg-[#070718] text-white/80" role="status" aria-live="polite">
     <div className="flex flex-col items-center gap-3">
       <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
       <div className="text-base">Le cours arrive…</div>
@@ -259,7 +259,7 @@ function Relecture({ deckId, diapo: vue, ordre }: { deckId: string; diapo: Diapo
 
 function Liste({ matiere }: { matiere: string | null }) {
   return (
-    <div className="min-h-[100dvh] bg-[#0a0a18] text-white p-6">
+    <div className="min-h-[100dvh] bg-[#070718] text-white p-6">
       <h1 className="text-xl font-semibold mb-1">Cours à relire</h1>
       <p className="mb-5 text-sm text-white/60">Sur chaque diapositive : 👍 / 👎 et un commentaire (barre en haut à droite).</p>
       {MATIERES.filter(m => !matiere || m.cle === matiere).map(m => (
@@ -292,7 +292,7 @@ function CoursOndes() {
   if (id === 'liste' || introuvable) return <Liste matiere={matiere} />;
   if (!cours) return <Attente />;
   return (
-    <div className="flex h-[100dvh] w-screen flex-col bg-[#0a0a18] text-white p-1 sm:p-2 [@media(max-height:520px)]:p-0.5">
+    <div className="flex h-[100dvh] w-screen flex-col bg-[#070718] text-white p-1 sm:p-2 [@media(max-height:520px)]:p-0.5">
       {/* la barre du haut porte aussi la relecture : elle ne recouvre jamais le contenu des tableaux */}
       <div className="flex min-w-0 shrink-0 items-center gap-2 pr-1">
         <div className="min-w-0 flex-1"><Navigation id={id} matiere={matiere} /></div>

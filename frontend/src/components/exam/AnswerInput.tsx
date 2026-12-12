@@ -498,7 +498,7 @@ export default function AnswerInput({
 
   // Open answer with tabs: Texte / Dessin / Photo
   const modes: { key: InputMode; icon: React.ReactNode; label: string; hint: string; accent: string }[] = [
-    { key: 'text',  icon: <Type className="w-3.5 h-3.5" />,    label: 'Texte',  hint: 'Écris ta réponse',         accent: 'from-blue-500 to-indigo-600' },
+    { key: 'text',  icon: <Type className="w-3.5 h-3.5" />,    label: 'Texte',  hint: 'Écris ta réponse',         accent: 'from-indigo-500 to-cyan-500' },
     { key: 'draw',  icon: <PenTool className="w-3.5 h-3.5" />, label: 'Dessin', hint: 'Tracez courbes et schémas',     accent: 'from-emerald-500 to-teal-600' },
     { key: 'photo', icon: <Camera className="w-3.5 h-3.5" />,  label: 'Photo',  hint: 'Prends ton brouillon en photo', accent: 'from-amber-500 to-orange-600' },
   ];
@@ -698,7 +698,7 @@ export default function AnswerInput({
               </div>
               <p className="text-sm font-medium text-slate-600 mb-1">Prends ta réponse en photo</p>
               <p className="text-xs text-slate-400 mb-4">Courbes, schémas, tableaux, calculs manuscrits</p>
-              <label className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl cursor-pointer hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md shadow-blue-500/20">
+              <label className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold rounded-xl cursor-pointer hover:from-indigo-400 hover:to-cyan-400 transition-all shadow-md shadow-blue-500/20">
                 <Camera className="w-4 h-4" />
                 Choisir une photo
                 <input

@@ -61,7 +61,7 @@ export function MediaViewer({ media, onClose, onSimulationUpdate }: MediaViewerP
           {onClose && (
             <button
               onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 text-2xl"
+              className="text-slate-500 hover:text-slate-700 text-2xl"
               aria-label="Fermer"
             >
               ×
@@ -81,7 +81,7 @@ export function MediaViewer({ media, onClose, onSimulationUpdate }: MediaViewerP
               {imageError && (
                 <div className="text-center py-8">
                   <p className="text-red-600 mb-2">❌ Erreur de chargement de l'image</p>
-                  <p className="text-sm text-gray-500">URL: {cleanUrl}</p>
+                  <p className="text-sm text-slate-500">URL: {cleanUrl}</p>
                 </div>
               )}
               <img
@@ -96,7 +96,7 @@ export function MediaViewer({ media, onClose, onSimulationUpdate }: MediaViewerP
                 }}
               />
               {media.caption && !imageError && (
-                <p className="text-center text-gray-600 italic">{media.caption}</p>
+                <p className="text-center text-slate-600 italic">{media.caption}</p>
               )}
             </div>
           )}
@@ -107,12 +107,12 @@ export function MediaViewer({ media, onClose, onSimulationUpdate }: MediaViewerP
                 ref={iframeRef}
               sandbox="allow-scripts"
                 src={media.url}
-                className="w-full h-[600px] rounded-lg border-2 border-gray-200"
+                className="w-full h-[600px] rounded-lg border-2 border-slate-200"
                 title="Simulation interactive"
                 allowFullScreen
               />
               {media.caption && (
-                <p className="text-center text-gray-600 italic">{media.caption}</p>
+                <p className="text-center text-slate-600 italic">{media.caption}</p>
               )}
             </div>
           )}
@@ -127,15 +127,15 @@ export function MediaViewer({ media, onClose, onSimulationUpdate }: MediaViewerP
                 Votre navigateur ne supporte pas la lecture de vidéos.
               </video>
               {media.caption && (
-                <p className="text-center text-gray-600 italic">{media.caption}</p>
+                <p className="text-center text-slate-600 italic">{media.caption}</p>
               )}
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t bg-gray-50 rounded-b-lg">
-          <p className="text-sm text-gray-500 text-center">
+        <div className="p-4 border-t bg-slate-50 rounded-b-lg">
+          <p className="text-sm text-slate-500 text-center">
             💡 Prends le temps d'observer et de comprendre avant de continuer
           </p>
         </div>
@@ -593,7 +593,7 @@ export function SessionMediaDisplay({ media, isVisible, onSimulationUpdate }: Se
               {cleanUrl.startsWith('/media/') ? (
                 <p className="text-xs text-blue-600 mt-1">💡 Ressource locale obsolète - veuillez la re-uploader</p>
               ) : (
-                <p className="text-xs text-gray-500 mt-1">{cleanUrl}</p>
+                <p className="text-xs text-slate-500 mt-1">{cleanUrl}</p>
               )}
             </div>
           ) : (
@@ -608,7 +608,7 @@ export function SessionMediaDisplay({ media, isVisible, onSimulationUpdate }: Se
             />
           )}
           {media.caption && !imageError && (
-            <p className="text-sm text-gray-600 text-center italic">{media.caption}</p>
+            <p className="text-sm text-slate-600 text-center italic">{media.caption}</p>
           )}
         </div>
       )}
@@ -649,7 +649,7 @@ export function SessionMediaDisplay({ media, isVisible, onSimulationUpdate }: Se
             Votre navigateur ne supporte pas la lecture de vidéos.
           </video>
           {media.caption && (
-            <p className="text-sm text-gray-600 text-center italic">{media.caption}</p>
+            <p className="text-sm text-slate-600 text-center italic">{media.caption}</p>
           )}
         </div>
       )}

@@ -95,7 +95,7 @@ export default function ManipDuLabo({ cours, diapo, masquer = false, onOuverte }
             <ArrowLeft className="h-4 w-4" aria-hidden /> Retour au cours
           </button>
           {evaluation && (
-            <div className="absolute inset-0 z-20 flex items-stretch justify-center bg-[#07101f]/92 p-2 backdrop-blur-sm sm:p-3 court:p-1">
+            <div className="absolute inset-0 z-20 flex items-stretch justify-center bg-[#070718]/92 p-2 backdrop-blur-sm sm:p-3 court:p-1">
               <div className="h-full w-full max-w-6xl">
                 <EvaluationDeLaManip evaluation={evaluation} onRevenir={() => setEvaluation(null)}
                   onRefaireDemo={() => { setEvaluation(null); envoyerALaManip(cadre.current, { faire: 'demo' }); }}

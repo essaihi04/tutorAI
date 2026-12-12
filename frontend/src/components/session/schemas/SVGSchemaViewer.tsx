@@ -196,7 +196,7 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
       {!animationDone && (
         <button
           onClick={skipAnimation}
-          className="absolute top-2 right-2 px-3 py-1 bg-white/80 hover:bg-white text-xs text-gray-600 rounded-full shadow-sm border border-gray-200 transition-colors"
+          className="absolute top-2 right-2 px-3 py-1 bg-white/80 hover:bg-white text-xs text-slate-600 rounded-full shadow-sm border border-slate-200 transition-colors"
         >
           Afficher tout ▶▶
         </button>
@@ -204,7 +204,7 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
 
       {/* Annotation tooltip */}
       {selectedAnnotation && (
-        <div className="absolute bottom-2 left-2 right-2 bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 p-3 animate-in slide-in-from-bottom-2 duration-200">
+        <div className="absolute bottom-2 left-2 right-2 bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-slate-200 p-3 animate-in slide-in-from-bottom-2 duration-200">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -212,17 +212,17 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: selectedAnnotation.color || '#3b82f6' }}
                 />
-                <span className="font-semibold text-sm text-gray-900">
+                <span className="font-semibold text-sm text-slate-900">
                   {selectedAnnotation.label}
                 </span>
               </div>
-              <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                 {selectedAnnotation.description}
               </p>
             </div>
             <button
               onClick={() => setSelectedAnnotation(null)}
-              className="text-gray-400 hover:text-gray-600 text-sm flex-shrink-0"
+              className="text-slate-400 hover:text-slate-600 text-sm flex-shrink-0"
             >
               ✕
             </button>
@@ -233,7 +233,7 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
       {/* Attribution du dessin importé — exigée par la licence CC BY, donc
           affichée avec le schéma et non reléguée dans le code. */}
       {schema.credit && (
-        <div className="absolute bottom-1 right-2 text-[9px] leading-tight text-gray-400/90 max-w-[60%] text-right pointer-events-none">
+        <div className="absolute bottom-1 right-2 text-[9px] leading-tight text-slate-400/90 max-w-[60%] text-right pointer-events-none">
           {schema.credit}
         </div>
       )}
@@ -244,7 +244,7 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
           {schema.layers.filter(l => l.label !== 'Titre' && l.label !== 'Fond').slice(0, 6).map(l => (
             <span
               key={l.id}
-              className="px-2 py-0.5 bg-white/70 text-[10px] text-gray-500 rounded-full border border-gray-200"
+              className="px-2 py-0.5 bg-white/70 text-[10px] text-slate-500 rounded-full border border-slate-200"
             >
               {l.label}
             </span>

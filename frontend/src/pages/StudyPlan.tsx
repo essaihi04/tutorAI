@@ -555,7 +555,7 @@ export default function StudyPlan() {
         <div className="max-w-7xl mx-auto px-4 pb-2.5">
           <div className="grid grid-cols-4 gap-2">
             {/* Sessions */}
-            <div className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-2.5 text-white shadow-sm">
+            <div className="bg-gradient-to-br from-indigo-500 to-cyan-500 rounded-xl p-2.5 text-white shadow-sm">
               <div className="flex items-center gap-1 mb-0.5">
                 <BookOpen className="w-3 h-3 opacity-80" />
                 <span className="text-xs font-bold uppercase tracking-wider opacity-90">Sessions</span>

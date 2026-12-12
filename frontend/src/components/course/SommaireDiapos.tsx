@@ -40,7 +40,7 @@ export default function SommaireDiapos({ diapos, courante, vues, onChoisir, onFe
 
   return (
     <div data-sommaire-diapos role="dialog" aria-modal="true" aria-label="Toutes les diapositives"
-      className="absolute inset-0 z-[140] flex flex-col bg-[#050b14]/95 backdrop-blur-sm"
+      className="absolute inset-0 z-[140] flex flex-col bg-[#070718]/95 backdrop-blur-sm"
       onClick={onFermer}>
       <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-2 court:py-1" onClick={e => e.stopPropagation()}>
         <h2 className="text-sm font-semibold text-white/90">Toutes les diapositives</h2>

@@ -406,7 +406,7 @@ export default function ExamReal() {
                   </div>
                   <button
                     onClick={() => setShareOpen(true)}
-                    className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 text-white text-sm font-bold shadow-sm hover:shadow-md transition-all"
+                    className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-bold shadow-sm hover:shadow-md transition-all"
                   >
                     <Share2 className="w-4 h-4" />
                     Partager ma réussite
@@ -583,7 +583,7 @@ export default function ExamReal() {
       return (
         <div className="min-h-screen bg-[#070718] text-white flex items-center justify-center p-4 relative overflow-hidden">
           <div className="glass-strong rounded-3xl shadow-xl max-w-md w-full overflow-hidden">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 text-white">
+            <div className="bg-gradient-to-r from-indigo-500 to-cyan-500 px-6 py-5 text-white">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/20 flex items-center justify-center">
                   <Save className="w-5 h-5" />
@@ -615,7 +615,7 @@ export default function ExamReal() {
               <div className="flex flex-col gap-2 pt-1">
                 <button
                   onClick={resumeExam}
-                  className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2 shadow-md shadow-blue-500/20"
+                  className="w-full px-4 py-3 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-xl font-semibold hover:from-indigo-400 hover:to-cyan-400 transition-all flex items-center justify-center gap-2 shadow-md shadow-blue-500/20"
                 >
                   <Sparkles className="w-4 h-4" /> Reprendre l'examen
                 </button>
@@ -1204,7 +1204,7 @@ function RealExamShareModal({
         </div>
 
         <div className="px-6 pt-2 pb-2 space-y-2">
-          <button onClick={shareNative} disabled={generating} className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-600 to-blue-700 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all disabled:opacity-60">
+          <button onClick={shareNative} disabled={generating} className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all disabled:opacity-60">
             {generating ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Génération…</>
             ) : (

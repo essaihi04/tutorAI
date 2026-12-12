@@ -59,7 +59,7 @@ export default class PageSure extends Component<Props, State> {
     if (!this.state.erreur) return this.props.children;
     return (
       <div role="alert" className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#070718] p-6 text-center text-white">
-        <p className="text-2xl text-amber-100" dir="rtl" lang="ar">وقع مشكل صغير، ما تخافش</p>
+        <p className="text-2xl text-white" dir="rtl" lang="ar">وقع مشكل صغير، ما تخافش</p>
         <p className="text-lg font-semibold">Cette page n'a pas pu s'afficher</p>
         <p className="max-w-md text-base text-white/70">Réessaie ; si rien ne change, recharge la page.</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -68,7 +68,7 @@ export default class PageSure extends Component<Props, State> {
             Réessayer
           </button>
           <button type="button" onClick={() => window.location.reload()}
-            className="min-h-11 rounded-full bg-amber-300 px-5 py-2 text-base font-semibold text-[#0f2219] transition hover:bg-amber-200">
+            className="min-h-11 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-5 py-2 text-base font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-400 hover:to-cyan-400">
             Recharger la page
           </button>
           <a href="/" className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-base text-white/70 underline hover:text-white">
