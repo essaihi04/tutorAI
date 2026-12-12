@@ -218,7 +218,7 @@ export default function MockExamTake() {
               <h2 className="text-lg font-bold text-violet-200">Examen terminé !</h2>
             </div>
             <p className="text-sm text-white/50">
-              Vous avez répondu à <span className="text-violet-300 font-semibold">{answeredCount}</span> / {flatQuestions.length} questions.
+              Tu as répondu à <span className="text-violet-300 font-semibold">{answeredCount}</span> / {flatQuestions.length} questions.
               Consultez les corrections détaillées ci-dessous.
             </p>
           </div>
@@ -268,7 +268,7 @@ export default function MockExamTake() {
 
                 {/* Student's answer */}
                 <div className="p-3 rounded-xl bg-white/[0.04] border border-white/5">
-                  <div className="text-xs text-white/30 mb-1 font-medium">Votre réponse :</div>
+                  <div className="text-xs text-white/30 mb-1 font-medium">Ta réponse :</div>
                   <p className="text-sm text-white/60">
                     {studentAns || <span className="italic text-white/20">Pas de réponse</span>}
                   </p>
@@ -352,7 +352,7 @@ export default function MockExamTake() {
                 <AlertTriangle size={16} className="text-amber-400 mt-0.5 shrink-0" />
                 <p className="text-xs text-amber-200/80 leading-relaxed">
                   L'examen est chronométré. Le temps restant sera affiché en permanence.
-                  Vous ne pouvez pas mettre en pause une fois commencé.
+                  Une fois commencé, tu ne peux plus mettre en pause.
                 </p>
               </div>
             </div>
@@ -556,7 +556,7 @@ export default function MockExamTake() {
             <textarea
               value={answers[currentQ] || ''}
               onChange={(e) => setAnswers({ ...answers, [currentQ]: e.target.value })}
-              placeholder="Écrivez votre réponse ici..."
+              placeholder="Écris ta réponse ici…"
               rows={6}
               className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-violet-500 resize-y"
             />
@@ -618,7 +618,7 @@ export default function MockExamTake() {
               </button>
             </div>
             <p className="text-sm text-white/50">
-              Vous avez répondu à <span className="text-violet-300 font-semibold">{answeredCount}</span> / {flatQuestions.length} questions.
+              Tu as répondu à <span className="text-violet-300 font-semibold">{answeredCount}</span> / {flatQuestions.length} questions.
               {answeredCount < flatQuestions.length && (
                 <span className="text-amber-300"> {flatQuestions.length - answeredCount} question(s) sans réponse.</span>
               )}

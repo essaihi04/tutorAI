@@ -47,7 +47,7 @@ export default function RegisterInterest() {
     if (form.phone.replace(/\D/g, '').length < 8) return 'Numéro de téléphone invalide';
     if (form.parent_phone.replace(/\D/g, '').length < 8) return "Numéro d'un parent invalide";
     if (form.ville.trim().length < 2) return 'Ville requise';
-    if (!form.filiere) return 'Veuillez confirmer votre filière.';
+    if (!form.filiere) return 'Confirme ta filière.';
     // le pack n'est exigé que s'il est affiché (prix masqués : config/vitrine.ts)
     if (AFFICHER_PRIX && !form.pack) return 'Veuillez sélectionner le pack pour continuer.';
     return null;

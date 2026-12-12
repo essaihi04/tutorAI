@@ -278,7 +278,7 @@ function MockModeModal({
 
         {/* Body */}
         <div className="p-5 space-y-3">
-          <p className="text-sm text-white/70 font-medium">Choisissez votre mode :</p>
+          <p className="text-sm text-white/70 font-medium">Choisis ton mode :</p>
           <button
             onClick={() => onStart('practice')}
             className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-blue-400/30 hover:border-blue-400/60 hover:bg-blue-500/10 transition-all group text-left"

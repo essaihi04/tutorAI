@@ -891,7 +891,7 @@ function AnimatedDiagram({ line }: { line: BoardLine }) {
             <span>Détails</span>
           </div>
         </div>
-        <span className="text-[10px] text-slate-500">Cliquez sur un nœud pour le sélectionner</span>
+        <span className="text-[10px] text-slate-500">Touche un nœud pour le sélectionner</span>
       </div>
       
       <style>{`

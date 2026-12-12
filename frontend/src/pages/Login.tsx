@@ -46,7 +46,7 @@ export default function Login() {
       login(accessToken, student, refreshToken);
       navigate('/dashboard');
     } catch (err: any) {
-      setError(messageErreur(err, 'Erreur de connexion. Vérifiez vos identifiants.'));
+      setError(messageErreur(err, 'Erreur de connexion. Vérifie ton email et ton mot de passe.'));
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,7 @@ export default function Login() {
       {/* Top bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
         <Link to="/"><MoalimLogo /></Link>
-        <Link to="/" className="text-sm text-white/50 hover:text-white flex items-center gap-1.5 transition">
+        <Link to="/" className="text-sm text-white/80 hover:text-white inline-flex min-h-11 items-center gap-1.5 px-2 transition">
           <ArrowLeft className="w-4 h-4" /> Retour
         </Link>
       </div>
@@ -118,7 +118,7 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition"
+                    className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-white/70 hover:text-white transition"
                     tabIndex={-1}
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -129,7 +129,7 @@ export default function Login() {
               {/* Les comptes n'ont pas d'adresse email réelle : c'est l'équipe qui remet un mot de passe, sur WhatsApp. */}
               <p className="text-right text-sm">
                 <a href={waLink(`Salam, j'ai oublié mon mot de passe Moalim.${email ? ` Mon identifiant : ${email}` : ''}`)}
-                  target="_blank" rel="noopener noreferrer" className="text-white/70 underline hover:text-white">
+                  target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-white/80 underline hover:text-white">
                   Mot de passe oublié ?
                 </a>
               </p>

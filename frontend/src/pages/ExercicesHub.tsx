@@ -134,7 +134,7 @@ export default function ExercicesHub() {
   }, [fiches, matiere, cours, niveau, statut, cherche, prog]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const g = prog?.global;
-  const puce = (actif: boolean) => `rounded-full border px-3 py-1 text-xs transition ${actif ? 'border-amber-200 bg-amber-200 text-slate-900' : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'}`;
+  const puce = (actif: boolean) => `inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition sm:min-h-9 sm:px-3 sm:text-xs ${actif ? 'border-amber-200 bg-amber-200 text-slate-900' : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'}`;
 
   return (
     <MoalimShell>
@@ -203,13 +203,13 @@ export default function ExercicesHub() {
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={() => { setMatiere('toutes'); setCours(''); }} className={puce(matiere === 'toutes')}>Toutes</button>
             {MATIERES.map(m => <button key={m.cle} onClick={() => { setMatiere(m.cle); setCours(''); }}
-              className={matiere === m.cle ? `rounded-full border px-3 py-1 text-xs font-semibold text-slate-900 transition` : puce(false)}
+              className={matiere === m.cle ? `inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold text-slate-900 transition sm:min-h-9 sm:px-3 sm:text-xs` : puce(false)}
               style={matiere === m.cle ? { background: m.accent, borderColor: m.accent } : undefined}>{m.icone} {m.nom}</button>)}
             <input value={cherche} onChange={e => setCherche(e.target.value)} placeholder="🔍 Chercher un exercice…"
-              className="ml-auto min-w-[180px] flex-1 rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white outline-none placeholder:text-white/40 focus:border-amber-200/60 sm:flex-none" />
+              className="ml-auto min-w-[180px] flex-1 min-h-11 rounded-full border border-white/15 bg-black/30 px-4 py-1.5 text-sm text-white outline-none placeholder:text-white/60 sm:min-h-9 focus:border-amber-200/60 sm:flex-none" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select value={cours} onChange={e => setCours(e.target.value)} className="max-w-full rounded-full border border-white/15 bg-[#14142a] px-3 py-1.5 text-xs text-white">
+            <select value={cours} onChange={e => setCours(e.target.value)} className="min-h-11 max-w-full rounded-full border border-white/15 bg-[#14142a] px-4 py-1.5 text-sm text-white sm:min-h-9 sm:text-xs">
               <option value="">Tous les cours</option>
               {coursDeLaMatiere.map(([id, c]) => {
                 const n = prog?.cours?.[id]?.note20;

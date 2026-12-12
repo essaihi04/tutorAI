@@ -3073,7 +3073,7 @@ function UneQuestion({ q, diapo, dire, jouer, preparees, compact = false, onRepo
         <p className={`${titre} min-w-0 flex-1 text-amber-100`}><Formule t={q.enonce} /></p>
         {lireEnonce && !finie && (
           <button type="button" onClick={() => lireEnonce(q)} title="Réécouter l’énoncé" aria-label="Réécouter l’énoncé"
-            className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-sm text-white/70 hover:bg-white/20" style={{ fontFamily: 'system-ui, sans-serif' }}>🔊</button>
+            className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full bg-white/10 px-2.5 py-1 text-base text-white/90 hover:bg-white/20 court:min-h-0 court:min-w-0" style={{ fontFamily: 'system-ui, sans-serif' }}>🔊</button>
         )}
       </div>
       {passee && !finie && <p className="mt-1 text-sm text-white/50" style={{ fontFamily: 'system-ui, sans-serif' }}>⏭ Passée — tu peux y répondre quand tu veux.</p>}
@@ -3084,7 +3084,7 @@ function UneQuestion({ q, diapo, dire, jouer, preparees, compact = false, onRepo
             <div key={actif ? 'court' : 'attend'} className="reflexion-barre h-full rounded-full bg-amber-200/70"
               style={{ animationDuration: `${dureeReflexion}ms`, animationPlayState: actif ? 'running' : 'paused' }} />
           </div>
-          <button onClick={() => setChoixVisibles(true)} className="text-sm text-white/45 underline-offset-4 hover:text-white hover:underline">Je suis prêt</button>
+          <button onClick={() => setChoixVisibles(true)} className="min-h-11 rounded-full border border-white/20 px-4 text-sm font-semibold text-white/90 hover:bg-white/10 hover:text-white court:min-h-0 court:py-1">Je suis prêt</button>
         </div>
       )}
       {q.choix && choixVisibles && (

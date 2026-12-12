@@ -169,7 +169,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
         <p className="min-w-0 flex-1 text-xl leading-snug md:text-2xl" style={{ fontFamily: CRAIE, color: '#fef3c7' }} dir="auto"><Formule t={question.prompt} /></p>
         {!fini && (
           <button type="button" onClick={() => lireEnonce(question)} title="Réécouter l’énoncé" aria-label="Réécouter l’énoncé"
-            className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-sm text-white/95 hover:bg-white/20">🔊</button>
+            className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full bg-white/10 px-2.5 py-1 text-base text-white hover:bg-white/20 court:min-h-0 court:min-w-0">🔊</button>
         )}
       </div>
       {/* (20 novembre 2026) question de traduction : l'extrait du tableau du code génétique, sous l'énoncé */}
@@ -227,7 +227,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
       {fini && question.explanation && <p className="text-sm text-white/95" dir="auto"><Formule t={question.explanation} /></p>}
       {!fini && !passee && !attente && (
         // discret : l'élève peut ne pas répondre ; noté passé (ni juste ni erreur), il peut y revenir avant de continuer
-        <button type="button" onClick={passer} className="self-start text-sm text-white/85 underline-offset-4 hover:text-white hover:underline">Passer ⏭</button>
+        <button type="button" onClick={passer} className="self-start min-h-11 rounded-full border border-white/20 px-4 text-sm font-semibold text-white/90 hover:bg-white/10 hover:text-white court:min-h-0 court:py-1">Passer ⏭</button>
       )}
       {fini && demo && demoOuverte === 'non' && !fini.passee && (
         <button type="button" onClick={() => setDemoOuverte('revoir')} className="self-start rounded-full bg-white/10 px-4 py-1.5 text-sm hover:bg-white/20">✍️ Revoir la démonstration</button>

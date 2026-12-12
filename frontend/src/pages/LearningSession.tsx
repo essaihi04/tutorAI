@@ -797,7 +797,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   useEffect(() => {
     // Check authentication first
     if (!token) {
-      setError('Vous devez être connecté pour accéder à cette page.');
+      setError('Connecte-toi pour accéder à cette page.');
       setTimeout(() => navigate('/login'), 2000);
       return;
     }
@@ -1132,7 +1132,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         setSessionId(sessionRes.data.id);
       } catch (sessionErr: any) {
         if (sessionErr.response?.status === 401) {
-          setError('Votre session a expiré. Veuillez vous reconnecter.');
+          setError('Ta session a expiré. Reconnecte-toi.');
           setTimeout(() => {
             useAuthStore.getState().logout();
             navigate('/login');
@@ -1812,7 +1812,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // Auth token expired (Supabase JWT) — backend closed with code 4001
     wsService.on('auth_expired', () => {
       console.warn('[WebSocket] Auth expired — redirecting to login');
-      setError('Votre session a expiré. Veuillez vous reconnecter.');
+      setError('Ta session a expiré. Reconnecte-toi.');
       setTimeout(() => {
         useAuthStore.getState().logout();
         navigate('/login');
@@ -3122,7 +3122,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 shrink-0 min-[380px]:shrink">
             <button
               onClick={handleEndSession}
-              className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors border border-white/5"
+              className="relative after:absolute after:-inset-1.5 after:content-[''] w-9 h-9 court:w-7 court:h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors border border-white/5"
               title="Quitter la session"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-white/50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -3155,7 +3155,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 onClick={() => choisirLangue('fr')}
                 disabled={!connected}
                 title={connected ? undefined : 'Hors connexion : la langue changera au retour du réseau'}
-                className={`px-1.5 min-[380px]:px-2 py-1 text-[11px] rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] px-1.5 min-[380px]:px-2 py-2 court:py-1 text-xs rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   language === 'fr'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-white/40 hover:text-white/60'
@@ -3167,7 +3167,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 onClick={() => choisirLangue('ar')}
                 disabled={!connected}
                 title={connected ? undefined : 'Hors connexion : la langue changera au retour du réseau'}
-                className={`px-1.5 min-[380px]:px-2 py-1 text-[11px] rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] px-1.5 min-[380px]:px-2 py-2 court:py-1 text-xs rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   language === 'ar'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-white/40 hover:text-white/60'
@@ -3179,7 +3179,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 onClick={() => choisirLangue('mixed')}
                 disabled={!connected}
                 title={connected ? undefined : 'Hors connexion : la langue changera au retour du réseau'}
-                className={`px-1.5 min-[380px]:px-2 py-1 text-[11px] rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] px-1.5 min-[380px]:px-2 py-2 court:py-1 text-xs rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   language === 'mixed'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-white/40 hover:text-white/60'
@@ -3271,7 +3271,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             {/* Chat toggle */}
             <button
               onClick={() => setShowChat(!showChat)}
-              className={`relative w-7 h-7 rounded-full flex items-center justify-center transition-all border ${
+              className={`relative after:absolute after:-inset-1.5 after:content-[''] w-9 h-9 court:w-7 court:h-7 rounded-full flex items-center justify-center transition-all border ${
                 showChat ? 'bg-indigo-600/20 border-indigo-500/30 text-indigo-400' : 'bg-white/5 border-white/5 text-white/40 hover:text-white/60'
               }`}
               title="Afficher/masquer le chat"
@@ -3289,7 +3289,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             {/* End session */}
             <button
               onClick={handleEndSession}
-              className="px-2 min-[380px]:px-2.5 py-1 text-[11px] text-red-400/70 hover:text-red-400 border border-red-500/20 hover:border-red-500/30 rounded-lg transition-all hover:bg-red-500/5"
+              className="relative after:absolute after:-inset-y-2 after:inset-x-0 after:content-[''] px-2 min-[380px]:px-2.5 py-2 court:py-1 text-xs font-semibold text-red-300 hover:text-red-200 border border-red-500/20 hover:border-red-500/30 rounded-lg transition-all hover:bg-red-500/5"
             >
               Terminer
             </button>
@@ -3770,22 +3770,22 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     <div className="flex flex-wrap justify-center gap-2 court:gap-1.5" style={{ fontFamily: 'inherit' }}>
                       {(whiteboardData || boardContent || liveScript) && (
                         <button type="button" onClick={() => setShowWhiteboard(true)}
-                          className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 transition">
+                          className="px-4 py-2.5 min-h-11 court:min-h-0 court:px-3 court:py-1 rounded-full text-[15px] court:text-xs text-emerald-50 bg-white/5 border border-white/15 hover:bg-white/10 transition">
                           🧑‍🏫 Rouvrir le tableau
                         </button>
                       )}
                       {currentMedia && (
                         <button type="button" onClick={() => setShowMedia(true)}
-                          className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 transition">
+                          className="px-4 py-2.5 min-h-11 court:min-h-0 court:px-3 court:py-1 rounded-full text-[15px] court:text-xs text-emerald-50 bg-white/5 border border-white/15 hover:bg-white/10 transition">
                           🖼️ Revoir la figure
                         </button>
                       )}
                       <button type="button" onClick={() => setShowChat(true)}
-                        className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 transition">
+                        className="px-4 py-2.5 min-h-11 court:min-h-0 court:px-3 court:py-1 rounded-full text-[15px] court:text-xs text-emerald-50 bg-white/5 border border-white/15 hover:bg-white/10 transition">
                         💬 Toute la conversation
                       </button>
                     </div>
-                    <div className="text-xs text-white/40">
+                    <div className="text-sm text-white/80">
                       {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
                     </div>
                   </div>
@@ -3799,7 +3799,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                       {suggestionsAccueil.map(s => (
                         <button key={s.label} onClick={() => handleQuickSend(s.prompt)} disabled={!connected || isProcessing}
                           title={s.prompt}
-                          className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
+                          className="px-4 py-2.5 min-h-11 court:min-h-0 court:px-3 court:py-1 rounded-full text-[15px] court:text-xs text-emerald-50 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
                           {s.source !== 'autre' && (
                             <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
                               s.source === 'suite' ? 'bg-emerald-400/20 text-emerald-200'
@@ -3826,7 +3826,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                         ))}
                       </div>
                     )}
-                    <div className="text-xs text-white/40">
+                    <div className="text-sm text-white/80">
                       {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
                     </div>
                   </div>
@@ -3969,11 +3969,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                       <input ref={photoInputRef} type="file" accept="image/*" className="hidden"
                         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void envoyerPhoto(f); }} />
                       <button onClick={() => photoInputRef.current?.click()} disabled={!connected || isProcessing}
-                        className="h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition flex items-center justify-center"
+                        className="h-11 w-11 court:h-9 court:w-9 rounded-full text-base text-white hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition flex items-center justify-center"
                         title="Envoyer la photo de ton exercice (cahier ou énoncé)" aria-label="Photo de mon exercice">
                         📷
                       </button>
-                      <button onClick={() => setShowChat(v => !v)} className="relative h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title="Discussion : ce que le professeur a dit et écrit">
+                      <button onClick={() => setShowChat(v => !v)} className="relative h-11 w-11 court:h-9 court:w-9 rounded-full text-base text-white hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title="Discussion : ce que le professeur a dit et écrit">
                         💬
                         {!showChat && unreadCount > 0 && (
                           <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
@@ -3981,7 +3981,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                           </span>
                         )}
                       </button>
-                      <button onClick={basculerPleinEcran} className="h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title={salleEnPleinEcran ? 'Quitter le plein écran' : 'Plein écran'}>
+                      <button onClick={basculerPleinEcran} className="h-11 w-11 court:h-9 court:w-9 rounded-full text-base text-white hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title={salleEnPleinEcran ? 'Quitter le plein écran' : 'Plein écran'}>
                         {salleEnPleinEcran ? '✕' : '⛶'}
                       </button>
                     </>}

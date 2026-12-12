@@ -70,7 +70,7 @@ export function MoalimLogo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
       </div>
       <div>
         <div className={`font-bold ${sizes.title} leading-tight text-white`}>Moalim</div>
-        <div className="text-[10px] text-white/40 leading-tight font-brand">معلم</div>
+        <div className="text-[11px] text-white/60 leading-tight font-brand">معلم</div>
       </div>
     </div>
   );

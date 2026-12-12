@@ -60,7 +60,7 @@ export default function StudentNavigation({ active }: { active: StudentNavKey })
         <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0">
           <button
             onClick={handleLogout}
-            className="rounded-xl p-2.5 text-white/35 transition-colors hover:bg-rose-500/10 hover:text-rose-300"
+            className="grid min-h-11 min-w-11 place-items-center rounded-xl p-2.5 text-white/60 transition-colors hover:bg-rose-500/10 hover:text-rose-300"
             aria-label="Se déconnecter"
           >
             <LogOut className="h-4 w-4" />

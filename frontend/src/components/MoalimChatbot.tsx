@@ -52,7 +52,7 @@ export default function MoalimChatbot() {
     const content = (text ?? input).trim();
     if (!content || streaming) return;
     if (!localStorage.getItem('token')) {
-      setMessages((previous) => [...previous, { role: 'assistant', content: 'Connectez-vous à votre compte pour discuter avec Moalim. Le catalogue et le simulateur restent accessibles librement.' }]);
+      setMessages((previous) => [...previous, { role: 'assistant', content: 'Connecte-toi à ton compte pour discuter avec Moalim. Le catalogue et le simulateur restent accessibles librement.' }]);
       return;
     }
     setInput('');

@@ -49,7 +49,7 @@ export default function AnswerInput({
   onSubmit,
   submitting = false,
   disabled = false,
-  placeholder = 'Écrivez votre réponse ici...',
+  placeholder = 'Écris ta réponse ici…',
   showCorrection = false,
   correctAnswer,
   subject = '',
@@ -121,7 +121,7 @@ export default function AnswerInput({
       // Check if there was an error from the API
       if (data.error) {
         console.warn('Extraction API error:', data.error);
-        setExtractionError("Extraction automatique indisponible. Vous pouvez saisir votre réponse manuellement.");
+        setExtractionError("Extraction automatique indisponible. Tu peux écrire ta réponse à la main.");
         return;
       }
       
@@ -132,11 +132,11 @@ export default function AnswerInput({
         // Switch to text mode to show extracted text
         setInputMode('text');
       } else {
-        setExtractionError("Aucun texte détecté dans l'image. Vous pouvez saisir votre réponse manuellement.");
+        setExtractionError("Aucun texte détecté dans l'image. Tu peux écrire ta réponse à la main.");
       }
     } catch (err: unknown) {
       console.error('Extraction failed:', err);
-      setExtractionError("Erreur lors de l'extraction. Vous pouvez saisir votre réponse manuellement.");
+      setExtractionError("Erreur lors de l'extraction. Tu peux écrire ta réponse à la main.");
     } finally {
       setExtracting(false);
     }
@@ -371,13 +371,13 @@ export default function AnswerInput({
             <div className="w-6 h-6 rounded-lg bg-purple-100 flex items-center justify-center">
               <PenLine className="w-3 h-3 text-purple-600" />
             </div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Reliez les éléments</p>
+            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Relie les éléments</p>
           </div>
           
           {/* Instructions */}
           <div className="bg-blue-50 border border-blue-100 rounded-lg p-2.5 mb-4">
             <p className="text-xs text-blue-700">
-              <span className="font-semibold">Comment faire :</span> Cliquez sur un numéro du <span className="font-medium text-purple-700">Groupe 1</span>, puis cliquez sur une lettre du <span className="font-medium text-amber-700">Groupe 2</span> pour créer une paire.
+              <span className="font-semibold">Comment faire :</span> Touche un numéro du <span className="font-medium text-purple-700">Groupe 1</span>, puis cliquez sur une lettre du <span className="font-medium text-amber-700">Groupe 2</span> pour créer une paire.
             </p>
           </div>
           
@@ -468,7 +468,7 @@ export default function AnswerInput({
           {/* Current pairs display */}
           {Object.keys(existingPairs).length > 0 && (
             <div className="bg-slate-50 rounded-xl p-3 mb-4">
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Vos associations</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Tes associations</p>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(existingPairs)
                   .sort(([a], [b]) => parseInt(a) - parseInt(b))
@@ -484,7 +484,7 @@ export default function AnswerInput({
                     </button>
                   ))}
               </div>
-              <p className="text-xs text-slate-400 mt-2">Cliquez sur une paire pour la supprimer</p>
+              <p className="text-xs text-slate-400 mt-2">Touche une paire pour la supprimer</p>
             </div>
           )}
           
@@ -498,9 +498,9 @@ export default function AnswerInput({
 
   // Open answer with tabs: Texte / Dessin / Photo
   const modes: { key: InputMode; icon: React.ReactNode; label: string; hint: string; accent: string }[] = [
-    { key: 'text',  icon: <Type className="w-3.5 h-3.5" />,    label: 'Texte',  hint: 'Rédigez votre réponse',         accent: 'from-blue-500 to-indigo-600' },
+    { key: 'text',  icon: <Type className="w-3.5 h-3.5" />,    label: 'Texte',  hint: 'Écris ta réponse',         accent: 'from-blue-500 to-indigo-600' },
     { key: 'draw',  icon: <PenTool className="w-3.5 h-3.5" />, label: 'Dessin', hint: 'Tracez courbes et schémas',     accent: 'from-emerald-500 to-teal-600' },
-    { key: 'photo', icon: <Camera className="w-3.5 h-3.5" />,  label: 'Photo',  hint: 'Photographiez votre brouillon', accent: 'from-amber-500 to-orange-600' },
+    { key: 'photo', icon: <Camera className="w-3.5 h-3.5" />,  label: 'Photo',  hint: 'Prends ton brouillon en photo', accent: 'from-amber-500 to-orange-600' },
   ];
 
   return (
@@ -563,7 +563,7 @@ export default function AnswerInput({
             inputMode={modeSaisie}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            placeholder={needsMath ? 'Écrivez votre réponse… Utilisez « ⌨ Symboles » pour les formules' : placeholder}
+            placeholder={needsMath ? 'Écris ta réponse… Utilise « ⌨ Symboles » pour les formules' : placeholder}
             rows={showMathPanel ? 3 : 6}
             className={`w-full ${showMathPanel ? 'min-h-[84px]' : 'min-h-[160px]'} bg-white text-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-[16px] leading-[1.7] resize-y focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-400 transition-all`}
           />
@@ -629,7 +629,7 @@ export default function AnswerInput({
                 }
               }}
               disabled={disabled}
-              placeholder="Ajoutez une description ou légende à votre dessin (optionnel)..."
+              placeholder="Ajoute une légende à ton dessin (facultatif)…"
               rows={2}
               className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-[13px] leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-500 transition-all"
             />
@@ -680,7 +680,7 @@ export default function AnswerInput({
                   <FileText className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="text-xs text-emerald-700 font-medium">Texte extrait de l'image</p>
-                    <p className="text-xs text-emerald-600 mt-0.5">Vérifiez et corrigez si nécessaire dans l'onglet "Texte"</p>
+                    <p className="text-xs text-emerald-600 mt-0.5">Vérifie et corrige si besoin dans l'onglet "Texte"</p>
                   </div>
                 </div>
               )}
@@ -696,7 +696,7 @@ export default function AnswerInput({
               <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
                 <ImageIcon className="w-5 h-5 text-slate-400" />
               </div>
-              <p className="text-sm font-medium text-slate-600 mb-1">Prenez en photo votre réponse</p>
+              <p className="text-sm font-medium text-slate-600 mb-1">Prends ta réponse en photo</p>
               <p className="text-xs text-slate-400 mb-4">Courbes, schémas, tableaux, calculs manuscrits</p>
               <label className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl cursor-pointer hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md shadow-blue-500/20">
                 <Camera className="w-4 h-4" />

@@ -560,10 +560,10 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
           {/* Text toggle */}
           <button
             onClick={() => setInputMode(inputMode === 'voice' ? 'text' : 'voice')}
-            className={`${compact ? 'w-9 h-9' : 'w-11 h-11'} rounded-full flex items-center justify-center transition-all ${
+            className={`${compact ? 'w-11 h-11 court:w-9 court:h-9' : 'w-11 h-11'} rounded-full flex items-center justify-center transition-all ${
               inputMode === 'text'
-                ? 'bg-indigo-600/30 text-indigo-400 border border-indigo-500/30'
-                : 'bg-white/5 text-white/40 hover:text-white/70 hover:bg-white/10 border border-white/10'
+                ? 'bg-indigo-600/30 text-indigo-200 border border-indigo-500/30'
+                : 'bg-white/5 text-white/80 hover:text-white hover:bg-white/10 border border-white/10'
             }`}
             title="Écrire un message"
           >

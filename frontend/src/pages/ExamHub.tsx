@@ -274,7 +274,7 @@ export default function ExamHub() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/dashboard')}
-              className="p-2 -ml-2 rounded-lg hover:bg-white/10 text-white/55 transition-colors"
+              className="grid min-h-11 min-w-11 place-items-center p-2 -ml-2 rounded-lg hover:bg-white/10 text-white/80 transition-colors"
               aria-label="Retour"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -512,7 +512,7 @@ export default function ExamHub() {
                   <FileText className="w-8 h-8 text-white/40" />
                 </div>
                 <h3 className="text-lg font-bold text-white/85 mb-1">Aucun examen trouvé</h3>
-                <p className="text-sm text-white/55 mb-3">Ajustez vos filtres.</p>
+                <p className="text-sm text-white/55 mb-3">Essaie d’autres filtres.</p>
                 {activeFiltersCount > 0 && (
                   <button
                     onClick={() => {
@@ -520,11 +520,16 @@ export default function ExamHub() {
                       setFilterYear('all');
                       setFilterSession('all');
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 transition-all"
+                    className="inline-flex min-h-11 items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 transition-all"
                   >
                     <X className="w-3.5 h-3.5" />
-                    Réinitialiser
+                    Réinitialiser les filtres
                   </button>
+                )}
+                {activeFiltersCount === 0 && (
+                  <a href="/tutor" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30">
+                    Travailler avec mon prof en attendant
+                  </a>
                 )}
               </div>
             ) : (
@@ -606,7 +611,7 @@ function FilterChip({
   sidebar?: boolean;
 }) {
   const sizing = compact
-    ? 'px-2.5 py-1 text-xs gap-1.5'
+    ? 'min-h-11 px-3.5 py-1 text-sm gap-1.5 sm:min-h-8 sm:px-2.5 sm:text-xs'
     : sidebar
       ? 'w-full px-3 py-1.5 text-xs gap-2 justify-between'
       : 'px-3.5 py-2 text-sm gap-2';
@@ -842,7 +847,7 @@ function ModeModal({
 
         {/* Body */}
         <div className="p-5 space-y-3">
-          <p className="text-sm text-white/70 font-medium">Choisissez votre mode :</p>
+          <p className="text-sm text-white/70 font-medium">Choisis ton mode :</p>
           <button
             onClick={() => onStart('practice')}
             className="w-full flex items-center gap-4 p-4 glass rounded-2xl border-2 border-blue-400/30 hover:border-blue-400/60 hover:bg-blue-500/10 transition-all group text-left"

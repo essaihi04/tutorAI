@@ -874,7 +874,7 @@ export default function ExamReal() {
               <div className="w-5 h-5 rounded-md bg-red-500/20 flex items-center justify-center">
                 <FileText className="w-3 h-3 text-white/70" />
               </div>
-              <span className="text-xs font-bold text-white/55">Votre réponse</span>
+              <span className="text-xs font-bold text-white/55">Ta réponse</span>
               {questionTimes[currentQ] > 0 && (
                 <span
                   className="text-xs text-white/40 flex items-center gap-1"
@@ -896,7 +896,7 @@ export default function ExamReal() {
               onChange={(val) => setAnswers((prev) => ({ ...prev, [currentQ]: val }))}
               onImageChange={(img) => setImageData((prev) => ({ ...prev, [currentQ]: img }))}
               disabled={isTimeUp}
-              placeholder="Écrivez votre réponse ici..."
+              placeholder="Écris ta réponse ici…"
               subject={exam?.subject}
             />
           </div>
@@ -921,7 +921,7 @@ export default function ExamReal() {
                 onChange={(val) => setAnswers((prev) => ({ ...prev, [currentQ]: val }))}
                 onImageChange={(img) => setImageData((prev) => ({ ...prev, [currentQ]: img }))}
                 disabled={isTimeUp}
-                placeholder="Écrivez votre réponse ici..."
+                placeholder="Écris ta réponse ici…"
                 subject={exam?.subject}
               />
             </QuestionRenderer>
