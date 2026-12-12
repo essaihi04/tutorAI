@@ -559,21 +559,32 @@ _ARABE = re.compile(r"[\u0600-\u06FF]+")
 _COUPES = (" : ", " ; ", ", ", " donc ", " d'où ", " car ", " avec ")
 
 
+def _hors_parentheses(corps: str) -> list:
+    """Les places des articulations (« : », virgule, « donc »…) qui ne sont pas dans une parenthèse ni un crochet."""
+    places, niveau = [], 0
+    for i, c in enumerate(corps):
+        if c in "([{":
+            niveau += 1
+        elif c in ")]}":
+            niveau = max(0, niveau - 1)
+        elif niveau == 0 and i > 0 and any(corps.startswith(x, i) for x in _COUPES):
+            places.append(i)
+    return sorted(places, reverse=True)
+
+
 def _ligne_entiere(x: str) -> str:
     """Une ligne de plus de dix mots serait coupée par la craie au dixième mot, avec « … » (« la myosine peut se … »).
-    On la coupe plutôt à sa dernière articulation (« : », virgule, « donc ») : ce qui reste est une idée entière."""
+    On la coupe plutôt à sa dernière articulation (« : », virgule, « donc »), jamais dans une parenthèse (« (1 ; 0) »
+    devenait « (1 ») : ce qui reste est une idée entière."""
     from app.services.craie_courte import MAX_MOTS, compter_mots
     if compter_mots(x) <= MAX_MOTS:
         return x
     numero = re.match(r"\d+\s*[.)]\s+", x)
     tete, corps = (numero.group(0), x[numero.end():]) if numero else ("", x)
-    places = sorted((i for c in _COUPES for i in [corps.rfind(c)] if i > 0), reverse=True)
-    while places:
-        court = corps[:places[0]].rstrip(" ,;:")
+    for place in _hors_parentheses(corps):
+        court = corps[:place].rstrip(" ,;:")
         if 3 <= compter_mots(court) <= MAX_MOTS and court.count("$") % 2 == 0:
             return tete + court
-        corps = court
-        places = sorted((i for c in _COUPES for i in [corps.rfind(c)] if i > 0), reverse=True)
     return x
 
 
@@ -625,7 +636,7 @@ _LIGNE_COURBE = re.compile(r"^\s*(?:courbe|graphe|graphique)\s*:", re.I)
 _LIGNE_SCHEMA = re.compile(r"^\s*sch[ée]ma\s*:", re.I)
 
 
-def tableau_en_ui(brut: str, schemas: Iterable[dict] = ()) -> str:
+def tableau_en_ui(brut: str, schemas: Iterable[dict] = (), question: str = "") -> str:
     """Les lignes écrites par le tuteur dans <tableau>…</tableau> → le bloc <ui> show_board que la séance sait ouvrir.
     Le titre en jaune, les étapes numérotées par l'écran, une formule seule centrée, le résultat encadré en vert
     (charte des couleurs) ; une ligne en lettres arabes n'est pas écrite (le tableau s'écrit en français).
@@ -652,6 +663,13 @@ def tableau_en_ui(brut: str, schemas: Iterable[dict] = ()) -> str:
         dessin = dessin or dessin_du_tuteur.ligne_schema(x, schemas)
     if dessin is None and courbes:
         dessin = dessin_du_tuteur.ligne_courbe(courbes)
+    if dessin is None and lignes:
+        # (12/12/2026, trois rejeux : le modèle n'écrit la ligne de dessin qu'une fois sur cinq.) La séance le pose
+        # alors elle-même : la courbe de la fonction que l'élève demande de tracer, sinon le schéma le plus proche
+        # de sa question — les deux sont justes par construction.
+        dessin = dessin_du_tuteur.courbe_de_la_question(question)
+        if dessin is None and schemas:
+            dessin = dessin_du_tuteur.ligne_schema("schema: " + str(list(schemas)[0].get("id", "")), schemas)
     if not lignes:
         lignes = ["Schéma" if dessin and dessin["type"] == "schema" else "Courbe"] if dessin else []
     if not lignes:
@@ -682,6 +700,7 @@ def tableau_en_ui(brut: str, schemas: Iterable[dict] = ()) -> str:
         else:
             ligne = {"type": "text", "content": x}
         ligne["content"] = ligne["content"][:160]
+        ligne["entiere"] = True                        # déjà une idée entière : la craie ne la recoupe pas
         contenu.append(ligne)
     return "<ui>" + _json.dumps({"actions": [{"type": "whiteboard", "action": "show_board",
                                                "payload": {"title": titre, "lines": contenu}}]},
@@ -800,8 +819,13 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
     sans jamais dire que la question « n'est pas de la leçon »."""
     if question:
         lignes = [
-            f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
-            f"« {diapo['titre']} »",
+            # (12/12/2026, rejeu : « رسم ليا la courbe ديال f(x) = x² − 4x + 3 » — le tuteur expliquait « Le miroir
+            # y = x », le titre de la diapositive ouverte faute de mieux.) Hors diapositive, son titre n'est pas donné.
+            (f"## RÉPONSE À SA QUESTION — cours « {diapo['deck_titre']} » (aucune diapositive ne porte sa question : "
+             "tu ne présentes NI une diapositive NI un autre sujet du cours)"
+             if hors_diapo and tableau == "oui" else
+             f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
+             f"« {diapo['titre']} »"),
             f"L'élève a posé une question : « {question.strip()[:200]} ». Tu es le prof particulier : réponds D'ABORD à "
             "CETTE question, juste et précis, en DEUX à QUATRE phrases, avec les notations du bac (la règle ou la "
             "formule du programme, puis un exemple court). Ta PREMIÈRE phrase donne déjà la réponse à ce qu'il "
@@ -843,8 +867,10 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
         lignes.append(entree)
     if tableau:
         lignes.append(consigne_tableau(si_besoin=tableau == "si_besoin", schemas=schemas))
-        if diapo["figure"]:
+        if diapo["figure"] and tableau != "oui":          # ton tableau remplace la figure : elle n'est pas décrite
             lignes.append(f"Figure à l'écran : « {diapo['legende']} ». Pas de <montrer>, pas d'autre figure.")
+        elif diapo["figure"]:
+            lignes.append("Pas de <montrer>, pas d'autre figure que celle de ton tableau.")
     elif diapo["figure"]:
         lignes.append(f"Figure (déjà à l'écran, c'est la SEULE figure de ce tour : pas de <montrer>, pas de tableau "
                       f"<ui>) : « {diapo['legende']} ». Nomme ce que tu montres dessus.")
@@ -1329,7 +1355,8 @@ def parle_d_autre_chose(phrase: str, vocabulaire: set) -> bool:
 
 
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
-                       debut: str = "", autre_chose=None, tableau: bool = False, schemas: Iterable[dict] = ()):
+                       debut: str = "", autre_chose=None, tableau: bool = False, schemas: Iterable[dict] = (),
+                       question: str = ""):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
@@ -1398,7 +1425,9 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                     longueur += len(phrase)
                 yield phrase
                 if gardees >= phrases_max or longueur >= CARACTERES_MAX:
-                    coupe, tampon = True, ""
+                    # (12/12/2026, rejeu « la courbe ديال ln x ») la coupe tombait sur « <tab » : la balise, finie
+                    # au morceau suivant, n'était plus reconnue et le tableau était perdu — le reste est gardé
+                    coupe, apres, tampon = True, tampon, ""
                     break
         if flux_suivant is not None:
             ecrit, apres = None, ""                    # la réponse est refaite : son tableau aussi
@@ -1407,6 +1436,6 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
         yield tampon
     if fin:
         yield "\n" + fin
-    bloc = tableau_en_ui(ecrit, schemas) if ecrit else ""
+    bloc = tableau_en_ui(ecrit, schemas, question) if ecrit else ""
     if bloc:
         yield "\n" + bloc

@@ -764,6 +764,11 @@ def _rewrite_ascii_genetics(text: str) -> str:
         # then monohybride zygote, then dihybride gamete, then monohybride gamete.
         seg = _RE_DIHYB_ZYGOTE.sub(_to_latex_dihyb_zygote, seg)
         seg = _RE_MONOHYB_ZYGOTE.sub(_to_latex_monohyb_zygote, seg)
+        # (12/12/2026, rejeu : « Sommet : x = -b/(2a) = 2 » s'affichait « −/ b/ (2a) », deux gamètes.) Dans une
+        # égalité, une barre suivie d'une parenthèse ou d'un nombre est une division, pas un gamète.
+        if "=" in text and re.search(r"/\s*[(\d]", seg):
+            out.append(seg)
+            continue
         seg = _RE_DIHYB_GAMETE.sub(_to_latex_dihyb_gamete, seg)
         # Monohybride gamete is dangerous (would match any ``X/`` in French
         # prose like ``et/ou``).  Only apply when the line already contains
@@ -3759,6 +3764,7 @@ class SessionHandler:
                 hors_diapo = True              # un calcul, une équation : il l'écrit lui-même, la figure en appui
             self._tableau_propre = "oui" if hors_diapo else ""
             self._schemas_du_tour = []
+            self._question_du_tableau = question if self._tableau_propre else ""
             if self._tableau_propre:
                 # (11/12/2026) ce qui se DESSINE sur son tableau : un schéma déjà prêt qui porte les mots de la
                 # question (il n'en ouvre aucun autre), ou la courbe d'une fonction, calculée par la séance
@@ -5959,7 +5965,8 @@ RÈGLES:
                         autre_chose=(lambda ph, _v=_voc: enchainement_cours.parle_d_autre_chose(ph, _v))
                         if _controle and getattr(self, "_tableau_propre", "") != "oui" else None,
                         tableau=bool(self._tour_etape == "explique" and getattr(self, "_tableau_propre", "")),
-                        schemas=getattr(self, "_schemas_du_tour", None) or ())
+                        schemas=getattr(self, "_schemas_du_tour", None) or (),
+                        question=getattr(self, "_question_du_tableau", "") or "")
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)

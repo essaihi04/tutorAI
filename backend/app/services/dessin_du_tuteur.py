@@ -335,6 +335,28 @@ def ligne_courbe(textes: Iterable[str]) -> Optional[dict]:
             "yLabel": premier["nom"] if len(lus) == 1 else "y"}
 
 
+_TRACER = re.compile(r"trac[eé]|رسم|dessine|allure|courbe|graphe|repr[ée]sent", re.I)
+_EXPRESSION_DITE = re.compile(
+    r"(?:\b([a-zA-Z])\s*\(\s*x\s*\)\s*=\s*|(?:courbe|graphe|fonction)\s+(?:de|d'|ديال)\s*(?:la fonction\s+)?)"
+    r"([0-9xX+\-−*/^²³√().,\s]*(?:(?:ln|exp|sqrt|e)[0-9xX+\-−*/^²³√().,\s]*)*)")
+
+
+def courbe_de_la_question(question: str) -> Optional[dict]:
+    """L'élève demande de TRACER une fonction qu'il écrit (« رسم ليا la courbe ديال f(x) = x² − 4x + 3 », « trace la
+    courbe de 1/x », « la courbe ديال ln x ») : la courbe de CETTE expression, calculée ici. None sinon."""
+    q = question or ""
+    if not _TRACER.search(q):
+        return None
+    for m in _EXPRESSION_DITE.finditer(q):
+        expr = (m.group(2) or "").strip(" .,")
+        if "x" not in expr.lower() or len(expr) > 60:
+            continue
+        g = ligne_courbe([f"courbe: {m.group(1) or 'f'}(x) = {expr}"])
+        if g:
+            return g
+    return None
+
+
 # ── Un schéma déjà dessiné ──────────────────────────────────────────────────────────────────────────────────
 
 #: Mots de la question qui ne désignent aucune figure.

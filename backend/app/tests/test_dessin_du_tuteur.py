@@ -268,3 +268,51 @@ def test_la_courbe_calculee_passe_le_filtre_du_mode_libre_pas_celle_du_modele():
     message, retire = croquis_libre.filtrer({"type": "whiteboard_live", "title": "t",
                                              "steps": [titre, {"action": "bloc", "line": du_modele}]})
     assert retire == 1 and not any(e["action"] == "bloc" for e in message["steps"])
+
+
+# ── Vu au troisième rejeu (12/12/2026) ───────────────────────────────────────────────────────────────────────
+
+def test_une_ligne_n_est_jamais_coupee_dans_une_parenthese():
+    """« 2. ln 1 = 0 : la courbe passe par (1 ; 0) » finissait par « (1 » à l'écran."""
+    coupee = ec._ligne_entiere("2. ln 1 = 0 : la courbe passe par le point de coordonnées bien connues (1 ; 0) du repère")
+    assert coupee.count("(") == coupee.count(")")
+    assert not coupee.rstrip().endswith(("(1", "…"))
+
+
+def test_une_ligne_ecrite_par_le_tuteur_n_est_pas_recoupee_par_la_craie_courte():
+    from app.services import craie_courte
+    ligne = {"type": "step", "content": "Le sommet de la parabole est le point (2 ; −1) du repère", "entiere": True}
+    sortie, _ = craie_courte.raccourcir_lignes([{"type": "title", "content": "Parabole"}, ligne])
+    assert sortie[1]["content"] == ligne["content"] and "entiere" not in sortie[1]
+
+
+def test_la_courbe_demandee_est_posee_meme_si_le_modele_l_oublie():
+    """« رسم ليا la courbe ديال f(x) = 1/x » : le tableau parlait de l'asymptote, sans la courbe."""
+    q = "رسم ليا la courbe ديال f(x) = 1/x"
+    g = dd.courbe_de_la_question(q)
+    assert g and g["type"] == "graph" and dd.calculee_ici(g)
+    lignes = _lignes(ec.tableau_en_ui("<tableau>\nCourbe de 1/x\n1. Asymptote verticale : x = 0\n"
+                                      "2. Asymptote horizontale : y = 0\n</tableau>", question=q))
+    assert [l["type"] for l in lignes][:2] == ["title", "graph"]
+    # une grandeur de physique sans expression calculable : rien n'est inventé
+    assert dd.courbe_de_la_question("رسم ليا la courbe ديال uC ف la charge") is None
+    assert dd.courbe_de_la_question("شنو هي la dérivée ديال f(x) = x²") is None
+
+
+def test_hors_diapositive_le_titre_de_la_diapositive_n_est_pas_donne_au_tuteur():
+    """« la courbe ديال f(x) = x² − 4x + 3 » : le tuteur expliquait « Le miroir y = x », la diapositive gardée."""
+    q = "رسم ليا la courbe ديال f(x) = x² − 4x + 3"
+    comp = fiche_libre.trouver("la fonction réciproque")
+    d = next(x for x in ec.diapos_du_cours(str(comp["deck_id"])) if x["figure"])
+    bloc = ec.bloc_explication(d, None, question=q, hors_diapo=True, tableau="oui")
+    assert d["titre"] not in bloc and d["legende"] not in bloc
+    assert d["titre"] in ec.bloc_explication(d, None, question=q)
+
+
+def test_une_division_dans_une_egalite_n_est_pas_un_gamete():
+    """« Sommet : x = -b/(2a) = 2 » s'affichait avec deux fractions vides (l'écriture des gamètes)."""
+    from app.websockets.session_handler import _rewrite_ascii_genetics
+    for formule in ("Sommet : x = -b/(2a) = 2", "x_S = -b / (2a)", "v = -d/2"):
+        assert _rewrite_ascii_genetics(formule) == formule
+    assert "\\dfrac{D}{}" in _rewrite_ascii_genetics("Gamètes : DO/ et dø/")
+    assert "\\dfrac{D}{d}" in _rewrite_ascii_genetics("F1 = DO//dø")

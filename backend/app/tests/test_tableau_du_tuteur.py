@@ -15,6 +15,10 @@ def _dire(morceaux, **k):
     return asyncio.run(tout())
 
 
+def _nue(ligne: dict) -> dict:
+    return {k: v for k, v in ligne.items() if k != "entiere"}
+
+
 ECRIT = "<tableau>\nDemi-équation MnO4-/Mn2+\n1. MnO4- → Mn2+\n2. 8 H+ à gauche\nMnO4- + 8 H+ + 5 e- = Mn2+ + 4 H2O\n</tableau>"
 
 
@@ -23,18 +27,20 @@ def test_le_tableau_du_tuteur_traverse_et_devient_un_tableau():
     assert sortie.index("نكملو؟") < sortie.index("<ui>") and "<tableau>" not in sortie
     p = json.loads(sortie.split("<ui>")[1].split("</ui>")[0])["actions"][0]["payload"]
     assert p["title"] == "Demi-équation MnO4-/Mn2+" and p["lines"][0]["type"] == "title"
-    assert p["lines"][-1] == {"type": "box", "content": "MnO4- + 8 H+ + 5 e- = Mn2+ + 4 H2O"}
-    assert p["lines"][1:3] == [{"type": "step", "content": "MnO4- → Mn2+"}, {"type": "step", "content": "8 H+ à gauche"}]
+    # (12/12/2026) chaque ligne écrite porte « entiere » : la craie courte ne la recoupe pas, puis retire la marque
+    assert _nue(p["lines"][-1]) == {"type": "box", "content": "MnO4- + 8 H+ + 5 e- = Mn2+ + 4 H2O"}
+    assert [_nue(x) for x in p["lines"][1:3]] == [{"type": "step", "content": "MnO4- → Mn2+"},
+                                                  {"type": "step", "content": "8 H+ à gauche"}]
 
 
 def test_le_tableau_est_ecrit_proprement():
     brut = "<tableau>\nt½ من λ\n$t_{1/2} = \\dfrac{\\ln 2}{\\lambda}$\nλ بنفس l'unité ديال t½\n1. ln 2 ≈ 0,693\nt½ = 0,693/λ\n</tableau>"
     p = json.loads(ec.tableau_en_ui(brut)[4:-5])["actions"][0]["payload"]
     assert p["title"] == "t½ λ"                                             # pas de lettres arabes au tableau
-    assert p["lines"][1] == {"type": "math", "content": "t_{1/2} = \\dfrac{\\ln 2}{\\lambda}"}
+    assert _nue(p["lines"][1]) == {"type": "math", "content": "t_{1/2} = \\dfrac{\\ln 2}{\\lambda}"}
     assert [x["type"] for x in p["lines"]] == ["title", "math", "step", "box"]
     fin = json.loads(ec.tableau_en_ui("<tableau>\nModule\n1. |z| = 2\n2. arg z ≡ π/3 [2π].\n</tableau>")[4:-5])
-    assert fin["actions"][0]["payload"]["lines"][-1] == {"type": "box", "content": "arg z ≡ π/3 [2π]"}
+    assert _nue(fin["actions"][0]["payload"]["lines"][-1]) == {"type": "box", "content": "arg z ≡ π/3 [2π]"}
     assert ec.tableau_en_ui("<tableau>\nعنوان\nسطر بالعربية\n</tableau>") == ""
 
 
@@ -64,3 +70,11 @@ def test_un_mot_rare_du_titre_choisit_la_diapositive():
 
 def test_la_demi_vie_revient_en_francais():
     assert une_langue.termes_scientifiques_en_francais("الديمي-فيي ديال l'iode") == "la demi-vie ديال l'iode"
+
+
+def test_le_tableau_vient_meme_si_la_coupe_tombe_au_milieu_de_la_balise():
+    """(12/12/2026, rejeu « la courbe ديال ln x ») la cinquième phrase et « <tab » dans le même morceau."""
+    phrases = [f"هادي الجملة رقم {i} ديال الشرح. " for i in range(ec.PHRASES_MAX - 1)]
+    dernier = f"هادي الجملة رقم {ec.PHRASES_MAX} ديال الشرح. \n\n<tab"
+    sortie = _dire(phrases + [dernier, ECRIT[4:]], tableau=True)
+    assert "<ui>" in sortie and "<tab" not in sortie.split("<ui>")[0]
