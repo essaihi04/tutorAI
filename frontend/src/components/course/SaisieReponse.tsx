@@ -1,7 +1,8 @@
 import { fetchEleve } from '../../services/api';
-import { useCallback, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
-import { formulesAuto, matiereDuClavier, miseEnFormeChimie, miseEnFormeChimieTout } from './clavierTouches';
+import { matiereDuClavier, miseEnForme, miseEnFormeTout, saisieDirecte } from './clavierTouches';
+import { modeDeSaisie, montrerLeChamp, reprendreLeCurseur } from './clavierVue';
 import { clavier, useChampClavier, useClavier, type CleSuggestions } from './clavierFlottantEtat';
 import { BoutonTelephone, useChampTelephone } from './photoTelephone';
 
@@ -172,12 +173,16 @@ export default function ChampReponse({ onEnvoyer, disabled, contexte, placeholde
   // (11/12/2026) la matière et le chapitre : ceux du clavier flottant, sinon ceux de la question (clavier sous le champ)
   const chapitre = avecFlottant ? flottant.chapitre : contexte.chapitre || contexte.deck_id || '';
   const matiere = avecFlottant ? flottant.matiere : matiereDuClavier(chapitre, contexte.matiere || '');
-  const auto = formulesAuto(matiere);
+  const auto = saisieDirecte(matiere);
+  // sur téléphone, notre clavier ouvert remplace celui de l'appareil : le champ et ce qu'on écrit restent visibles
+  const mode = modeDeSaisie(avecFlottant ? flottant.ouvert && actif : clavierDessous);
+  useEffect(() => { reprendreLeCurseur(champ.current); }, [mode]);
   const curseurVoulu = useRef<number | null>(null);
-  /** chimie et SVT : H3O+ devient H₃O⁺ dès qu'on tape l'espace (ou « , ; = → ») qui suit la formule */
+  /** chimie et SVT : H3O+ devient H₃O⁺ dès qu'on tape l'espace (ou « , ; = → ») qui suit la formule ;
+   *  maths et physique : x^2 → x², u_n → uₙ, <= → ≤, +inf → +∞, sqrt → √, lambda → λ */
   const taperTexte = (v: string, curseur: number | null) => {
     if (!auto || curseur === null || v.length !== texte.length + 1) { setTexte(v); return; }
-    const r = miseEnFormeChimie(v, curseur);
+    const r = miseEnForme(v, curseur, matiere);
     if (r.valeur !== v) curseurVoulu.current = r.curseur;
     setTexte(r.valeur);
   };
@@ -194,7 +199,7 @@ export default function ChampReponse({ onEnvoyer, disabled, contexte, placeholde
     requestAnimationFrame(() => champ.current?.focus());
   }, []);
   const envoyer = () => {
-    const t = (auto ? miseEnFormeChimieTout(texte) : texte).trim();
+    const t = (auto ? miseEnFormeTout(texte, matiere) : texte).trim();
     if (t && !disabled) { if (t !== texte.trim()) setTexte(t); setClavier(false); if (avecFlottant) clavier.fermer(); onEnvoyer(t); }
   };
   // liens libres (24/11/2026) : le téléphone relié écrit dans ce champ en direct, et peut rendre la réponse
@@ -204,7 +209,7 @@ export default function ChampReponse({ onEnvoyer, disabled, contexte, placeholde
   return (
     <div className="mt-2" style={{ fontFamily: 'system-ui, sans-serif' }}>
       <div className="flex gap-2">
-        <textarea ref={champ} value={texte} onChange={e => taperTexte(e.target.value, e.target.selectionStart)} onFocus={toucher} disabled={disabled} placeholder={placeholder} rows={lignes ?? 2} dir="auto"
+        <textarea ref={champ} value={texte} onChange={e => taperTexte(e.target.value, e.target.selectionStart)} onFocus={() => { toucher(); const c = champ.current; window.setTimeout(() => montrerLeChamp(c), 250); }} inputMode={mode} disabled={disabled} placeholder={placeholder} rows={lignes ?? 2} dir="auto"
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !lignes) { e.preventDefault(); envoyer(); } }}
           className={papier
             ? 'min-w-0 flex-1 resize-y border-0 bg-transparent px-1 text-[21px] text-black outline-none placeholder:text-slate-400'

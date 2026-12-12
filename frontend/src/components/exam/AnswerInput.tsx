@@ -1,12 +1,13 @@
-import { useState, useRef, useLayoutEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Loader2, Camera, Type, Check, X, Sparkles, PenLine, ImageIcon, PenTool, Calculator, FileText, AlertCircle } from 'lucide-react';
 import DrawingCanvas from './DrawingCanvas';
 import LatexRenderer from './LatexRenderer';
 import { extractTextFromImage } from '../../services/api';
-import { Touches, TouchesAction } from '../course/ClavierScientifique';
+import { EcranSaisie, Touches, TouchesAction } from '../course/ClavierScientifique';
+import { estTactile, modeDeSaisie, reprendreLeCurseur } from '../course/clavierVue';
 import { agirDansLeChamp, insererAuCurseur } from '../course/clavierChamp';
 import { matiereDuClavier } from '../course/clavierTouches';
-import { formulesAuto, miseEnFormeChimie } from '../course/clavierTouches';
+import { miseEnForme, saisieDirecte } from '../course/clavierTouches';
 
 interface Choice {
   letter: string;
@@ -80,10 +81,13 @@ export default function AnswerInput({
   const insertSymbol = (symbol: string) => insererAuCurseur(textareaRef.current, value, symbol, onChange);
   const matiereClavier = matiereDuClavier('', subject);
   const curseurVoulu = useRef<number | null>(null);
+  // sur téléphone, le panneau ouvert remplace le clavier de l'appareil (« abc » y revient)
+  const modeSaisie = modeDeSaisie(showMathPanel && inputMode === 'text');
+  useEffect(() => { reprendreLeCurseur(textareaRef.current); }, [modeSaisie]);
   /** SVT : les molécules et les ions tapés (CO2, Ca2+) prennent leurs indices et leurs charges à l'espace qui suit */
   const taper = (v: string, curseur: number | null) => {
-    if (!formulesAuto(matiereClavier) || curseur === null || v.length !== value.length + 1) { onChange(v); return; }
-    const r = miseEnFormeChimie(v, curseur);
+    if (!saisieDirecte(matiereClavier) || curseur === null || v.length !== value.length + 1) { onChange(v); return; }
+    const r = miseEnForme(v, curseur, matiereClavier);
     if (r.valeur !== v) curseurVoulu.current = r.curseur;
     onChange(r.valeur);
   };
@@ -551,9 +555,14 @@ export default function AnswerInput({
       {inputMode === 'text' && showMathPanel && (
         <div className="border-b border-slate-100 bg-[#0b1912] p-2 text-white" onMouseDown={e => e.preventDefault()}
           style={{ fontFamily: 'system-ui, "Segoe UI Symbol", "Cambria Math", sans-serif' }}>
-          <div className="mb-1 flex justify-end"><TouchesAction onAction={act => agirDansLeChamp(textareaRef.current, value, act, onChange)} /></div>
-          <div className="max-h-[38vh] overflow-y-auto pr-1">
-            <Touches matiere={matiereClavier} question={questionContent} onTaper={insertSymbol} />
+          {/* l'écran : ce que l'élève écrit, en direct (le champ est plus bas, parfois hors de l'écran) */}
+          <div className="mb-1 flex items-center justify-end gap-1">
+            <EcranSaisie lire={() => textareaRef.current} valeur={value} />
+            <TouchesAction onAction={act => agirDansLeChamp(textareaRef.current, value, act, onChange)}
+              onLettres={estTactile() ? () => { setShowMathPanel(false); const c = textareaRef.current; if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); } } : undefined} />
+          </div>
+          <div className="max-h-[38vh] overflow-y-auto pr-1 court:max-h-[52vh]">
+            <Touches matiere={matiereClavier} question={questionContent} enonce={questionContent} onTaper={insertSymbol} />
           </div>
         </div>
       )}
@@ -565,6 +574,7 @@ export default function AnswerInput({
             ref={textareaRef}
             value={value}
             onChange={(e) => taper(e.target.value, e.target.selectionStart)}
+            inputMode={modeSaisie}
             onKeyDown={handleKeyDown}
             disabled={disabled}
             placeholder={needsMath ? 'Écrivez votre réponse… Utilisez les symboles ci-dessus pour les formules' : placeholder}

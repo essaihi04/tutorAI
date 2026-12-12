@@ -31,6 +31,15 @@ let etat: Etat = { ouvert: false, champ: null, matiere: '', hotes: 0, chapitre: 
 const abonnes = new Set<() => void>();
 export const changer = (e: Partial<Etat>) => { etat = { ...etat, ...e }; abonnes.forEach(f => f()); };
 const champs = new Map<number, ChampActif>();
+
+// Le texte du champ actif, pour l'écran du clavier : un magasin à part (une frappe ne redessine pas tout le lecteur).
+let texteActif = '';
+const abonnesTexte = new Set<() => void>();
+const poserTexte = (t: string) => { if (t !== texteActif) { texteActif = t; abonnesTexte.forEach(f => f()); } };
+/** Ce que l'élève a écrit dans le champ actif (suivi à chaque frappe). */
+export function useTexteClavier(): string {
+  return useSyncExternalStore(cb => { abonnesTexte.add(cb); return () => { abonnesTexte.delete(cb); }; }, () => texteActif, () => texteActif);
+}
 let compteur = 0;
 
 export const clavier = {
@@ -63,7 +72,9 @@ export function useChampClavier(ref: RefObject<Champ | null>, valeur: string, po
     const c: ChampActif = { id: id.current, ref, lire: () => v.current, poser: x => p.current(x), suggestions: sugg.current };
     champs.set(c.id, c);
     if (etat.champ?.id !== c.id || etat.champ.suggestions !== c.suggestions) changer({ champ: c });
+    poserTexte(v.current);
   }, [ref]);
+  useEffect(() => { if (etat.champ?.id === id.current) poserTexte(valeur); }, [valeur]);
   useEffect(() => {
     if (!actif) return;
     declarer();
@@ -84,8 +95,9 @@ export function useChampClavier(ref: RefObject<Champ | null>, valeur: string, po
 /** L'état courant, hors rendu (dans un gestionnaire d'événement). */
 export const etatClavier = (): Etat => etat;
 
-/** Sur téléphone, le clavier se pose en bas, sur toute la largeur, sur cette hauteur (vh) : le tableau remonte d'autant. */
-export const HAUTEUR_TELEPHONE_VH = 40;
+/** Sur téléphone, le clavier se pose en bas, sur toute la largeur, sur cette hauteur (vh) : le tableau remonte d'autant.
+ *  (11/12/2026 : 50, avec le pavé des chiffres ; le clavier du téléphone ne s'ouvre plus en même temps.) */
+export const HAUTEUR_TELEPHONE_VH = 50;
 /** La hauteur que le clavier ouvert prend en bas sur téléphone (px), 0 ailleurs. */
 export function hauteurClavierTelephone(ouvert: boolean): number {
   if (!ouvert || typeof window === 'undefined' || window.innerWidth >= 640) return 0;
@@ -96,7 +108,7 @@ export function hauteurClavierTelephone(ouvert: boolean): number {
 export function largeurClavier(ouvert: boolean): number {
   if (!ouvert || typeof window === 'undefined' || window.innerWidth < 640) return 0;
   const court = window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
-  return (court ? Math.min(330, window.innerWidth * 0.46) : Math.min(360, window.innerWidth * 0.34)) + 16;
+  return (court ? Math.min(372, window.innerWidth * 0.515) : Math.min(440, window.innerWidth * 0.38)) + 16;
 }
 
 /** Téléphone en paysage (la hauteur manque) : même règle que la variante `court:` de Tailwind. */

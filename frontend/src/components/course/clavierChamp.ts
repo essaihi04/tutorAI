@@ -1,4 +1,5 @@
 import { inserer } from './clavierTouches';
+import { montrerLeChamp } from './clavierVue';
 
 /**
  * Écrire dans le champ de réponse depuis le clavier scientifique : insérer au curseur, déplacer le curseur, effacer.
@@ -20,6 +21,9 @@ function placerCurseur(champ: Champ | null, curseur: number) {
     if (!champ) return;
     champ.focus({ preventScroll: true });
     try { champ.setSelectionRange(curseur, curseur); } catch { /* champ sans sélection */ }
+    // (11/12/2026, user) l'élève voit ce qu'il écrit : le champ revient à l'écran, la ligne du curseur aussi
+    montrerLeChamp(champ);
+    if (champ instanceof HTMLTextAreaElement && curseur >= champ.value.length) champ.scrollTop = champ.scrollHeight;
   });
 }
 

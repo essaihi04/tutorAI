@@ -21,7 +21,9 @@ import { Formule } from '../components/course/Formule';
 import ChampReponse, { BoutonPhoto } from '../components/course/SaisieReponse';
 import ClavierFlottant from '../components/course/ClavierFlottant';
 import { clavier, hauteurClavierTelephone, largeurClavier, useClavier, useEcranCourt } from '../components/course/clavierFlottantEtat';
-import { Touches } from '../components/course/ClavierScientifique';
+import { EcranSaisie, Touches, TouchesAction } from '../components/course/ClavierScientifique';
+import { agirDansLeChamp, insererAuCurseur } from '../components/course/clavierChamp';
+import { estTactile, modeDeSaisie, reprendreLeCurseur } from '../components/course/clavierVue';
 import { matiereDuClavier } from '../components/course/clavierTouches';
 import { pisteSansReponse } from '../components/course/clavierTouches';
 import { inscrireVoix, taireTout } from '../components/course/voixUnique';
@@ -539,13 +541,12 @@ function Feuille({ ex, enonce, mode, onFermer }: { ex: Exercice; enonce: EnonceE
   const [clavierVu, setClavierVu] = useState(false);
   const zones = useRef<Record<string, HTMLTextAreaElement | null>>({});
   useEffect(() => { try { localStorage.setItem(cleStock, JSON.stringify(txt)); } catch { /* stockage refusé : la feuille reste en mémoire */ } }, [txt, cleStock]);
-  const inserer = (s: string) => {
-    const z = zones.current[actif];
-    const v = txt[actif] || '';
-    const a = z?.selectionStart ?? v.length, b = z?.selectionEnd ?? v.length;
-    setTxt(t => ({ ...t, [actif]: v.slice(0, a) + s + v.slice(b) }));
-    requestAnimationFrame(() => { if (z) { z.focus(); z.selectionStart = z.selectionEnd = a + s.length; } });
-  };
+  const poser = (v: string) => setTxt(t => ({ ...t, [actif]: v }));
+  // (11/12/2026) les gabarits (fraction, racine…) posent le curseur dans leur case, comme partout ailleurs
+  const inserer = (s: string) => insererAuCurseur(zones.current[actif] || null, txt[actif] || '', s, poser);
+  // sur téléphone, le clavier ouvert remplace celui de l'appareil (« abc » y revient)
+  const modeSaisie = modeDeSaisie(clavierVu);
+  useEffect(() => { reprendreLeCurseur(zones.current[actif] || null); }, [modeSaisie]); // eslint-disable-line react-hooks/exhaustive-deps -- au changement de clavier seulement
   const qa = enonce.questions.find(x => x.id === actif);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-2 sm:p-4" style={{ fontFamily: 'system-ui' }}>
@@ -560,17 +561,22 @@ function Feuille({ ex, enonce, mode, onFermer }: { ex: Exercice; enonce: EnonceE
             <div key={x.id} className="mb-4">
               <p className="text-lg text-rose-700">{x.id}. <Formule t={x.texte} /></p>
               <textarea ref={el => { zones.current[x.id] = el; }} value={txt[x.id] || ''} onFocus={() => setActif(x.id)}
-                onChange={e => setTxt(t => ({ ...t, [x.id]: e.target.value }))} rows={4} dir="auto"
+                onChange={e => setTxt(t => ({ ...t, [x.id]: e.target.value }))} rows={4} dir="auto" inputMode={modeSaisie}
                 placeholder={x.reponse.type === 'valeur' ? "Rédige ici : la relation, l'application numérique, le résultat avec son unité." : 'Rédige ici : décris (avec les valeurs), explique, puis conclus en une phrase.'}
                 className="w-full resize-y bg-transparent text-[20px] leading-8 text-slate-800 outline-none placeholder:text-slate-400" />
             </div>))}
         </div>
-        <div className="border-t border-slate-200 bg-slate-900 p-2 text-white">
-          <div className="mb-1 flex items-center gap-2"><p className="flex-1 text-xs text-white/60">Symboles utiles (question {actif}) :</p>
-            <button onClick={() => setClavierVu(v => !v)} className="rounded bg-white/15 px-2 py-0.5 text-xs hover:bg-white/25">{clavierVu ? 'Ranger le clavier' : '⌨ Tout le clavier'}</button></div>
-          <div className="mb-1 flex flex-wrap gap-1">{[...(qa?.clavier?.aides || [])].filter(s => pisteSansReponse(s, matiereClavierDe(ex))).map(s => (
-            <button key={s} onClick={() => inserer(s)} className="rounded bg-white/15 px-2 py-0.5 text-sm hover:bg-white/25">{s}</button>))}</div>
-          {clavierVu && <div className="max-h-[38vh] overflow-y-auto"><Touches matiere={matiereClavierDe(ex)} chapitre={ex.chapitre || ex.cours} question={actif}
+        <div className="border-t border-slate-200 bg-slate-900 p-2 text-white" onMouseDown={e => e.preventDefault()}>
+          <div className="mb-1 flex items-center gap-2">
+            {clavierVu
+              ? <><EcranSaisie lire={() => zones.current[actif] || null} valeur={txt[actif] || ''} />
+                <TouchesAction onAction={a => agirDansLeChamp(zones.current[actif] || null, txt[actif] || '', a, poser)}
+                  onLettres={estTactile() ? () => { setClavierVu(false); const z = zones.current[actif]; if (z) { z.blur(); window.setTimeout(() => z.focus(), 60); } } : undefined} /></>
+              : <p className="flex-1 text-[15px] text-white/70">Symboles utiles (question {actif}) :</p>}
+            <button onClick={() => setClavierVu(v => !v)} className="min-h-[36px] shrink-0 rounded bg-white/15 px-2 text-[15px] hover:bg-white/25">{clavierVu ? 'Ranger' : '⌨ Tout le clavier'}</button></div>
+          {!clavierVu && <div className="mb-1 flex flex-wrap gap-1">{[...(qa?.clavier?.aides || [])].filter(s => pisteSansReponse(s, matiereClavierDe(ex))).map(s => (
+            <button key={s} onClick={() => inserer(s)} className="min-h-[36px] rounded bg-white/15 px-2 text-[15px] hover:bg-white/25">{s}</button>))}</div>}
+          {clavierVu && <div className="max-h-[38vh] overflow-y-auto court:max-h-[50vh]"><Touches matiere={matiereClavierDe(ex)} chapitre={ex.chapitre || ex.cours} question={actif} enonce={qa?.texte || ''}
             pistes={[...(qa?.clavier?.aides || []), ...(qa?.clavier?.pieges || [])].sort()} onTaper={inserer} /></div>}
         </div>
       </div>
