@@ -382,6 +382,9 @@ def _annexe(diapo: dict, demande: str) -> bool:
     d = (demande or "").lower()
     if t.startswith("rappel") and "rappel" not in d:
         return True
+    # (12/12/2026, rejeu : « la courbe ديال uC ف la charge » ouvrait « La carte du chapitre : un réservoir de charges »)
+    if t.startswith("la carte du chapitre") and not re.search(r"carte|plan|خريطة", d):
+        return True
     if ("national" in t or t.startswith(("à toi", "a toi"))) and not re.search(r"national|bac|باك|وطني|examen|exerci|تمرين", d):
         return True
     return diapo["type"] in _TYPES_QUIZ
@@ -392,6 +395,10 @@ def _meme(a: str, b: str) -> bool:
     return a.rstrip("sx") == b.rstrip("sx") or examens_cablage.meme_mot(a, b)
 
 
+# une grandeur dite par son symbole : « uC », « u_C », « u_R », « uL » (une lettre minuscule, un indice majuscule)
+_SYMBOLE_DIT = re.compile(r"(?<![A-Za-zÀ-ÿ_])([uiq])_?([A-Z])(?![A-Za-zÀ-ÿ])")
+
+
 def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict] = None) -> Optional[dict]:
     """La diapositive du cours qui répond à la question de l'élève. (08/12/2026, 115 tours relus : « décroissance
     radioactive » ouvrait « La famille radioactive », « la demi-vie » un exercice du national, « la continuité » la
@@ -399,6 +406,8 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     (la définition vient avant ses applications) ; un rappel ou un exercice du national seulement s'il est demandé."""
     if not comp:
         return None
+    ses_mots = banque.mots(demande or "")       # ce qu'il a dit lui-même, avant les mots ajoutés
+    demande = fiche_libre.elargie(demande)       # « λ », « θ », « Qr » : les mots du cours qu'ils désignent
     diapos = diapos_du_cours(str(comp.get("deck_id") or ""))
     # les mots du titre du cours (« dipôle RC ») sont partout : ils ne désignent aucune diapositive ; les mots de la
     # demande elle-même (« شرح ليا », « شنو هي ») non plus
@@ -413,6 +422,23 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
         choisi = max(exacts, key=lambda d: len(banque.mots(d["titre"])))
         if banque.mots(choisi["titre"]) != banque.mots(str(comp.get("deck_titre") or "")):
             return choisi
+    # (12/12/2026, rejeu : « كيفاش كتجي la courbe ديال uC ف la charge ديال condensateur » ouvrait « On bascule K : le
+    # condensateur rend ses charges », la décharge.) Il nomme une GRANDEUR par son symbole (uC, u_R, i…) : un symbole
+    # n'est pas un mot, il ne comptait pas. Parmi les diapositives dont le titre porte ce symbole, celle dont le
+    # titre, puis la légende, puis le reste reprennent ses autres mots ; à note égale, la première du cours.
+    symboles = {x.group(1) + x.group(2) for x in _SYMBOLE_DIT.finditer(demande or "")}
+    if symboles:
+        def _porte(d: dict) -> float:
+            if not symboles & {x.group(1) + x.group(2) for x in _SYMBOLE_DIT.finditer(d["titre"])}:
+                return 0.0
+            return (3.0 * len(m & banque.mots(d["titre"])) + 2.0 * len(m & banque.mots(d["legende"]))
+                    + 1.0 * len(m & banque.mots(" ".join([" ".join(d["points"]), d["trace"]]))))
+        notes_s = [(_porte(d), d) for d in diapos if not _annexe(d, demande)]
+        mieux_s = max((n for n, _ in notes_s), default=0.0)
+        if mieux_s >= 4.0:                     # au moins deux de ses mots dans la légende, ou un dans le titre
+            if actuelle and any(d["id"] == actuelle["id"] and n >= 0.9 * mieux_s for n, d in notes_s):
+                return actuelle
+            return next(d for n, d in notes_s if n == mieux_s)
     titre_cours = banque.mots(str(comp.get("deck_titre") or ""))
     # (09/12/2026, profil « nouvel élève ») « les ondes lumineuses » pour « Propagation d'une onde lumineuse » : au
     # pluriel près, il ne dit que des mots du titre du cours — il demande le cours, pas une notion (la séance ouvrait
@@ -440,7 +466,15 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     siennes = [d for d in diapos if d["competence"] == comp.get("id") and not _annexe(d, demande)]
     # (« la décroissance radioactive » : la notion devinée était la famille radioactive, mais un titre du cours dit
     # « décroissance ») — deux mots de la question dans un titre, ou un seul s'il est rare, l'emportent
-    titres = [(len(m & banque.mots(d["titre"])), d) for d in diapos if not _annexe(d, demande)]
+    # (11/12/2026, rejeu : « كيفاش نحسب le module و l'argument ديال 1 + i√3 » ouvrait « Le produit : modules
+    # multipliés, arguments additionnés ».) Un titre « sujet : précision » dont le SUJET n'est pas dans la question
+    # parle d'autre chose (le produit) : ses mots comptent pour moitié.
+    def _dans_le_titre(d: dict) -> float:
+        n = float(len(m & banque.mots(d["titre"])))
+        tete = d["titre"].split(":", 1)[0] if ":" in d["titre"] else ""
+        return n * 0.5 if n and tete and banque.mots(tete) and not (banque.mots(tete) & m) else n
+
+    titres = [(_dans_le_titre(d), d) for d in diapos if not _annexe(d, demande)]
     meilleur_titre = max((n for n, _ in titres), default=0)
     dans_la_notion = max((len(m & banque.mots(d["titre"])) for d in siennes), default=0)
     if meilleur_titre > dans_la_notion and (meilleur_titre >= 2 or len(m) == 1):
@@ -452,7 +486,9 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
         notes = [(note(d) - 1.0 if note(d) else 0.0, d) for d in siennes]      # sans la prime de la notion
         mieux = max(n for n, _ in notes)
         if mieux < 2.0:
-            return None                        # aucun mot précis : l'appelant garde la sienne ou prend la première
+            # aucun mot précis dans SA notion : un mot rare de sa question dans un titre du cours, sinon l'appelant
+            # garde la sienne ou prend la première
+            return _par_mot_rare(diapos, m & ses_mots, demande)
         if actuelle and actuelle in siennes and (note(actuelle) - 1.0) >= 0.9 * mieux:
             return actuelle                    # la diapositive ouverte répond déjà aussi bien : on y reste
         return next(d for n, d in notes if n >= 0.75 * mieux)
@@ -465,6 +501,245 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     if actuelle and actuelle["deck_id"] == choisie["deck_id"] and note(actuelle) >= 0.9 * meilleure:
         return actuelle
     return choisie
+
+
+def _par_mot_rare(diapos: list, m: set, demande: str) -> Optional[dict]:
+    """(11/12/2026, rejeu des 39 séances : « شنو كيوقع ف le sarcomère ملي كيتقلص le muscle » ouvrait « Le muscle
+    chauffe », la première de la notion devinée.) UN mot de l'élève suffit s'il est rare : dans deux titres du cours
+    au plus (« Le sarcomère raccourcit ») et dans deux cours au plus. La première dans l'ordre du cours."""
+    libres = [d for d in diapos if not _annexe(d, demande)]
+    candidates = []
+    for mot in m:
+        avec = [d for d in libres if mot in banque.mots(d["titre"])]
+        if 1 <= len(avec) <= 2 and fiche_libre._nombre_de_cours(mot) <= 2:
+            candidates.append((len(avec), avec[0]["rang"], avec[0]))
+    return min(candidates, key=lambda c: c[:2])[2] if candidates else None
+
+
+_BALISE_TABLEAU = re.compile(r"<tableau>", re.I)
+_LIGNE_ECRITE = re.compile(r"[=→⇌⟶≤≥<>]|\d")
+
+
+_A_ECRIRE = re.compile(r"نحسب|حسب|نوازن|وازن|نبين|بين ليا|نحل|حل ليا|منين ج|calcul|[ée]quilibr|[ée]quation|d[ée]montr"
+                        r"|r[ée]soudre|r[ée]sou[ds]|d[ée]riv[ée]e de|primitive de|limite de|\d\s*[A-Za-z]\s*[+\-]", re.I)
+
+
+_TRACER = re.compile(r"trac[eé]|رسم|dessine|allure|courbe|graphe|repr[ée]sentation", re.I)
+_EXPRESSION = re.compile(r"\b[a-z]\s*\(\s*x\s*\)|x\s*[²³^]|\bln\b|\bexp\b|e\s*\^|√|\d\s*x\b|\b1\s*/\s*x", re.I)
+
+
+def a_ecrire(question: str) -> bool:
+    """Il demande un calcul, une équation, une démonstration : cela s'écrit ligne par ligne. Ou la courbe d'une
+    fonction qu'il nomme (« رسم ليا la courbe ديال x² − 4x + 3 ») : elle se trace sur le tableau du tuteur."""
+    q = question or ""
+    return bool(_A_ECRIRE.search(q)) or bool(_TRACER.search(q) and _EXPRESSION.search(q))
+
+
+def consigne_tableau(si_besoin: bool = False, schemas: Iterable[dict] = ()) -> str:
+    """(11/12/2026, 93 tours simulés : le tuteur n'ouvrait jamais son propre tableau, la consigne le lui interdisait.)
+    Aucune diapositive ne porte la réponse : il l'écrit lui-même, en quelques lignes, après ses phrases. `schemas` :
+    les schémas déjà dessinés que la séance a trouvés pour CETTE question (`dessin_du_tuteur.schemas_proposes`)."""
+    quand = ("Si la figure à l'écran ne montre PAS le calcul ou l'équation qu'il demande, écris-le sur TON tableau"
+             if si_besoin else
+             "Aucune diapositive ne porte la réponse : écris-la sur TON tableau")
+    texte = (f"TON TABLEAU — {quand}. APRÈS tes phrases, sur des lignes à part :\n<tableau>\nun titre court en "
+             "français (ce qu'on cherche, SIX mots au plus)\npuis 2 à 5 lignes courtes : la règle ou la formule du bac, les étapes dans "
+             "l'ordre (1., 2., 3.), et sur la DERNIÈRE ligne le résultat seul, avec son unité\n</tableau>\n"
+             "Ce que tu dis = ce que tu écris : les mêmes étapes, les mêmes nombres, dans le même ordre. Dans "
+             "<tableau> : UNE idée par ligne, DIX mots au plus, sans point final (une ligne plus longue serait "
+             "coupée à l'écran) ; les formules de maths et de physique entre "
+             "$…$ en LaTeX (`$t_{1/2} = \\dfrac{\\ln 2}{\\lambda}$`), la chimie en écriture directe (MnO₄⁻, H₃O⁺, "
+             "→) ; des mots FRANÇAIS courts, AUCUN mot en lettres arabes, pas de JSON, pas de <ui>. Chaque ligne "
+             "est JUSTE et complète : une égalité a ses deux membres, une équation est équilibrée, une unité suit "
+             "chaque valeur. Tu n'écris que ce dont tu es sûr. Les $…$ ne s'écrivent QUE dans <tableau> : dans tes "
+             "phrases, la formule se dit avec des mots (« t un demi égale ln deux sur lambda »).")
+    texte += ("\nDESSIN — tu ne dessines JAMAIS toi-même (ni circuit, ni montage, ni axe, ni flèches en caractères). "
+              "Deux lignes spéciales existent, UNE seule par tableau, juste sous le titre ; le dessin prend la moitié "
+              "de l'écran : alors un titre de QUATRE mots au plus et TROIS lignes écrites au plus, de SIX mots ou "
+              "d'UNE petite formule chacune (dix signes : pas de longue égalité à côté d'un dessin) :\n"
+              "- il demande l'ALLURE d'une fonction (« la courbe de », « trace », « رسم ») : la DEUXIÈME ligne, DANS "
+              "<tableau>, sans chevrons ni balise, est `courbe: f(x) = ln(x) sur [0 ; 6]` — une seule variable, des NOMBRES seulement (pas de lettre comme E, τ ou λ), un intervalle de "
+              "14 unités au plus ; c'est l'écran qui calcule et trace les points.")
+    schemas = [s for s in (schemas or ()) if s.get("id")][:3]
+    if schemas:
+        texte += ("\n- un schéma DÉJÀ dessiné montre ce qu'il demande : `schema: IDENTIFIANT`, avec l'un de ces "
+                  "identifiants recopié tel quel, et seulement s'il montre vraiment SA question :\n"
+                  + "\n".join(f"    {s['id']} — {s['titre']}" for s in schemas)
+                  + "\n  Cette ligne est la DEUXIÈME, DANS <tableau>. Si l'un d'eux montre sa question, mets-le : un "
+                  "dessin juste vaut mieux que trois lignes. Tu en parles alors en une phrase (« شوف le schéma… »). "
+                  "Aucun autre identifiant n'existe.")
+    else:
+        texte += ("\n- aucun schéma prêt pour cette question : pas de ligne `schema:`, et ne dis pas « regarde le "
+                  "schéma ».")
+    return texte
+
+
+_ARABE = re.compile(r"[\u0600-\u06FF]+")
+
+
+_COUPES = (" : ", " ; ", ", ", " donc ", " d'où ", " car ", " avec ")
+
+
+def _hors_parentheses(corps: str) -> list:
+    """Les places des articulations (« : », virgule, « donc »…) qui ne sont pas dans une parenthèse ni un crochet."""
+    places, niveau = [], 0
+    for i, c in enumerate(corps):
+        if c in "([{":
+            niveau += 1
+        elif c in ")]}":
+            niveau = max(0, niveau - 1)
+        elif niveau == 0 and i > 0 and any(corps.startswith(x, i) for x in _COUPES):
+            places.append(i)
+    return sorted(places, reverse=True)
+
+
+def _ligne_entiere(x: str) -> str:
+    """Une ligne de plus de dix mots serait coupée par la craie au dixième mot, avec « … » (« la myosine peut se … »).
+    On la coupe plutôt à sa dernière articulation (« : », virgule, « donc »), jamais dans une parenthèse (« (1 ; 0) »
+    devenait « (1 ») : ce qui reste est une idée entière."""
+    from app.services.craie_courte import MAX_MOTS, compter_mots
+    if compter_mots(x) <= MAX_MOTS:
+        return x
+    numero = re.match(r"\d+\s*[.)]\s+", x)
+    tete, corps = (numero.group(0), x[numero.end():]) if numero else ("", x)
+    for place in _hors_parentheses(corps):
+        court = corps[:place].rstrip(" ,;:")
+        if 3 <= compter_mots(court) <= MAX_MOTS and court.count("$") % 2 == 0:
+            return tete + court
+    return x
+
+
+_DIVISION_FINALE = re.compile(r"^(.*?)((?:[A-Za-z][A-Za-z0-9]*(?:_\{?[A-Za-z0-9]+\}?)?|\[[^\]]+\]))\s*=\s*([^=/]+?)\s*/\s*"
+                              r"([^=/]+?)\s*([.;]?)$")
+_SIMPLE_POUR_L_ECRAN = re.compile(r"^[A-Za-z0-9_{}^+\-\s.,·×]+$")
+
+
+def _sans_piege_d_ecran(x: str) -> str:
+    """(12/12/2026, vu à l'écran : « τ = x_f / x_max = 10^(−pH) / C » s'affichait en LaTeX brut, en rouge.) L'écran
+    empile « X = A / B » en fraction (`boardLines.tsx::formuleEnClair`) ; quand A ou B porte un exposant, un indice ou
+    un signe qu'il met tel quel dans du texte, la formule casse. La barre devient alors « ∕ » : la ligne reste écrite
+    en clair, lisible, sans fraction empilée."""
+    if "$" in x or "\\" in x:
+        return x
+    m = _DIVISION_FINALE.match(x)
+    if not m:
+        return x
+
+    def sur(t: str) -> bool:
+        t = re.sub(r"^\((.*)\)$", r"\1", t.strip()).strip()
+        simple = bool(_SIMPLE_POUR_L_ECRAN.match(t)) and not re.search(r"[A-Za-z]{4,}", t)
+        return simple or not re.search(r"[\^_{}%#&~]", t)
+
+    if sur(m.group(3)) and sur(m.group(4)):
+        return x
+    i = x.rfind("/")
+    return x[:i] + "∕" + x[i + 1:]
+
+
+_COMMANDE = re.compile(r"\\[a-zA-Z]+")
+_LARGEUR_A_COTE_D_UN_DESSIN = 11
+
+
+def _formule_trop_large(x: str) -> bool:
+    """À côté d'un dessin la colonne écrite est étroite (135 px sur un téléphone en paysage) : un texte passe à la
+    ligne, une formule non — elle serait coupée (vu : « lim 1/x = +∞ » coupé après le « + »)."""
+    for f in re.findall(r"\$([^$]+)\$", x):
+        nu = _COMMANDE.sub(lambda c: "" if c.group(0) in ("\\dfrac", "\\frac", "\\left", "\\right", "\\mathrm",
+                                                         "\\text") else
+                            "mmm" if c.group(0) in ("\\lim", "\\arg", "\\cos", "\\sin", "\\tan", "\\exp", "\\log")
+                            else "m", f)
+        if len(re.sub(r"[\s{}^_\\]", "", nu)) > _LARGEUR_A_COTE_D_UN_DESSIN:
+            return True
+    return False
+
+
+_LIGNE_COURBE = re.compile(r"^\s*(?:courbe|graphe|graphique)\s*:", re.I)
+_LIGNE_SCHEMA = re.compile(r"^\s*sch[ée]ma\s*:", re.I)
+
+
+def tableau_en_ui(brut: str, schemas: Iterable[dict] = (), question: str = "") -> str:
+    """Les lignes écrites par le tuteur dans <tableau>…</tableau> → le bloc <ui> show_board que la séance sait ouvrir.
+    Le titre en jaune, les étapes numérotées par l'écran, une formule seule centrée, le résultat encadré en vert
+    (charte des couleurs) ; une ligne en lettres arabes n'est pas écrite (le tableau s'écrit en français).
+
+    Deux lignes se DESSINENT (`dessin_du_tuteur`) : « courbe: f(x) = … sur [a ; b] » (points calculés ici) et
+    « schema: <id> » (un schéma du catalogue, parmi `schemas` proposés ce tour). Un seul dessin par tableau, posé
+    sous le titre ; une ligne de dessin qu'on ne sait pas faire juste n'est ni tracée ni écrite."""
+    import json as _json
+    from app.services import dessin_du_tuteur
+    corps = re.sub(r"</?tableau>", "\n", brut or "", flags=re.I)
+    # (12/12/2026, rejeu) la ligne de dessin écrite après </tableau>, entre chevrons ou dans <montrer> :
+    # « <courbe: f(x) = ln(x) sur [0 ; 6]> », « <montrer>courbe: …</montrer> » — c'est la même ligne
+    corps = re.sub(r"</?montrer>", "\n", corps, flags=re.I)
+    corps = re.sub(r"<\s*((?:courbe|graphe|graphique|sch[ée]ma)\s*:[^<>\n]*)>", r"\n\1\n", corps, flags=re.I)
+    lignes = [re.sub(r"^[\s\-•*`]+", "", x).strip().rstrip("`").strip() for x in corps.splitlines()]
+    lignes = [x for x in lignes if x]
+    if not lignes:
+        return ""
+    courbes = [x for x in lignes if _LIGNE_COURBE.match(x)]
+    choisis = [x for x in lignes if _LIGNE_SCHEMA.match(x)]
+    lignes = [x for x in lignes if not _LIGNE_COURBE.match(x) and not _LIGNE_SCHEMA.match(x)]
+    dessin = None
+    for x in choisis:
+        dessin = dessin or dessin_du_tuteur.ligne_schema(x, schemas)
+    if dessin is None and courbes:
+        dessin = dessin_du_tuteur.ligne_courbe(courbes)
+    if dessin is None and lignes:
+        # (12/12/2026, trois rejeux : le modèle n'écrit la ligne de dessin qu'une fois sur cinq.) La séance le pose
+        # alors elle-même : la courbe de la fonction que l'élève demande de tracer, sinon le schéma le plus proche
+        # de sa question — les deux sont justes par construction.
+        dessin = dessin_du_tuteur.courbe_de_la_question(question)
+        if dessin is None and schemas:
+            dessin = dessin_du_tuteur.ligne_schema("schema: " + str(list(schemas)[0].get("id", "")), schemas)
+    if not lignes:
+        lignes = ["Schéma" if dessin and dessin["type"] == "schema" else "Courbe"] if dessin else []
+    if not lignes:
+        return ""
+    titre = re.sub(r"^titre\s*:\s*", "", lignes[0], flags=re.I)
+    titre = re.sub(r"\s{2,}", " ", _ARABE.sub(" ", titre)).strip(" :،,-")[:90] or "Réponse"
+    # cinq lignes sous le titre, sans point final : la craie du mode libre garde six lignes de dix mots et coupe
+    # une ligne à chaque « . » (`craie_courte`) ; trois seulement à côté d'un dessin (téléphone en paysage)
+    reste = [_sans_piege_d_ecran(_ligne_entiere(x.rstrip(" ."))) for x in lignes[1:] if not _ARABE.search(x)]
+    if dessin:
+        reste = [x for x in reste if not _formule_trop_large(x)]
+    reste = reste[:3 if dessin else 5]
+    if not reste and not dessin:
+        return ""
+    contenu = [{"type": "title", "content": titre}]
+    if dessin:
+        contenu.append(dessin)
+    for i, x in enumerate(reste):
+        dernier = i == len(reste) - 1 and len(reste) > 1
+        numero = re.match(r"\d+\s*[.)]\s+", x)
+        seule = re.fullmatch(r"\$[^$]+\$", x)                 # une formule seule sur sa ligne
+        if dernier and re.search(r"[=→⇌⟶≡≈]", x):
+            ligne = {"type": "box", "content": x[numero.end():] if numero else x}      # le résultat, encadré
+        elif numero:
+            ligne = {"type": "step", "content": x[numero.end():]}      # l'écran met lui-même le numéro
+        elif seule:
+            ligne = {"type": "math", "content": x.strip("$").strip()}
+        else:
+            ligne = {"type": "text", "content": x}
+        ligne["content"] = ligne["content"][:160]
+        ligne["entiere"] = True                        # déjà une idée entière : la craie ne la recoupe pas
+        contenu.append(ligne)
+    return "<ui>" + _json.dumps({"actions": [{"type": "whiteboard", "action": "show_board",
+                                               "payload": {"title": titre, "lines": contenu}}]},
+                                ensure_ascii=False) + "</ui>"
+
+
+def entree_pas_compris(question: str, essai: int = 1) -> str:
+    """(11/12/2026, 93 tours simulés : 2 « ما فهمتش » sur 9 recevaient une autre explication de LEUR question.) Il dit
+    qu'il n'a pas compris : la même chose, autrement — pas la diapositive relue, pas la suite, pas « لا، ماشي هكا »."""
+    quoi = (f"ta réponse à sa question « {question.strip()[:160]} »" if question.strip()
+            else "ce que tu viens d'expliquer")
+    autrement = ("avec UN exemple de tous les jours" if essai <= 1 else
+                 "avec UN exemple chiffré simple, calculé pas à pas" if essai == 2 else
+                 "en DEUX phrases, l'essentiel seulement, avec les mots les plus simples")
+    return (f"ENTRÉE : il dit qu'il n'a PAS COMPRIS {quoi}. Il ne s'est pas trompé : ne dis ni « لا » ni « ماشي هكا ». "
+            f"Réexplique LA MÊME chose AUTREMENT ({autrement}), par un autre angle, en phrases courtes ; ne redis pas tes "
+            "phrases d'avant, ne passe ni à une autre notion ni à la suite. Les mots techniques restent EN FRANÇAIS "
+            "comme à l'écran (« le glucose », « les liaisons », jamais « الغلوكوز », « الروابط »).")
 
 
 def _lire_qcm(q) -> Optional[dict]:
@@ -552,37 +827,108 @@ def verdict_qcm(qcm: dict, reponse: str) -> Optional[bool]:
     return None
 
 
-def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False) -> str:
+# (12/12/2026, rejeu : à « كيفاش كتجي la courbe ديال uC ف la charge » le tuteur commençait par « لا، … », comme
+# s'il corrigeait l'élève.) Une question OUVERTE (comment, pourquoi, c'est quoi, explique, trace) ne propose aucune
+# réponse : il n'y a rien à nier. Une question fermée (« ياك … ؟ », « واش … ؟ ») peut recevoir « لا ».
+_OUVERTE = re.compile(r"كيفاش|كفاش|شنو|شنا|اشنو|أشنو|علاش|فين|فوقاش|شحال|اشمن|شرح|فسر|رسم|عطيني|بغيت نفهم"
+                      r"|\bcomment\b|\bpourquoi\b|c'est quoi|qu'est[- ]ce|\bexplique|\btrace[rz]?\b|\bdessine", re.I)
+_FERMEE = re.compile(r"ياك|واش|صحيح|بصح|est[- ]ce que|n'est[- ]ce pas|c'est (?:vrai|juste|correct|faux)", re.I)
+_NON_EN_TETE = re.compile(r"^((?:\s*<eval>[^<]*</eval>)?\s*)لا\s*[،,.!:]\s*")
+
+
+def question_ouverte(question: str) -> bool:
+    """Il demande une explication, sans proposer de réponse : le tuteur n'a rien à nier."""
+    q = question or ""
+    return bool(_OUVERTE.search(q)) and not _FERMEE.search(q)
+
+
+def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False,
+                     question: str = "", hors_diapo: bool = False, tableau: str = "",
+                     schemas: Iterable[dict] = ()) -> str:
     """Le tour où le tuteur explique UNE diapositive : sa figure est ouverte, aucune question orale, puis le QCM de la
-    diapositive (si elle en a un) ou la proposition de passer à la suivante."""
-    lignes = [
-        f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
-        f"« {diapo['titre']} »",
-        "Tu es le prof particulier : tu EXPLIQUES cette diapositive-là (pas une autre, pas la suite que tu avais "
-        "annoncée), en CINQ phrases au plus, avec ses mots et dans son ordre, sans rien ajouter hors du programme. Tu "
-        "ne poses AUCUNE question de vérification "
-        "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
-        "question ».",
-    ]
-    lignes.append("FIABLE : tu ne dis que ce qui est écrit plus bas (ce que dit le prof, à retenir). Tu n'inventes NI exemple "
-                  "chiffré, NI expérience, NI année de bac, NI propriété en plus ; tu ne renverses jamais une phrase "
-                  "(qui produit, qui consomme ; avant, après). Si tu reformules, garde les conditions (« k ≠ 0 », « si "
-                  "f(a) existe », « sans dioxygène »).")
+    diapositive (si elle en a un) ou la proposition de passer à la suivante.
+
+    (11/12/2026, 93 tours simulés : une vingtaine de questions du programme restées sans réponse.) `question` : l'élève
+    a posé une question précise — le tuteur y répond D'ABORD, la diapositive vient en appui. `hors_diapo` : la séance
+    n'a trouvé aucune diapositive qui porte les mots de sa question (elle a gardé celle ouverte, ou pris la première
+    de la notion) ; le tuteur répond alors avec le programme du bac, sans se limiter au texte de la diapositive, et
+    sans jamais dire que la question « n'est pas de la leçon »."""
+    if question:
+        lignes = [
+            # (12/12/2026, rejeu : « رسم ليا la courbe ديال f(x) = x² − 4x + 3 » — le tuteur expliquait « Le miroir
+            # y = x », le titre de la diapositive ouverte faute de mieux.) Hors diapositive, son titre n'est pas donné.
+            (f"## RÉPONSE À SA QUESTION — cours « {diapo['deck_titre']} » (aucune diapositive ne porte sa question : "
+             "tu ne présentes NI une diapositive NI un autre sujet du cours)"
+             if hors_diapo and tableau == "oui" else
+             f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
+             f"« {diapo['titre']} »"),
+            f"L'élève a posé une question : « {question.strip()[:200]} ». Tu es le prof particulier : réponds D'ABORD à "
+            "CETTE question, juste et précis, en DEUX à QUATRE phrases, avec les notations du bac (la règle ou la "
+            "formule du programme, puis un exemple court). Ta PREMIÈRE phrase donne déjà la réponse à ce qu'il "
+            "demande, avec SES mots (il demande « le sens d'évolution » : tu donnes la règle du sens d'évolution ; il "
+            "demande d'où vient un nombre : tu dis d'où il vient), pas une notion voisine. "
+            + ("Sa question ne propose aucune réponse : tu ne commences JAMAIS par « لا » ni par une correction, tu "
+               "commences par la réponse. " if question_ouverte(question) else
+               "S'il affirme quelque chose de faux (« ياك … ؟ »), dis clairement que c'est faux et donne la bonne "
+               "règle. ")
+            + "Tu ne poses AUCUNE question de vérification "
+            "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
+            "question ».",
+            "Ne dis JAMAIS que sa question « n'est pas de la leçon », « ماشي من الدرس », « ماشي ديال هاد الدرس », ni « on en "
+            "parlera plus tard », ni « ماشي فهاد الشريحة » : c'est la séance qui a choisi la diapositive, pas lui.",
+        ]
+        if hors_diapo:
+            lignes.append("La diapositive ouverte ne porte PAS les mots de sa question : ne la lis pas, ne la résume pas. "
+                          "Tu peux t'appuyer sur sa figure en UNE phrase si elle aide vraiment ; sinon n'en parle pas.")
+            lignes.append("FIABLE : seulement ce qui est au programme de 2e bac sciences physiques (notations et résultats "
+                          "du cours). Tu n'inventes NI année de bac, NI valeur d'expérience ; une valeur dont tu n'es pas "
+                          "sûr, tu ne la donnes pas. Tu ne rapproches jamais sa question d'une notion d'une AUTRE matière.")
+        else:
+            lignes.append("Ensuite, montre sur la diapositive ce qui répond à sa question, avec ses mots à elle (trois "
+                          "phrases au plus).")
+            lignes.append("FIABLE : hors de la réponse à sa question, tu ne dis que ce qui est écrit plus bas (ce que dit "
+                          "le prof, à retenir). Tu n'inventes NI exemple chiffré, NI expérience, NI année de bac ; tu ne "
+                          "renverses jamais une phrase (qui produit, qui consomme ; avant, après).")
+    else:
+        lignes = [
+            f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
+            f"« {diapo['titre']} »",
+            "Tu es le prof particulier : tu EXPLIQUES cette diapositive-là (pas une autre, pas la suite que tu avais "
+            "annoncée), en CINQ phrases au plus, avec ses mots et dans son ordre, sans rien ajouter hors du programme. Tu "
+            "ne poses AUCUNE question de vérification "
+            "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
+            "question ».",
+        ]
+        lignes.append("FIABLE : tu ne dis que ce qui est écrit plus bas (ce que dit le prof, à retenir). Tu n'inventes NI exemple "
+                      "chiffré, NI expérience, NI année de bac, NI propriété en plus ; tu ne renverses jamais une phrase "
+                      "(qui produit, qui consomme ; avant, après). Si tu reformules, garde les conditions (« k ≠ 0 », « si "
+                      "f(a) existe », « sans dioxygène »).")
     if entree:
         lignes.append(entree)
-    if diapo["figure"]:
+    if tableau:
+        lignes.append(consigne_tableau(si_besoin=tableau == "si_besoin", schemas=schemas))
+        if diapo["figure"] and tableau != "oui":          # ton tableau remplace la figure : elle n'est pas décrite
+            lignes.append(f"Figure à l'écran : « {diapo['legende']} ». Pas de <montrer>, pas d'autre figure.")
+        elif diapo["figure"]:
+            lignes.append("Pas de <montrer>, pas d'autre figure que celle de ton tableau.")
+    elif diapo["figure"]:
         lignes.append(f"Figure (déjà à l'écran, c'est la SEULE figure de ce tour : pas de <montrer>, pas de tableau "
                       f"<ui>) : « {diapo['legende']} ». Nomme ce que tu montres dessus.")
-    if diapo["points"]:
+    if tableau == "oui":
+        pass                                   # la diapositive ne répond pas : son texte ferait répondre à côté
+    elif diapo["points"]:
         lignes.append("Ce que la diapositive fait voir : " + " ; ".join(diapo["points"]) + ".")
-    if diapo.get("gestes"):
+    if diapo.get("gestes") and tableau != "oui":
         lignes.append(bloc_gestes(diapo))
-    if diapo["parle"]:
+    if diapo["parle"] and tableau != "oui":
         lignes.append(f"Ce que dit le prof du mode cours (ses questions à lui ne se reprennent pas) : « {diapo['parle']} »")
-    if diapo["trace"]:
+    if diapo["trace"] and tableau != "oui":
         lignes.append(f"À retenir : « {diapo['trace']} »")
-    lignes.append("La diapositive d'avant est FINIE : ne la répète pas, ne reviens pas sur une question d'avant. Ne dis "
-                  "jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
+    if question:
+        lignes.append("Ne dis jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
+    else:
+        lignes.append("La diapositive d'avant est FINIE : ne la répète pas, ne reviens pas sur une question d'avant. Ne dis "
+                      "jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
     q = diapo.get("qcm") if qcm else None
     if q:
         lignes.append("FIN DU TOUR — tu t'arrêtes après l'explication. La séance pose elle-même le QCM de la diapositive "
@@ -1049,11 +1395,13 @@ def parle_d_autre_chose(phrase: str, vocabulaire: set) -> bool:
 
 
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
-                       debut: str = "", autre_chose=None):
+                       debut: str = "", autre_chose=None, tableau: bool = False, schemas: Iterable[dict] = (),
+                       question: str = "", sans_non: bool = False):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
     tampon, gardees, coupe, longueur = "", 0, False, 0
+    ecrit, apres = None, ""                            # `tableau` : ce qu'il écrit dans <tableau>, gardé tel quel
     sauter = 0                                         # phrases de la réponse refaite déjà dites par la première
     if debut:
         yield "<eval>aucune</eval>\n" + debut + " "      # la phrase que la séance dit elle-même d'abord (le rappel)
@@ -1061,9 +1409,20 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
     while flux is not None:
         encore, flux_suivant = False, None
         async for morceau in flux:
+            if ecrit is not None:
+                ecrit += morceau                       # le tableau n'est ni coupé en phrases ni compté
+                continue
             if coupe or encore:
+                if tableau and coupe and not encore:   # coupé à cinq phrases : son tableau vient quand même
+                    apres += morceau
+                    t = _BALISE_TABLEAU.search(apres)
+                    if t:
+                        ecrit = apres[t.start():]
                 continue                               # on laisse finir le modèle, sans rien rendre de plus
             tampon += morceau
+            t = _BALISE_TABLEAU.search(tampon) if tableau else None
+            if t:
+                ecrit, tampon = tampon[t.start():], tampon[:t.start()] + "\n"
             m = _BALISE_EN_TROP.search(tampon)
             if m:
                 tampon, coupe = tampon[:m.start()], True
@@ -1079,6 +1438,13 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                     continue
                 if interdit is not None and "<eval>" not in phrase and interdit(phrase):
                     continue                           # une phrase qui enseigne un terme hors programme
+                if sans_non and _NON_EN_TETE.sub(r"\1", phrase).strip("  \n") != phrase.strip("  \n"):
+                    # question ouverte : le « لا » en tête ne nie rien, il n'est pas dit (une seule fois)
+                    phrase, sans_non = _NON_EN_TETE.sub(r"\1", phrase), False
+                    if not phrase.strip():
+                        continue
+                elif sans_non and re.sub(r"<eval>[^<]*</eval>", "", phrase).strip():
+                    sans_non = False                   # la première phrase est dite : la suite n'est pas touchée
                 if debut and gardees == 0 and ("راه شفناها" in phrase or "rappel صغير" in phrase):
                     continue                           # la séance l'a déjà dite
                 if debut and gardees == 0 and "<eval>" not in phrase:
@@ -1106,10 +1472,17 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                     longueur += len(phrase)
                 yield phrase
                 if gardees >= phrases_max or longueur >= CARACTERES_MAX:
-                    coupe, tampon = True, ""
+                    # (12/12/2026, rejeu « la courbe ديال ln x ») la coupe tombait sur « <tab » : la balise, finie
+                    # au morceau suivant, n'était plus reconnue et le tableau était perdu — le reste est gardé
+                    coupe, apres, tampon = True, tampon, ""
                     break
+        if flux_suivant is not None:
+            ecrit, apres = None, ""                    # la réponse est refaite : son tableau aussi
         flux = flux_suivant
     if tampon.strip() and not _est_question(tampon) and not coupe and not en_lettres_latines(tampon):
         yield tampon
     if fin:
         yield "\n" + fin
+    bloc = tableau_en_ui(ecrit, schemas, question) if ecrit else ""
+    if bloc:
+        yield "\n" + bloc
