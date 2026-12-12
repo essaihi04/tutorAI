@@ -339,7 +339,9 @@ function statut(b) {
   return (S.acquis_ids || []).some(a => b.comps.includes(a)) ? 'acquis' : null;
 }
 // Les moments sont des pages (1 = la fiche, 2 = la page de l'élève) ; « fin » = la fiche entière écrite.
-function moments() { const m = { fiche: 1 }; BLOCS.forEach(b => { m[b.id] = 1; }); m.lacunes = 2; m.fin = 1; return m; }
+// 11/12/2026 : un moment croissant par bloc (le kit refuse un play_until dont le moment est <= time_s : avec tout a 1, la fiche restait sur le premier bloc)
+function moments() { const m = { fiche: 1 }; BLOCS.forEach((b, i) => { m[b.id] = 1 + .01 * (i + 1); }); m.lacunes = 2; m.fin = 1.9; return m; }
+const tempsFiche = () => S.page === 2 ? 2 : S.focus ? 1 + .01 * (BLOCS.findIndex(b => b.id === S.focus) + 1) : 1;
 function playUntil(p) {
   const nom = p.moment in moments() ? p.moment : null;
   if (!nom && !Number.isFinite(+p.time_s)) return;
@@ -390,7 +392,7 @@ const config = { id: 'transformations_deux_sens_bilan', version: '1.0', title: '
     set_parameters: { lacunes: '[{id: C1..C7, label, statut: non_acquis|partiel, reprendre_avec: [..]}] (bilan de l’élève)', acquis: '[labels acquis]', acquis_ids: '[C1, ..]' } } };
 const pont = protocole({ id: config.id, commandes, config,
   texte: 'Fiche « Ce qu’il faut retenir » du chapitre « Transformations chimiques s’effectuant dans les deux sens », sur une page (sept blocs : acides et bases (acide cède H⁺, base capte H⁺, couple AH/A⁻, AH ⇌ A⁻ + H⁺ ; l’eau dans deux couples) ; le pH (pH = −log[H₃O⁺], [H₃O⁺] = 10^(−pH), pH-mètre étalonné ; le signe moins) ; taux d’avancement final (tableau, x_max = C·V, x_f = [H₃O⁺]·V, τ = x_f/x_max, τ = 10^(−pH)/C ; τ = 1 totale, τ < 1 limitée) ; les deux sens (⇌, état d’équilibre : quantités constantes, équilibre dynamique) ; conductimétrie (σ = Σ λᵢ·[Xᵢ], σ = (λ(H₃O⁺) + λ(A⁻))·[H₃O⁺] ; [X] en mol/m³) ; dilution et nature de l’acide (plus diluée → τ plus grand ; τ dépend de l’acide) ; rédiger (équation avec ⇌, tableau, relation littérale, application numérique, conclusion τ < 1) ; chacun avec définition, formule encadrée, piège), puis la page de l’élève (ce qu’il lui reste à retravailler).',
-  etat: () => ({ simulation_status: 'paused', ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'bilan', time_s: S.page, parameters: { page: S.page, focus: S.focus, lacunes: S.lacunes ? S.lacunes.length : null }, moments: moments() }),
+  etat: () => ({ simulation_status: 'paused', ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'bilan', time_s: tempsFiche(), parameters: { page: S.page, focus: S.focus, lacunes: S.lacunes ? S.lacunes.length : null }, moments: moments() }),
   progression: () => S.page / 2,
   executer: (cmd, p) => ({ start: () => aller(1, 'start', 'bronsted'), reset: () => aller(1, 'reset', 'bronsted'), play_until: () => playUntil(p), set_parameters: () => setParameters(p),
     next: () => aller(2, 'next'), previous: () => aller(1, 'previous', null, true) })[cmd]?.() });

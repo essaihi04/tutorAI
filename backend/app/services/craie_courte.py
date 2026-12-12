@@ -17,6 +17,8 @@ import re
 MAX_MOTS = 10
 #: Au plus 6 lignes écrites par tableau, titre compris : au-delà, la colonne défile ou écrase la figure.
 MAX_LIGNES = 6
+#: Une ligne que la séance a déjà vérifiée entière (tableau propre du tuteur) peut aller jusque-là sans être coupée.
+MOTS_D_UNE_LIGNE_ENTIERE = 14
 
 #: La consigne du prompt, avec les mêmes nombres que le garde-fou.
 CONSIGNE_CRAIE = (
@@ -98,6 +100,13 @@ def raccourcir_lignes(lines: list, max_mots: int = MAX_MOTS, max_lignes: int = M
         ltype = str(ligne.get("type", "text")).lower().strip()
         contenu = ligne.get("content")
         compte = ltype in _SANS_COMPTE and isinstance(contenu, str) and contenu.strip()
+        if ltype in TYPES_DE_CRAIE and isinstance(contenu, str) and ligne.get("entiere") is True \
+                and compter_mots(contenu) <= MOTS_D_UNE_LIGNE_ENTIERE and ecrites < max_lignes:
+            # (12/12/2026) une ligne du tableau PROPRE du tuteur, déjà ramenée à une idée entière par la séance : la
+            # couper au dixième mot la terminait par « … » (« du côté qui en … »)
+            sortie.append({k: v for k, v in ligne.items() if k != "entiere"})
+            ecrites += 1
+            continue
         if ltype in TYPES_DE_CRAIE and isinstance(contenu, str):
             if ltype in ("title", "subtitle"):
                 court = contenu.strip() if compter_mots(contenu) <= max_mots else _premiers_mots(contenu.strip(), max_mots)

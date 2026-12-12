@@ -45,6 +45,11 @@ def _ligne_permise(ligne: Any) -> bool:
     if not isinstance(ligne, dict):
         return True
     t = str(ligne.get("type") or "").strip().lower()
+    if t == "graph":
+        # (12/12/2026, rejeu : la courbe de 1/x calculée par la séance était retirée ici.) Une courbe dont les points
+        # sont calculés par le serveur (`dessin_du_tuteur.ligne_courbe`) n'est pas un dessin du modèle : elle passe.
+        from app.services import dessin_du_tuteur
+        return dessin_du_tuteur.calculee_ici(ligne)
     if t in LIGNES_DESSIN:
         return False
     if t == "scientific":

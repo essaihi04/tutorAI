@@ -764,6 +764,11 @@ def _rewrite_ascii_genetics(text: str) -> str:
         # then monohybride zygote, then dihybride gamete, then monohybride gamete.
         seg = _RE_DIHYB_ZYGOTE.sub(_to_latex_dihyb_zygote, seg)
         seg = _RE_MONOHYB_ZYGOTE.sub(_to_latex_monohyb_zygote, seg)
+        # (12/12/2026, rejeu : « Sommet : x = -b/(2a) = 2 » s'affichait « −/ b/ (2a) », deux gamètes.) Dans une
+        # égalité, une barre suivie d'une parenthèse ou d'un nombre est une division, pas un gamète.
+        if "=" in text and re.search(r"/\s*[(\d]", seg):
+            out.append(seg)
+            continue
         seg = _RE_DIHYB_GAMETE.sub(_to_latex_dihyb_gamete, seg)
         # Monohybride gamete is dangerous (would match any ``X/`` in French
         # prose like ``et/ou``).  Only apply when the line already contains
@@ -798,6 +803,11 @@ _RE_DFRAC_GENOTYPE = re.compile(
 )
 
 
+_RE_FORMULE_PAS_GENOTYPE = re.compile(
+    r"[=≈≡<>≤≥^]|\\(?:lim|to|ln|exp|log|sqrt|approx|equiv|times|cdot|int|sum|pi|infty|Delta|tau|lambda|theta|sin|cos"
+    r"|tan|arg|mathrm|vec|text)\b")
+
+
 def _promote_diploid_genotype(text: str) -> str:
     """Rewrite single-bar `\\dfrac{A}{a}` → double-bar `\\dfrac{A}{\\overline{a}}`.
 
@@ -808,10 +818,17 @@ def _promote_diploid_genotype(text: str) -> str:
     """
     if not text or not isinstance(text, str) or "\\dfrac" not in text:
         return text or ""
+    # (12/12/2026, vu au tableau du tuteur : « lim 1/x » écrit avec une barre sur x, 1/x̄.) Une FORMULE de maths ou
+    # de physique n'est pas un génotype : une égalité, une limite, un nombre, une dérivée (dq/dt) gardent leur fraction.
+    if _RE_FORMULE_PAS_GENOTYPE.search(text):
+        return text
 
     def _repl(m: re.Match) -> str:
         num = m.group(1)
         denom = m.group(2).strip()
+        if re.fullmatch(r"[\d\s.,]+", num.strip()) or re.fullmatch(r"[\d\s.,]+", denom) \
+                or re.fullmatch(r"d[a-zA-Z]", denom):
+            return m.group(0)
         if not denom:                          # gamete → keep haploid
             return m.group(0)
         if "\\overline" in denom or "\\underline" in denom:
@@ -2708,6 +2725,8 @@ class SessionHandler:
         self._profil_seulement = None
         # l'état de l'étape du cours vaut pour CE tour seulement (toute sortie anticipée plus bas le laisse vide)
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
+        self._tableau_propre = ""
+        self._schemas_du_tour = []
         apres_hors_programme, self._hors_programme_avant = getattr(self, "_hors_programme_avant", False), False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
@@ -3492,6 +3511,8 @@ class SessionHandler:
         un). « واخا » : la diapositive suivante du plan. Notion finie : un exercice jamais ouvert est proposé.
         Renvoie la compétence du tour ; prépare `_tour_etape`, `_bloc_etape`, `_figure_etape`."""
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
+        self._tableau_propre = ""
+        self._schemas_du_tour = []
         self._fin_du_tour = ""
         self._arreter_les_gestes()
         try:
@@ -3553,7 +3574,12 @@ class SessionHandler:
             # (09/12/2026, relecture SVT) « بغيت ندوز ل les primitives » pendant un QCM n'est pas une réponse au QCM : le
             # tuteur refusait de changer de cours et disait « c'est la bonne réponse » à un élève qui n'avait rien répondu
             change_de_cours = not meme_cours and ec.veut_changer(demande, comp)
+            # (11/12/2026, simulé) « ما فهمتش » pendant un QCM n'est pas une réponse au QCM : il recevait le verdict du
+            # QCM au lieu d'une autre explication de sa question
+            from app.services import retour_comprehension as _rcp
+            pas_compris = bool(_rcp._RE_PAS_LIBRE.search(demande or "")) and not accepte
             if (pose and d and pose["diapo"]["id"] == d["id"] and not nouvelle and not accepte and not change_de_cours
+                    and not pas_compris
                     and not ec.question_sur_la_diapo(demande) and not ec.dit_avoir_fini(demande)):
                 juste = ec.verdict_qcm(pose["qcm"], demande)
                 self._marquer_faite(d)
@@ -3592,6 +3618,7 @@ class SessionHandler:
 
             # 3. quelle diapositive ?
             suite = False
+            trouvee_par_ses_mots = True          # faux : aucune diapositive ne porte les mots de sa question
             if en_attente:
                 pass                                   # la diapositive qui attendait derrière la proposition
             elif meme_cours and accepte and not nouvelle:
@@ -3627,12 +3654,15 @@ class SessionHandler:
                 if reprise:
                     suite = True
                     _safe_log(f"[Cours] retour au cours {reprise['deck_id']} : reprise après « {quittee['titre'][:40]} »")
-                d = reprise or (
-                    ec.pour_la_demande(comp, demande)
-                    or ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
+                par_ses_mots = None if reprise else ec.pour_la_demande(comp, demande)
+                trouvee_par_ses_mots = bool(reprise or par_ses_mots)
+                d = reprise or par_ses_mots or (
+                    ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
                     or ec.premiere_de_la_competence(comp, faites))
             elif nouvelle:
-                d = ec.pour_la_demande(comp, demande, d) or (
+                par_ses_mots = ec.pour_la_demande(comp, demande, d)
+                trouvee_par_ses_mots = bool(par_ses_mots)
+                d = par_ses_mots or (
                     d if d["competence"] == comp.get("id") else ec.premiere_de_la_competence(comp, faites))
             if avant and d and avant["deck_id"] != d["deck_id"]:
                 self.__dict__.setdefault("_diapos_quittees", {})[avant["deck_id"]] = avant      # pour y revenir
@@ -3668,12 +3698,26 @@ class SessionHandler:
                 entree = (f"ENTRÉE : il pose une question sur ce qui est à l'écran (« {demande.strip()[:40]} ») : "
                           "réponds-y DIRECTEMENT en deux ou trois phrases, sur la même figure (la raison s'il demande "
                           "pourquoi, UN exemple simple s'il en demande un). Ne réexplique pas toute la diapositive.")
+            elif not change and nouvelle:
+                entree = ""                           # la consigne « question d'abord » du bloc suffit
             elif not change:
-                entree = ("ENTRÉE : il revient sur la même diapositive (il n'a pas compris ou il précise) : réexplique "
-                          "AUTREMENT, plus simplement, avec un exemple de tous les jours. Les mots techniques restent EN "
-                          "FRANÇAIS comme à l'écran (« le glucose », « les liaisons », jamais « الغلوكوز », « الروابط »).")
+                entree = ec.entree_pas_compris(getattr(self, "_question_du_cours", "") if pas_compris else "",
+                                               int(getattr(self, "_cycle_reprise", 0) or 1))
             else:
                 entree = "ENTRÉE : réponds d'abord à sa question en une phrase, puis la diapositive."
+            # (11/12/2026, 93 tours simulés) la QUESTION de l'élève d'abord : la diapositive vient en appui. Gardée pour
+            # le « ما فهمتش » d'après, qui porte sur la réponse à cette question, pas sur la diapositive.
+            question = ""
+            if nouvelle and not suite and not en_attente:
+                question = self._question_du_cours = (demande or "").strip()[:200]
+            elif pas_compris and not change:
+                question = getattr(self, "_question_du_cours", "")
+                precise = _rcp._RE_PAS_LIBRE.sub(" ", demande or "").strip(" ،,.؟?!")
+                if question and len(precise) >= 6 and precise not in question:
+                    # « ما فهمتش منين جاو 8 H+ » : ce qu'il n'a pas compris, précisément
+                    question = f"{question} — il n'a pas compris ceci : {precise}"[:260]
+            elif change:
+                self._question_du_cours = ""
             if pose and suite:
                 # il a dit « واخا » sans répondre au QCM : ce n'est pas une réponse fausse
                 bonne = pose["qcm"]["options"][pose["qcm"]["correct"]]
@@ -3698,8 +3742,48 @@ class SessionHandler:
                 self._debut_du_tour, entree = ec.entree_rappel(_sl.quand_en_darija(jours), ec.suivante(d, faites))
                 self._phrases_du_tour = 3
                 _safe_log(f"[Cours] {d['id']} déjà expliquée il y a {jours} jour(s) : rappel court")
+            if question and nouvelle:
+                # (11/12/2026, l'utilisateur) « ne pas répéter une chose déjà répondue comme si elle n'avait jamais été
+                # expliquée » : la même question, déjà posée dans cette séance, aujourd'hui, hier, ce mois
+                try:
+                    from app.services import fil_des_seances, seances_libres as _slf
+                    fil_evs = self._fil_lu()
+                    deja = fil_des_seances.deja_explique(question, fil_evs, seance=self._fil_seance)
+                    if deja and not self._debut_du_tour:
+                        entree += fil_des_seances.consigne_deja(deja, _slf.quand_en_darija(deja["jours"]))
+                        _safe_log(f"[Mémoire] question déjà posée ({deja['tiroir']}, {deja['jours']} j) : rappel court")
+                    fil_evs.append(fil_des_seances.noter(str(self.student_id), question, ec.competence_de(d) or comp, d,
+                                                         self._fil_seance))
+                except Exception as ex:  # noqa: BLE001
+                    _safe_log(f"[Mémoire] question non gardée : {ex}")
             self._qcm_du_tour = d["qcm"] if qcm else None
-            self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm)
+            hors_diapo = bool(question) and not trouvee_par_ses_mots
+            # (11/12/2026) son propre tableau : aucune diapositive ne porte la réponse (« oui »), ou il demande un
+            # calcul, une équation que la figure ne montre peut-être pas (« si_besoin »)
+            if question and ec.a_ecrire(question):
+                hors_diapo = True              # un calcul, une équation : il l'écrit lui-même, la figure en appui
+            self._tableau_propre = "oui" if hors_diapo else ""
+            self._schemas_du_tour = []
+            self._question_du_tableau = question if self._tableau_propre else ""
+            self._question_ouverte = ec.question_ouverte(question)       # rien à nier : pas de « لا » en tête
+            if self._tableau_propre:
+                # (11/12/2026) ce qui se DESSINE sur son tableau : un schéma déjà prêt qui porte les mots de la
+                # question (il n'en ouvre aucun autre), ou la courbe d'une fonction, calculée par la séance
+                try:
+                    from app.services import dessin_du_tuteur
+                    self._schemas_du_tour = dessin_du_tuteur.schemas_proposes(question, ec.competence_de(d) or comp)
+                    if self._schemas_du_tour:
+                        _safe_log(f"[Cours] schémas proposés pour son tableau : {[x['id'] for x in self._schemas_du_tour]}")
+                except Exception as ex:  # noqa: BLE001
+                    _safe_log(f"[Cours] schémas non proposés : {ex}")
+            self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm, question=question,
+                                                   hors_diapo=hors_diapo, tableau=self._tableau_propre,
+                                                   schemas=self._schemas_du_tour)
+            if self._tableau_propre:
+                _safe_log(f"[Cours] tableau du tuteur permis ({self._tableau_propre})")
+            if question:
+                _safe_log(f"[Cours] question d'abord (« {question[:40]} ») ; diapositive "
+                          f"{'trouvée par ses mots' if trouvee_par_ses_mots else 'gardée faute de mieux'}")
             self._fin_du_tour = ec.fin_du_tour("explique", d, ec.suivante(d, faites), self._qcm_du_tour)
             return ec.competence_de(d) or comp
         except Exception as ex:  # noqa: BLE001
@@ -3719,8 +3803,8 @@ class SessionHandler:
             from app.services import enchainement_cours as ec
             d = getattr(self, "_diapo", None)
             if (self.session_mode != "libre" or getattr(self, "_tour_etape", None) != "explique" or not d
-                    or not d.get("figure")):
-                return
+                    or not d.get("figure") or getattr(self, "_tableau_propre", "") == "oui"):
+                return                         # il écrit sur son tableau : la scène de la diapositive ne bouge pas
             gestes = ec.gestes_du_tour(d, texte)
             if not gestes:
                 return
@@ -3838,6 +3922,31 @@ class SessionHandler:
                 self._questions_repondues = []
         return self._questions_repondues
 
+    def _fil_lu(self) -> list:
+        """Les questions de l'élève, par durée (services/fil_des_seances.py) : lues une fois par séance, après avoir
+        compacté celles de plus de trente jours."""
+        if "_fil_questions" not in self.__dict__:
+            self._fil_seance = str(time.time_ns())
+            try:
+                from app.services import fil_des_seances
+                retirees = fil_des_seances.compacter(str(self.student_id))
+                if retirees:
+                    _safe_log(f"[Mémoire] {retirees} question(s) de plus de trente jours résumée(s) par mois et par cours")
+                self._fil_questions = fil_des_seances.lire(str(self.student_id))
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Mémoire] questions de l'élève illisibles : {ex}")
+                self._fil_questions = []
+        return self._fil_questions
+
+    def _bloc_fil(self) -> str:
+        try:
+            from app.services import fil_des_seances
+            evs = self._fil_lu()
+            return fil_des_seances.bloc_prompt(evs, seance=self._fil_seance)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Mémoire] bloc non construit : {ex}")
+            return ""
+
     def _bloc_questions_repondues(self) -> str:
         from app.services import questions_repondues
         comp = getattr(self, "_competence_du_tour", None) or {}
@@ -3849,6 +3958,10 @@ class SessionHandler:
             bloc += (f"\n⚠️ Au tour précédent, tu as reposé « {reposee['question'][:160]} », que l'élève avait DÉJÀ bien "
                      f"répondue (« {reposee['reponse'][:80]} »). S'il le signale ou répond pareil : reconnais-le, "
                      "félicite-le en une phrase, et passe à une question nouvelle ou à la suite.")
+        if self.session_mode == "libre":
+            fil = self._bloc_fil()                 # (11/12/2026) ses questions à lui, de cette séance aux mois passés
+            if fil:
+                bloc = f"{bloc}\n\n{fil}" if bloc else fil
         return bloc
 
     def _bloc_phrases_profs(self) -> str:
@@ -5412,6 +5525,10 @@ class SessionHandler:
 📖 {ex_ref}
 ❓ {q_ref}
 """
+            # (11/12/2026, l'utilisateur) le numéro de la question et de l'exercice sur son tableau, avec l'année et
+            # la session pour un sujet du national
+            from app.services import numero_au_tableau
+            exam_view_block += numero_au_tableau.consigne(v)
             if exam_context and getattr(self, "_tour_aide_question", False):
                 # 05/12/2026 : « Aide au tableau » — l'introduction, les questions d'avant en résumé, la question
                 # affichée et son explication préparée ; jamais les questions suivantes (services/aide_question.py).
@@ -5794,7 +5911,8 @@ RÈGLES:
                 # long historique faisait répéter la diapositive d'avant (11 tours sur 47 en SVT simulée)
                 messages_du_tour = self.conversation_history[-4:] if etape_tenue else self.conversation_history
                 _d_ecran = getattr(self, "_diapo", None)
-                if etape_tenue and self._tour_etape == "explique" and _d_ecran and messages_du_tour                         and messages_du_tour[-1].get("role") == "user" and isinstance(messages_du_tour[-1].get("content"), str):
+                if etape_tenue and self._tour_etape == "explique" and _d_ecran and messages_du_tour \
+                        and getattr(self, "_tableau_propre", "") != "oui"                         and messages_du_tour[-1].get("role") == "user" and isinstance(messages_du_tour[-1].get("content"), str):
                     # (09/12/2026, relecture des trois matières : après « واخا », une réponse sur six continuait la
                     # diapositive d'avant) ce qui est à l'écran est redit DANS le message de l'élève, là où le modèle
                     # regarde le plus ; l'historique gardé n'est pas touché
@@ -5846,7 +5964,12 @@ RÈGLES:
                         debut=(getattr(self, "_debut_du_tour", "") if self._tour_etape in ("explique", "retour_qcm")
                                else ""),
                         autre_chose=(lambda ph, _v=_voc: enchainement_cours.parle_d_autre_chose(ph, _v))
-                        if _controle else None)
+                        if _controle and getattr(self, "_tableau_propre", "") != "oui" else None,
+                        tableau=bool(self._tour_etape == "explique" and getattr(self, "_tableau_propre", "")),
+                        schemas=getattr(self, "_schemas_du_tour", None) or (),
+                        question=getattr(self, "_question_du_tableau", "") or "",
+                        sans_non=bool(self._tour_etape == "explique"
+                                      and getattr(self, "_question_ouverte", False)))
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
@@ -7825,20 +7948,36 @@ RÈGLES :
         pas en fabriquer un (cf. `humanisation.tableau_qui_donne_la_reponse`).
         """
         
+        if (exam_context or getattr(self, "_tour_exam_context", False)) and isinstance(self.current_exam_view, dict):
+            # (11/12/2026, l'utilisateur) le titre du tableau porte l'exercice, la question, l'année et la session
+            try:
+                from app.services import numero_au_tableau
+                ai_response = numero_au_tableau.numeroter(ai_response, self.current_exam_view)
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Tableau] numéro non ajouté : {ex}")
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         # 08/12/2026 : la réponse entière au journal (une ligne), pour vérifier la langue et le style de toute la séance
         _safe_log("[Réponse complète] " + re.sub(r"\s*\n\s*", " ⏎ ", ai_response or "")[:6000])
         self._lancer_les_gestes(ai_response or "")
         tour_etape = getattr(self, "_tour_etape", None) if self.session_mode == "libre" else None
+        tableau_du_tuteur = ""
         if tour_etape and not exam_context:
             from app.services import enchainement_cours
+            if tour_etape == "explique" and getattr(self, "_tableau_propre", ""):
+                # (11/12/2026) son propre tableau, permis ce tour et mis en forme par la séance (`tableau_en_ui`) : il
+                # n'est pas « écrit en trop », il s'ouvre après la réponse
+                m_tab = re.search(r"<ui>\{.*?\}</ui>\s*$", ai_response or "", re.S)
+                if m_tab and '"show_board"' in m_tab.group(0):
+                    tableau_du_tuteur, ai_response = m_tab.group(0).strip(), ai_response[:m_tab.start()]
             propre, retire, question = enchainement_cours.nettoyer_reponse(ai_response or "", tour_etape)
             if retire:
                 _safe_log(f"[Cours][ALERTE] écrit en trop pendant l'étape ({tour_etape}), non exécuté : {', '.join(retire)}")
             if question:
                 _safe_log(f"[Cours][ALERTE] question orale posée malgré la consigne ({tour_etape}) : « {question[:120]} »")
-            ai_response = propre
+            ai_response = propre + ("\n" + tableau_du_tuteur if tableau_du_tuteur else "")
+            if tableau_du_tuteur:
+                _safe_log("[Cours] tableau du tuteur gardé : il s'ouvre après la réponse")
         banque_ouverte = False
         self._exercice_ouvert_ce_tour = False
         scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace
@@ -7868,7 +8007,7 @@ RÈGLES :
                     _safe_log(f"[Cours] figure {choix} choisie en plus de celle de la diapositive : non ouverte")
                 choix = None
                 ai_response = banque.BALISE_MONTRER.sub("", ai_response or "")
-                banque_ouverte = True
+                banque_ouverte = not tableau_du_tuteur      # son tableau, permis ce tour, n'est pas supprimé
             if exam_context and getattr(self, "_animation_examen", None):
                 # 06/12/2026 : la scène préparée de la question est déjà ouverte (avant la réponse) ; elle reste à
                 # l'écran. Pas d'autre figure, et le tableau attend la suite (<suite>) : il la remplacerait.

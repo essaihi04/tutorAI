@@ -86,6 +86,8 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Protéine | [proteine.md](proteine.md) | `proteine` |
 | Levure | [levure.md](levure.md) | `levure` |
 | Personne (saine, malade) | [personne.md](personne.md) | `personne` |
+| Moustique Culex (vol, posé, mort) | [moustique.md](moustique.md) | `moustique` |
+| Acétylcholinestérase, acétylcholine, carbamate | [acetylcholinesterase.md](acetylcholinesterase.md) | `enzymeAChE`, `acetylcholine`, `choline`, `acetate`, `carbamate` |
 | Bécher | [becher.md](becher.md) | `becher` |
 | Montage à reflux (ballon, réfrigérant, chauffe-ballon, potence) | [montage-reflux.md](montage-reflux.md) | `Lexique.chimie.montageReflux`, `ballon`, `refrigerant`, `chauffeBallon` |
 | CCM (plaque, cuve, capillaire, lampe UV) | [ccm.md](ccm.md) | `Lexique.chimie.plaque`, `cuve`, `cuveDevant` |

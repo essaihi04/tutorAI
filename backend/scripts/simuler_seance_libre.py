@@ -102,12 +102,14 @@ def _etat(sid: str, decks: set) -> dict:
     """Ce que les AUTRES modes voient de l'élève : par cours, la part vue et les compétences ; les exercices."""
     from app.services import banque_exercices, profil_eleve
     p = profil_eleve.profil(sid)
+    # (11/12/2026) un rappel espacé ou une reprise de séance n'ont pas de « cours » : `a['cours']` faisait planter le
+    # scénario profil_cours_lacunes (KeyError)
     return {"cours": {k: {"vu_pourcent": v["vu_pourcent"], **v["competences"],
                           "lacunes": [c["id"] for c in v["lacunes"]],
                           "prochaine_diapo": (v.get("prochaine_diapo") or {}).get("id") if isinstance(v.get("prochaine_diapo"), dict) else v.get("prochaine_diapo")}
                       for k, v in p["cours"].items() if not decks or k in decks},
             "exercices": {k: v["statut"] for k, v in banque_exercices.statuts(sid).items()},
-            "a_faire": [f"{a['type']} {a['cours']} {a.get('competence') or ''}".strip() for a in p["a_faire"][:6]]}
+            "a_faire": [f"{a['type']} {a.get('cours') or a.get('matiere') or ''} {a.get('competence') or ''}".strip() for a in p["a_faire"][:6]]}
 
 
 class WS:
@@ -356,6 +358,8 @@ async def main(sortie: str, noms: list[str]) -> None:
     from app.services import resultats_exercices, stats_cours
     stats_cours.DOSSIER = tmp / "stats"
     resultats_exercices.DOSSIER = tmp / "resultats"
+    from app.services import fil_des_seances
+    fil_des_seances.DOSSIER = tmp / "fil"
 
     # la voix n'est jamais produite (ni GPU ni service) : on garde seulement le texte qui lui serait envoyé
     async def muet(self, texte="", *a, **k):

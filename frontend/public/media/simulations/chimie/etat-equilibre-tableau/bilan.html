@@ -341,7 +341,9 @@ function statut(b) {
   return (S.acquis_ids || []).some(a => b.comps.includes(a)) ? 'acquis' : null;
 }
 // Les moments sont des pages (1 = la fiche, 2 = la page de l'élève) ; « fin » = la fiche entière écrite.
-function moments() { const m = { fiche: 1 }; BLOCS.forEach(b => { m[b.id] = 1; }); m.lacunes = 2; m.fin = 1; return m; }
+// 11/12/2026 : un moment croissant par bloc (le kit refuse un play_until dont le moment est <= time_s : avec tout a 1, la fiche restait sur le premier bloc)
+function moments() { const m = { fiche: 1 }; BLOCS.forEach((b, i) => { m[b.id] = 1 + .01 * (i + 1); }); m.lacunes = 2; m.fin = 1.9; return m; }
+const tempsFiche = () => S.page === 2 ? 2 : S.focus ? 1 + .01 * (BLOCS.findIndex(b => b.id === S.focus) + 1) : 1;
 function playUntil(p) {
   const nom = p.moment in moments() ? p.moment : null;
   if (!nom && !Number.isFinite(+p.time_s)) return;
@@ -392,7 +394,7 @@ const config = { id: 'etat_equilibre_bilan', version: '1.0', title: 'Ce qu’il 
     set_parameters: { lacunes: '[{id: C1..C7, label, statut: non_acquis|partiel, reprendre_avec: [..]}] (bilan de l’élève ; C1 quotient, C2 etat_initial, C3 equilibre, C4 constante, C5 mesures, C6 facteurs, C7 redaction)', acquis: '[labels acquis]', acquis_ids: '[C1, ..]' } } };
 const pont = protocole({ id: config.id, commandes, config,
   texte: 'Fiche « Ce qu’il faut retenir » du chapitre « État d’équilibre d’un système chimique », sur une page (sept blocs : le quotient de réaction (aA + bB ⇌ cC + dD, Qr = [C]^c·[D]^d divisé par [A]^a·[B]^b, produits en haut et réactifs en bas, concentrations en mol/L, eau solvant et solides absents, sans unité) ; l’état initial (Qr,i ; acide dans l’eau : Qr,i = 0 ; mélange : concentrations après mélange, [X]i = n/V_T) ; l’état d’équilibre (Qr,éq ; Qr,éq = 10^(−2pH) divisé par (C − 10^(−pH)) ; exemple 1,57·10⁻⁵) ; la constante K (K = Qr,éq, ne dépend que de la température ; acide éthanoïque K = 1,6·10⁻⁵ à 25 °C ; réaction inverse K’ = 1/K = 6,3·10⁴) ; mesurer K (K = C·τ² divisé par (1 − τ) ; pH ou σ ; σ = (λ(H₃O⁺) + λ(A⁻))·[H₃O⁺] ; ⚠ mol/m³ → mol/L) ; de quoi dépend τ (de K et de C ; diluer : τ augmente, K ne change pas) ; rédiger (expression littérale, tableau, application numérique, résultat sans unité) ; chacun avec définition, formule encadrée, piège ; les fractions sont écrites avec une barre dessinée), puis la page de l’élève (ce qu’il lui reste à retravailler).',
-  etat: () => ({ simulation_status: 'paused', ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'bilan', time_s: S.page, parameters: { page: S.page, focus: S.focus, lacunes: S.lacunes ? S.lacunes.length : null }, moments: moments() }),
+  etat: () => ({ simulation_status: 'paused', ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'bilan', time_s: tempsFiche(), parameters: { page: S.page, focus: S.focus, lacunes: S.lacunes ? S.lacunes.length : null }, moments: moments() }),
   progression: () => S.page / 2,
   executer: (cmd, p) => ({ start: () => aller(1, 'start', 'quotient'), reset: () => aller(1, 'reset', 'quotient'), play_until: () => playUntil(p), set_parameters: () => setParameters(p),
     next: suivant, previous: precedent })[cmd]?.() });

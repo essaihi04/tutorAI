@@ -484,6 +484,21 @@
       return { x: nx, y: ny, width: nw, height: nh };
     } catch (_) { return rect; }
   }
+  /** La boîte de l'encre réellement tracée par la craie `cr` dans `rect` (px de la page) ; null si rien n'y est tracé. */
+  function encreDe(cr, rect) {
+    if (!cr || !cr.canvas || !rect) return null;
+    try {
+      const cv = cr.canvas, br = cv.getBoundingClientRect(), d = cv.width / Math.max(1, br.width);
+      const x0 = Math.max(0, Math.floor((rect.x - br.left) * d)), y0 = Math.max(0, Math.floor((rect.y - br.top) * d));
+      const x1 = Math.min(cv.width, Math.ceil((rect.x + rect.width - br.left) * d)), y1 = Math.min(cv.height, Math.ceil((rect.y + rect.height - br.top) * d));
+      if (x1 <= x0 || y1 <= y0) return null;
+      const px = cv.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data, w = x1 - x0;
+      let l = Infinity, t = Infinity, r = -1, b = -1;
+      for (let i = 3, k = 0; i < px.length; i += 4, k++) if (px[i] > 60) { const X = k % w, Y = (k / w) | 0; if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > b) b = Y; }
+      if (r < 0) return null;
+      return { x: br.left + (x0 + l) / d, y: br.top + (y0 + t) / d, width: (r - l + 1) / d, height: (b - t + 1) / d };
+    } catch (_) { return null; }
+  }
   /** Vrai si la toile du repère porte de la craie dans la boîte `b` (px de la page). */
   function encreDans(id, b) {
     const cr = REPERES[id] && REPERES[id].craie; if (!cr || !cr.canvas) return false;
@@ -494,7 +509,7 @@
       if (x1 <= x0 || y1 <= y0) return false;
       const px = cv.getContext('2d').getImageData(x0, y0, x1 - x0, y1 - y0).data;
       for (let i = 3; i < px.length; i += 4) if (px[i] > 60) return true;
-    } catch (_) { /* toile illisible */ }
+    } catch (_) { return true; /* toile illisible : on ne peut pas dire qu'elle est vide */ }
     return false;
   }
   /** Marge de chaque côté : petite, et au plus la moitié de l'écart avec le voisin le plus proche. */
@@ -522,6 +537,11 @@
   /** Entoure un repère à la craie pendant `duree` ms : le professeur vient de le montrer. */
   function surligner(id, duree = 4500) {
     const rect = serrer(id, rectRepere(id)); if (!rect) return false;
+    // (12 décembre 2026, l'utilisateur : « il encadre une zone encore vide, la notion vient d'après ») un repère dessiné
+    // à la craie n'est entouré que lorsque la craie a écrit dans sa boîte ; l'appelant guette son arrivée. Une boîte
+    // restée vide n'est jamais entourée (toile illisible : on ne peut pas savoir, on entoure comme avant)
+    if (REPERES[id] && REPERES[id].craie && REPERES[id].craie.canvas
+        && !encreDans(id, { l: rect.x, t: rect.y, r: rect.x + rect.width, b: rect.y + rect.height })) return false;
     document.querySelectorAll('.repere-anneau').forEach((el) => el.remove());
     const voisins = obstacles(id, rect), m = marges(id, rect, voisins);
     const w = rect.width + m.l + m.r, h = rect.height + m.t + m.b;
@@ -614,14 +634,22 @@
         const vu = n.vu ?? t;
         if (n.bout && t - vu < 150) continue;      // peut-être le début d'un nombre plus long, encore en train de s'écrire
         if (petit && t - vu > RECENT_MS) continue;
-        if (!mieux || vu > mieux.vu + 60 || (Math.abs(vu - mieux.vu) <= 60 && (n.ligne > mieux.ligne || (n.ligne === mieux.ligne && n.ordre < mieux.ordre)))) mieux = { ...n, vu };
+        if (!mieux || vu > mieux.vu + 60 || (Math.abs(vu - mieux.vu) <= 60 && (n.ligne > mieux.ligne || (n.ligne === mieux.ligne && n.ordre < mieux.ordre)))) mieux = { ...n, vu, cr };
       }
     });
     // pas encore écrit : la craie y arrive (la commande de l'étape vient de partir), on réessaie pendant 1,5 s
     if (!mieux) { if (essai < 10) setTimeout(() => direNombre(p, essai + 1), 150); return false; }
-    const mg = 4, el = document.createElement('div');
+    // (12 décembre 2026) le halo se serre sur l'encre du nombre (la boîte typographique descend sous la ligne de base) ;
+    // un petit nombre (indice, exposant, graduation) reçoit un trait dessous : aucun cadre ne passe sur le chiffre
+    const g = encreDe(mieux.cr, mieux) || mieux, el = document.createElement('div');
     el.className = 'nombre-dit'; el.setAttribute('aria-hidden', 'true');
-    Object.assign(el.style, { left: (mieux.x - mg + scrollX) + 'px', top: (mieux.y - mg + scrollY) + 'px', width: (mieux.width + 2 * mg) + 'px', height: (mieux.height + 2 * mg) + 'px' });
+    if (mieux.height < 18) {
+      el.classList.add('souligne');
+      Object.assign(el.style, { left: (g.x - 3 + scrollX) + 'px', top: (g.y - 1 + scrollY) + 'px', width: (g.width + 6) + 'px', height: (g.height + 5) + 'px' });
+    } else {
+      const mg = 5, w = Math.max(16, g.width + 2 * mg), h = Math.max(16, g.height + 2 * mg);
+      Object.assign(el.style, { left: (g.x + g.width / 2 - w / 2 + scrollX) + 'px', top: (g.y + g.height / 2 - h / 2 + scrollY) + 'px', width: w + 'px', height: h + 'px' });
+    }
     document.body.append(el);
     setTimeout(() => el.remove(), 3200);
     // le lecteur l'apprend : il n'envoie le doigt du tuteur que sur un nombre vraiment allumé
@@ -631,6 +659,7 @@
   }
 
   const COMMANDES_POINTAGE = ['highlight', 'point', 'montrer', 'show'];
+  let GUET = 0;                                                           // le dernier pointage qui guette sa craie
   const cibleDe = (p) => p && (p.target || p.repere || p.element || p.id || p.variant_id);
 
   /** Écrit `texte` dans `el` lettre par lettre (annule une écriture en cours sur le même élément). */
@@ -771,12 +800,17 @@
       if (cmd === 'dit') { direNombre(p); return; }   // la voix dit un nombre : il s'allume où il est écrit
       // le doigt sur le nombre dit : la lueur le montre déjà, pas d'anneau de craie en plus
       if (COMMANDES_POINTAGE.includes(cmd) && cibleDe(p) === 'nombre_dit') { noter('highlight', { target: 'nombre_dit' }); return; }
+      if (COMMANDES_POINTAGE.includes(cmd)) GUET++;                         // le guet d'un pointage d'avant s'arrête
       let pointage = COMMANDES_POINTAGE.includes(cmd) && surligner(cibleDe(p));
-      // Repère pas encore dessiné (la simulation court vers son moment) : on l'entoure dès qu'il paraît, jusqu'à 3 s
+      // Repère pas encore dessiné (la simulation court vers son moment) : on l'entoure dès qu'il paraît, jusqu'à 12 s
       // (17 novembre 2026 — jamais d'anneau ailleurs, jamais de bouton enfoncé à sa place).
       if (COMMANDES_POINTAGE.includes(cmd) && !pointage && cibleDe(p)) {
-        const id = cibleDe(p), debut = Date.now();
-        const guetter = () => { if (!surligner(id) && Date.now() - debut < 3000) setTimeout(guetter, 120); };
+        const id = cibleDe(p), debut = Date.now(), tour = ++GUET;
+        const guetter = () => {
+          if (tour !== GUET) return;                                         // un autre pointage est venu depuis
+          if (surligner(id)) return;
+          if (Date.now() - debut < 12000) setTimeout(guetter, 120);                // au-delà, la voix est passée à autre chose
+        };
         setTimeout(guetter, 120);
         pointage = true;
       }

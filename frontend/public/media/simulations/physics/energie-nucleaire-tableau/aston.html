@@ -232,8 +232,11 @@ function dessiner(c) {
   for (const z of ['fusion', 'stable', 'fission']) c.repere('zone_' + z, PX(ZONES[z][0]), O.y + 2, PX(ZONES[z][1]) - PX(ZONES[z][0]), BAS - O.y - 2,
     { fusion: 'zone de la fusion : noyaux légers (A < 20 environ)', stable: 'zone des noyaux stables (20 < A < 190 environ)', fission: 'zone de la fission : noyaux lourds (A > 190 environ)' }[z]);
   const boite = (a, b, m = 10) => [Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m - 14, Math.abs(a[0] - b[0]) + 2 * m, Math.abs(a[1] - b[1]) + 2 * m + 14];
-  c.repere('fleche_fusion', ...boite(...FL_FUSION), 'la flèche « fusion » : des noyaux légers vers le creux');
-  c.repere('fleche_fission', ...boite(...FL_FISSION), 'la flèche « fission » : des noyaux lourds vers le creux');
+  // (11 décembre 2026) Les deux flèches ne sont pointables qu'une fois tracées : avant, l'anneau entourait un vide.
+  if (M.fleches !== undefined && S.t >= M.fleches - .3) {
+    c.repere('fleche_fusion', ...boite(...FL_FUSION), 'la flèche « fusion » : des noyaux légers vers le creux');
+    c.repere('fleche_fission', ...boite(...FL_FISSION), 'la flèche « fission » : des noyaux lourds vers le creux');
+  }
   for (const [k, n] of [[1, S.n1], [2, S.n2]]) {
     c.repere('point_' + k, PX(n.A) - 9, PY(n.ea) - 9, 18, 18, `point ${k} : ${n.sym}, A = ${n.A} ; −E_ℓ/A = −${fr(n.ea, 2)} MeV/nucléon`);
     c.repere('poignee_' + k, PX(n.A) - 16, PY(n.ea) - 16, 32, 32, `poignée ${k} : glisse-la sur la courbe (${n.sym})`);

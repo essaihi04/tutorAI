@@ -314,6 +314,7 @@ const dessins = {
     c.direct(() => {
       const t = S.t; front(c, G.y0 + 10, G.y0 + G.K + 30, false);
       if (t < ARRET - 1e-6) return;
+      c.repere('vue_photo', G.X0 - 6, G.y0 - G.K - 30, X(L) - G.X0 + 40, 2 * G.K + 60, 'la photo de la corde : la corde figée');
       // La photo : un motif colorié de crête à crête, la règle dessous.
       const cr = sur(t, T / 4), xa = proche(cr, 0.5), xb = xa + LAMBDA;
       surlignerMotif(c.ctx, t, xa, xb);
@@ -400,6 +401,7 @@ const dessins = {
       front(c, G.y0 + 10, G.y0 + G.K + 30, false);
       pointCorde(c, S.xM, 'M', 'rouge', true); pointCorde(c, S.xP, 'P', 'violet', true);
       coteH(c, X(Math.min(S.xM, S.xP)), X(Math.max(S.xM, S.xP)), yc, `MP = ${fm(d)} m`, { dessous: true });
+      c.repere('distance_mp', X(Math.min(S.xM, S.xP)) - 6, yc - 16, Math.abs(X(S.xP) - X(S.xM)) + 12, 40, 'la distance MP');
       ecrire(c, `⟦MP|λ⟧ = ⟦${fm(d)}|${fr(LAMBDA)}⟧ = ${fn(q)}`, X((S.xM + S.xP) / 2), yF, { couleur: 'vert', align: 'center', taille: TF(18) });
       // Figé avec M en haut : les creux qui suivent M sont numérotés 1, 2, 3 (0,5 λ ; 1,5 λ ; 2,5 λ de M).
       if (fige() && tt >= S.xM / V && Math.sin(2 * Math.PI * (tt - S.xM / V) / T) > 0.97) {

@@ -114,6 +114,7 @@ def competences() -> tuple:
 def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
             _sans_chapitre_s2: bool = False, matiere_sure: bool = True) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
+    demande = elargie(demande)                               # « λ », « Qr », « MnO4- » : les mots de leur cours
     m_demande = banque.mots(demande) - _MOTS_DE_METHODE      # « avec le dessin » ne nomme aucune notion
     m_contexte = banque.mots(contexte) - m_demande - _MOTS_DE_METHODE
     if not m_demande and not m_contexte:
@@ -197,8 +198,47 @@ _MOTS_DE_METHODE = frozenset(banque.mots(
     "visuel visuels photo photos vidéo vidéos video videos رسم الرسم بالرسم رسمة صورة الصورة تصويرة شكل دسين"))
 
 
+#: (11/12/2026, 93 tours simulés) Les SYMBOLES et quelques mots de darija portent la notion, mais la découpe en mots
+#: les jette : « ياك λ = v × f ؟ » ne nommait rien (« hors programme »), « la relation بين θ و λ و a » ouvrait la
+#: cinétique par le seul mot « relation », « la demi-équation ديال MnO4- / Mn2+ » la tangente (maths) par « demi » et
+#: « équation », « Qr و K » une inéquation de ln par « sens ». Chaque symbole apporte les mots du cours qui l'emploie.
+_SYMBOLES = (
+    (re.compile(r"λ|\blambda\b", re.I), "longueur onde lambda"),
+    (re.compile(r"θ|\bth[eé]ta\b", re.I), "ecart angulaire diffraction"),
+    (re.compile(r"ν"), "frequence"),
+    (re.compile(r"\bQ\s?r\b|\bQ\s?r\s?,?\s?[ée]q"), "quotient reaction equilibre"),
+    (re.compile(r"MnO\s?4", re.I), "permanganate oxydant reducteur oxydoreduction"),
+    (re.compile(r"\bMn\s?2\s?\+|\bFe\s?[23]\s?\+|S\s?2\s?O\s?8|Cr\s?2\s?O\s?7|\bI\s?2\b|oxydor[ée]duc|r[ée]dox", re.I),
+     "oxydant reducteur oxydoreduction"),
+    (re.compile(r"Δ\s?m\b"), "defaut masse"),
+    (re.compile(r"pr[ée]dominan", re.I), "predominance diagramme"),
+    (re.compile(r"زرب"), "accelere facteur cinetique"),
+    (re.compile(r"تقلص|تقل[ّ]ص"), "contraction"),
+)
+
+
+_RADIOACTIF = re.compile(r"t\s?½|t\s?1\s?/\s?2|demi[- ]vie|radioacti|noyau|d[ée]sint[ée]gr|activit[ée]|d[ée]croissance|N\s?0|N₀",
+                         re.I)
+
+
+def elargie(demande: str) -> str:
+    """La demande, suivie des mots du cours que ses symboles désignent (« λ » → « longueur onde »)."""
+    d = demande or ""
+    plus = [mots_ for motif, mots_ in _SYMBOLES if motif.search(d)]
+    if _RADIOACTIF.search(d):
+        # « كيفاش نحسب t½ إلا عرفت λ » : ici λ est la constante radioactive, pas la longueur d'onde
+        plus = ["constante radioactive" if x == "longueur onde lambda" else x for x in plus]
+    return f"{d} {' '.join(plus)}" if plus else d
+
+
+@lru_cache(maxsize=None)
+def _nombre_de_cours(mot: str) -> int:
+    """Dans combien de cours ce mot apparaît (« eau » : huit ; « mitose » : un)."""
+    return len({c["deck_id"] for c in competences() if mot in c["_mots"]})
+
+
 def _mots_utiles(demande: str) -> set:
-    return banque.mots(demande) - _MOTS_DE_L_APPLI - _MOTS_DE_METHODE
+    return banque.mots(elargie(demande)) - _MOTS_DE_L_APPLI - _MOTS_DE_METHODE
 
 
 def demande_vague(demande: str) -> bool:
@@ -225,7 +265,10 @@ _MARQUES_DE_QUESTION = re.compile(
 _MARQUES_DE_DEMANDE = re.compile(
     r"\b(?:donne[- ]?moi|donnez[- ]moi|entra[iî]ne[- ]?moi|teste[- ]?moi|parle[- ]?moi|montre[- ]?moi|ouvre|"
     r"r[ée]vis\w*|exercices?|animation|simulation|reviens|revenons|retourne|retournons)\b|عطيني|تمرين|وريني|ورّيني|"
-    r"نراجعو|راجع معايا|رجع ل|نرجعو ل|رجعنا ل|نرجع ل", re.IGNORECASE)
+    r"نراجعو|راجع معايا|رجع ل|نرجعو ل|رجعنا ل|نرجع ل|"
+    # (12/12/2026, rejeu : « رسم ليا la courbe ديال f(x) = x² − 4x + 3 » n'était pas une question ; le tuteur
+    # expliquait la diapositive ouverte, « Le miroir y = x »)
+    r"\b(?:trace[rz]?|dessine[rz]?|dessine[- ]moi|repr[ée]sente[rz]?)\b|رسم|نرسم", re.IGNORECASE)
 _MOTS_DE_DEMANDE = {"autre", "encore", "revise", "reviser", "revision", "exercice", "exercices", "animation",
                     "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد",
                     # le bouton « Exercice » : « … de type BAC marocain sur le sujet en cours, avec correction détaillée »
@@ -302,6 +345,10 @@ _VEUT_ALLER = re.compile(r"passer|passe|passons|je veux|on fait|on va|faisons|al
                          r"ندوز|دوز|نمشيو|نمشي|بغيت|بغينا|نديرو|نبدلو|رجع|نرجعو", re.I)
 
 
+#: Il prolonge sa question d'avant : « و ف l'eau ؟ », « et dans le vide ? », « w f l'air ? »
+_PROLONGE = re.compile(r"^[\s،,]*(?:و|et|w|ou|أو|ولا)\s", re.I)
+
+
 def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Optional[dict],
                        matiere_demandee: str = "", sans_cours: Optional[dict] = None) -> bool:
     """Garder le sujet en cours ? (07/12/2026, l'utilisateur, essai en prod.)
@@ -346,7 +393,14 @@ def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Option
         return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet
     if sans_cours:
         return False            # nouvelle question sur une notion du programme sans cours
+    # (11/12/2026, 93 tours simulés) le fil de la conversation : « و ف l'eau ؟ » après la célérité du son ouvrait
+    # l'autoprotolyse de l'eau. Une question courte qui PROLONGE (« و… », « et… ») par un seul mot, et un mot de
+    # plusieurs cours, reste sur le cours ouvert (« c'est quoi une asymptote ? » : une vraie question, il change).
     m = _mots_utiles(demande)
+    if trouvee and len((demande or "").split()) <= 5 and _PROLONGE.match(demande or ""):
+        vers = m & trouvee["_mots"]
+        if len(vers) <= 1 and all(_nombre_de_cours(w) >= 5 for w in vers):
+            return True
     vers_nouveau = len(m & trouvee["_mots"]) if trouvee else 0
     vers_actuel = len(m & (precedente.get("_mots") or set()))
     return vers_nouveau <= vers_actuel

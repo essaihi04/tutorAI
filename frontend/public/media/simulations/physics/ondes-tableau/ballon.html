@@ -118,6 +118,7 @@ function vueDessus(c) {
   c.texte('Vue de dessus', 40, 34, { couleur: 'cyan', taille: f(17) });
   c.direct(() => eauDessus(c.ctx, S.t));
   c.rect(30, 46, WD, 262, { couleur: 'tresfaible', arrondi: 8 });
+  c.repere('vue_dessus', 30, 46, WD, 262, 'la vue de dessus');
   c.direct(() => {
     const t = S.t;
     // La goutte tombe vers S.
@@ -289,7 +290,10 @@ const pont = protocole({ id: config.id, commandes, config,
   progression: () => (S.fait ? 1 : 0),
   executer: (cmd, p) => ({ start, reset, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
 bulle($('feedback'), 'Une goutte va tomber en S…');
-setTimeout(start, 1600);
+// (11/12/2026, élève testeur : « il parle d'une chose et montre une autre ») Dans le cours, la goutte attend la voix : la
+// scène jouait seule à 1,6 s et avait fini quand la voix disait « طاحت واحد النقطة » (play_until sans retour arrière).
+// Ouverte seule (aperçu), elle se joue d'elle-même comme avant.
+if (window.parent === window) setTimeout(start, 1600);
 </script>
 <script src="/media/simulations/professor-locate.js" defer></script>
 </body></html>

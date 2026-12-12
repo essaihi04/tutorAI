@@ -753,6 +753,133 @@
     return { tete, r, haut: tete[1] - r };
   }
 
+  /**
+   * Un MOUSTIQUE (Culex pipiens) peint, de profil, tête à gauche (11/12/2026, « voir l'insecte, améliorer le rendu, je veux
+   * qu'il bouge »). Fiche : docs/lexique-visuel/moustique.md. (x, y) = centre du thorax ; o.echelle (1 → ~112 px du bout
+   * de la trompe au bout de l'abdomen) ; o.h (horloge, s) : les ailes battent, les pattes se balancent ;
+   * o.etat : 'vol' (ailes en éventail flou, pattes pendantes, pattes arrière relevées), 'pose' (ailes repliées sur
+   * l'abdomen, pattes au sol) ou 'mort' (sur le dos, pattes repliées, teint terni) ; o.chute 0..1 : passage de l'état
+   * donné à « mort » (il bascule sur le dos) ; o.tremble 0..1 : tremblements (paralysie) ; o.miroir : tête à droite ;
+   * o.angle (rad) : inclinaison ; o.detail = false : petit format (ni soies ni nervures) ; o.alpha.
+   * Les souches sensible et résistante ont le MÊME aspect : seule l'étiquette de la cage les distingue.
+   */
+  function moustique(ctx, x, y, o = {}) {
+    const a = o.alpha ?? 1; if (a <= 0) return null;
+    const k = o.echelle ?? 1, t = o.h ?? 0, etat = o.etat || 'vol', detail = o.detail !== false;
+    const m = etat === 'mort' ? 1 : Math.max(0, Math.min(1, o.chute ?? 0));       // 0 vivant → 1 mort, sur le dos
+    const vol = etat === 'vol' ? 1 - m : 0, tr = Math.max(0, Math.min(1, o.tremble ?? 0)) * (1 - m * .999);
+    const mel = (c1, c2, u) => `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * u)).join(',')})`;
+    const gris = c => { const g = (c[0] + c[1] + c[2]) / 3; return c.map(v => v + (g * .82 - v) * .7 * m); };   // le mort se ternit
+    const col = c => mel(gris(c), gris(c), 0);
+    const pt = (A, B, u) => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+    const fin = e => Math.max(e, 1.15 / k);   // un trait ne passe jamais sous ~1 px à l'écran (petit format)
+    ctx.save(); ctx.globalAlpha *= a;
+    ctx.translate(x + tr * 2.4 * k * Math.sin(t * 47), y + tr * 2 * k * Math.cos(t * 61));
+    if (o.miroir) ctx.scale(-1, 1);
+    ctx.rotate((o.angle ?? 0) + m * Math.PI + tr * .12 * Math.sin(t * 38));
+    ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // les trois paires de pattes : hanche, puis fémur, tibia, tarse (fins, longs) ; arrière relevées (port du Culex)
+    const POSES = {
+      vol: [[[-16, 21], [-25, 35], [-21, 50]], [[2, 25], [-3, 41], [4, 56]], [[25, 19], [46, 12], [64, -5]]],
+      pose: [[[-19, 15], [-29, 31], [-38, 35]], [[5, 19], [9, 32], [18, 35]], [[27, 13], [48, 3], [68, -9]]],
+      mort: [[[-13, 17], [-6, 27], [-13, 33]], [[2, 19], [9, 28], [2, 35]], [[17, 17], [25, 27], [18, 35]]],
+    };
+    const HANCHE = [[-7, 8], [0, 9.5], [7, 8]], base = POSES[etat === 'pose' ? 'pose' : 'vol'];
+    const patte = (i, loin) => {
+      const bal = vol * 2.2 * Math.sin(t * 3.1 + i * 1.7 + (loin ? 1 : 0)) + tr * 3 * Math.sin(t * 29 + i * 2);
+      const P = base[i].map((q, j) => { const r = pt(q, POSES.mort[i][j], m); return [r[0] + bal * (j + 1) * .5 + (loin ? 3.5 : 0), r[1] - (loin ? 1.5 : 0)]; });
+      const h = [HANCHE[i][0] + (loin ? 2 : 0), HANCHE[i][1]];
+      ctx.strokeStyle = col(loin ? [112, 82, 52] : [168, 126, 82]); ctx.globalAlpha = a * (loin ? .75 : 1);
+      [[h, P[0], 2.3], [P[0], P[1], 1.7], [P[1], P[2], 1.15]].forEach(([A, B, e]) => { ctx.lineWidth = fin(e); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); });
+      ctx.globalAlpha = a;
+    };
+    // une aile : longue, étroite, translucide, nervurée ; ang = 0 couchée sur l'abdomen, négatif = levée
+    const aile = (ang, al, nerv) => {
+      ctx.save(); ctx.translate(3, -9); ctx.rotate(ang); ctx.globalAlpha = a * al;
+      const g = ctx.createLinearGradient(0, -8, 58, 6); g.addColorStop(0, 'rgba(236,244,255,.62)'); g.addColorStop(.6, 'rgba(178,214,246,.36)'); g.addColorStop(1, 'rgba(214,190,250,.3)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(14, -11, 44, -12, 60, -3); ctx.bezierCurveTo(52, 7, 18, 7, 0, 0); ctx.fill();
+      ctx.strokeStyle = 'rgba(236,244,255,.8)'; ctx.lineWidth = .9; ctx.stroke();
+      if (nerv) { ctx.strokeStyle = 'rgba(226,236,250,.55)'; ctx.lineWidth = .6; for (const [ex, ey, cy] of [[57, -4, -9], [56, 0, -2], [46, 4, 4]]) { ctx.beginPath(); ctx.moveTo(1, 0); ctx.quadraticCurveTo(28, cy, ex, ey); ctx.stroke(); } }
+      ctx.restore();
+    };
+    const bat = Math.sin(t * TAU * 9), haut = -1.25, bas = .12, angle = haut + (bas - haut) * (bat + 1) / 2;
+    // l'ombre au sol (posé ou mort)
+    if (vol < .5) { ctx.save(); ctx.globalAlpha = a * .3 * (1 - vol); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(14, m > .5 ? -13 : 37, 40, 4.5, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    for (let i = 0; i < 3; i++) patte(i, true);
+    // l'aile du côté éloigné, puis le corps, puis l'aile proche
+    if (vol > 0) { aile(angle * .9 - .12, .5 * vol, false); } else aile(.1 + m * .06, .55, false);
+    // l'abdomen : sept segments qui s'affinent, sombres à bande basale claire (Culex pipiens)
+    for (let i = 6; i >= 0; i--) {
+      const u = i / 6, cx = 15 + u * 44, cy = 3 + u * 9 + (vol ? Math.sin(t * 5 + i) * .25 : 0), ry = 9.2 - u * 5, rx = 6 - u * 1.4;
+      const g = ctx.createLinearGradient(0, cy - ry, 0, cy + ry); g.addColorStop(0, col([150, 112, 70])); g.addColorStop(.5, col([92, 64, 38])); g.addColorStop(1, col([196, 168, 120]));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, .18, 0, TAU); ctx.fill();
+      ctx.strokeStyle = col([222, 198, 150]); ctx.globalAlpha = a * .7; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx - rx * .6, cy - .4, 1, ry * .8, .18, -1.1, 1.1); ctx.stroke(); ctx.globalAlpha = a;
+    }
+    // le thorax bombé
+    { const g = ctx.createRadialGradient(-5, -6, 1.5, 0, 0, 17); g.addColorStop(0, col([206, 168, 112])); g.addColorStop(.5, col([140, 100, 58])); g.addColorStop(1, col([58, 38, 22]));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 15, 12, -.18, 0, TAU); ctx.fill();
+      if (detail) { ctx.strokeStyle = col([240, 214, 160]); ctx.globalAlpha = a * .55; ctx.lineWidth = .7; for (let i = 0; i < 7; i++) { const bx = -9 + i * 3; ctx.beginPath(); ctx.moveTo(bx, -10.5 + Math.abs(i - 3) * .8); ctx.lineTo(bx + 1.6, -14 + Math.abs(i - 3) * .8); ctx.stroke(); } ctx.globalAlpha = a; } }
+    // la tête, le gros œil composé, les antennes plumeuses, les palpes, la trompe longue et fine
+    { const g = ctx.createRadialGradient(-21, 1, 1, -19, 4, 7); g.addColorStop(0, col([150, 112, 70])); g.addColorStop(1, col([52, 34, 20]));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-19, 4, 6.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = col([14, 22, 26]); ctx.beginPath(); ctx.ellipse(-21.5, 3, 4.1, 4.8, -.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = m > .5 ? 'rgba(160,170,170,.5)' : 'rgba(94,234,212,.9)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(-21.5, 3, 2.6, 3.3, -.2, Math.PI * 1.05, Math.PI * 1.65); ctx.stroke();
+      ctx.strokeStyle = col([150, 112, 72]); ctx.lineWidth = fin(2); ctx.beginPath(); ctx.moveTo(-24, 7.5); ctx.quadraticCurveTo(-38, 12, -51, 21 - m * 8); ctx.stroke();
+      ctx.strokeStyle = col([214, 190, 140]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-46, 17.6 - m * 6); ctx.lineTo(-51, 21 - m * 8); ctx.stroke();
+      ctx.strokeStyle = col([160, 122, 80]); ctx.lineWidth = fin(1.4); ctx.beginPath(); ctx.moveTo(-24, 6); ctx.lineTo(-33, 9.5); ctx.stroke();
+      const osc = vol * Math.sin(t * 7) * 1.2;
+      for (const dy of [0, 3]) {
+        ctx.lineWidth = fin(1); ctx.beginPath(); ctx.moveTo(-23, 0); ctx.quadraticCurveTo(-32, -7 + dy, -42, -9 + dy * 1.6 + osc); ctx.stroke();
+        if (detail) { ctx.lineWidth = .55; for (let i = 1; i <= 6; i++) { const u = i / 7, ax = -23 - 19 * u, ay = -1 + (-8 + dy * 1.4) * u * (1.15 - u * .15); ctx.beginPath(); ctx.moveTo(ax - 2.2, ay - 3.4); ctx.lineTo(ax, ay); ctx.lineTo(ax - 2.6, ay + 3); ctx.stroke(); } }
+      } }
+    for (let i = 0; i < 3; i++) patte(i, false);
+    // l'aile proche : en vol, un éventail flou (trois positions pâles) et l'aile à son angle du moment
+    if (vol > 0) { for (const u of [0, .5, 1]) aile(haut + (bas - haut) * u, .16 * vol, false); aile(angle, .8 * vol + .1, detail); }
+    else aile(.02 - m * .16, .85 - m * .25, detail);
+    ctx.restore();
+    return { x, y, w: 116 * k, h: 70 * k, x0: x - (o.miroir ? 64 : 52) * k, y0: y - 30 * k };
+  }
+
+  /* L'acétylcholinestérase et ses molécules (national SVT 2020 N, exercice 2 ; fiche docs/lexique-visuel/acetylcholinesterase.md).
+   * Billes : choline cyan, acétate jaune (l'acétylcholine = les deux liées), carbamate rouge. */
+  const ACHE = { choline: [34, 211, 238], acetate: [253, 224, 71], carbamate: [239, 68, 68] };
+  /**
+   * L'enzyme AChE : protéine globuleuse VIOLETTE (couleur des protéines), son site actif en creux en haut (comme le
+   * disque entaillé du document du sujet). (cx, cy) = centre ; o.echelle (1 → 112 px de large) ; o.alpha ;
+   * o.modifie 0..1 : une bosse claire pousse dans le creux (site actif modifié de la souche résistante).
+   * Renvoie { site: [x, y] } : le point où une bille se loge dans le site.
+   */
+  function enzymeAChE(ctx, cx, cy, o = {}) {
+    const a = o.alpha ?? 1, k = o.echelle ?? 1, mo = Math.max(0, Math.min(1, o.modifie ?? 0));
+    if (a <= 0) return { site: [cx, cy - 24 * k] };
+    ctx.save(); ctx.globalAlpha *= a; ctx.translate(cx, cy); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(2, 38, 46, 6, 0, 0, TAU); ctx.fill();
+    const g = ctx.createRadialGradient(-18, -14, 4, 0, 0, 62); g.addColorStop(0, '#ddd6fe'); g.addColorStop(.55, '#7c3aed'); g.addColorStop(1, '#3b0f7a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-56, -6);
+    ctx.bezierCurveTo(-60, -40, -30, -46, -16, -34); ctx.quadraticCurveTo(0, -2, 16, -34);
+    ctx.bezierCurveTo(30, -46, 60, -40, 56, -6); ctx.bezierCurveTo(52, 36, -52, 36, -56, -6); ctx.fill();
+    ctx.strokeStyle = 'rgba(237,233,254,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(-30, -22, 14, 7, -.5, 0, TAU); ctx.fill();
+    if (mo > 0) {   // la bosse : un acide aminé plus encombrant dans le site
+      const gb = ctx.createRadialGradient(8, -27, 1, 10, -25, 9); gb.addColorStop(0, '#fbcfe8'); gb.addColorStop(1, '#be185d');
+      ctx.globalAlpha *= mo; ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(10, -25, 8.5 * mo, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(253,242,248,.8)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+    return { site: [cx, cy - 24 * k], haut: cy - 44 * k, bas: cy + 34 * k, demi: 58 * k };
+  }
+  /** L'acétylcholine : la bille cyan de la choline liée à la bille jaune de l'acétate (o.angle : direction choline → acétate, π/2 = acétate en bas). */
+  function acetylcholine(ctx, x, y, o = {}) {
+    const k = o.echelle ?? 1, ang = o.angle ?? Math.PI / 2, a = o.alpha ?? 1; if (a <= 0) return;
+    const dx = Math.cos(ang) * 15 * k, dy = Math.sin(ang) * 15 * k;
+    liaison(ctx, x - dx, y - dy, x, y, { epaisseur: 4 * k, alpha: a });
+    bille(ctx, x - dx, y - dy, 10.5 * k, ACHE.choline, { alpha: a }); bille(ctx, x, y, 7.5 * k, ACHE.acetate, { alpha: a });
+  }
+  const choline = (ctx, x, y, o = {}) => bille(ctx, x, y, 10.5 * (o.echelle ?? 1), ACHE.choline, { alpha: o.alpha ?? 1 });
+  const acetate = (ctx, x, y, o = {}) => bille(ctx, x, y, 7.5 * (o.echelle ?? 1), ACHE.acetate, { alpha: o.alpha ?? 1 });
+  /** Le carbamate (insecticide) : une bille rouge, plus grosse que l'acétate, qui se loge dans le site actif et y reste. */
+  const carbamate = (ctx, x, y, o = {}) => bille(ctx, x, y, 10 * (o.echelle ?? 1), ACHE.carbamate, { alpha: o.alpha ?? 1 });
+
   window.Lexique = {
     version: '2026-11-25', T, C, R, PAS, POLICE, ENCRE, graine, rgba,
     // peinture de base
@@ -767,5 +894,7 @@
     atp, pi, nad, fad, coa,
     // (05/12/2026) les êtres vivants de la vie réelle
     personne,
+    // (11/12/2026) le moustique Culex ; l'acétylcholinestérase, l'acétylcholine, le carbamate
+    moustique, ACHE, enzymeAChE, acetylcholine, choline, acetate, carbamate,
   };
 })();

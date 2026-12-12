@@ -309,13 +309,17 @@
   // ── Mise à l'échelle ──────────────────────────────────────────────────────
   function taille() {
     const W = document.documentElement.clientWidth || innerWidth;
-    const marge = W < 800 ? 8 : 24;
-    const largeur = Math.max(280, Math.min(1000, W - 2 * marge));
-    const pt = Math.max(15, Math.min(20, largeur / 54));
+    // Carrousel (12/12/2026, l'utilisateur : « pas bien vu par les élèves, augmenter la taille au maximum » ; « élargir la
+    // feuille horizontalement, elle ne prend pas toute la place disponible ») : la feuille prend toute la largeur du cadre
+    // (marge de 6 à 10 px) et le texte est écrit plus gros (largeur/46, de 16 à 26 px) ; ce qui ne tient plus sur la page
+    // passe à la page suivante du carrousel.
+    const car = String((CFG && CFG.carrousel) ?? P.get('carrousel') ?? '1') !== '0';
+    const marge = car ? (W < 800 ? 6 : 10) : (W < 800 ? 8 : 24);
+    const largeur = Math.max(280, Math.min(car ? 1700 : 1000, W - 2 * marge));
+    const pt = car ? Math.max(16, Math.min(26, largeur / 46)) : Math.max(15, Math.min(20, largeur / 54));
     document.documentElement.style.setProperty('--largeur', largeur + 'px');
     document.documentElement.style.setProperty('--pt', pt.toFixed(2) + 'px');
   }
-
   // ── Repères et pont avec le tuteur ────────────────────────────────────────
   let CFG = {}; let SURLIGNE = [];
   /** les propositions gardées d'une question (`sous=`), null : toutes */
@@ -385,20 +389,39 @@
     const bloc = r.height > innerHeight * 0.8 ? 'start' : 'center';
     el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: bloc });
   }
+  // Le tuteur lit un texte qui s'étend sur plusieurs pages (un seul repère, « contexte ») : la page suivante arrive
+  // quand il a fini de lire celle-ci, à la vitesse mesurée de la voix (~12,5 caractères par seconde, lots du 11/12).
+  // Tout nouvel ordre (surligner, effacer, page, bouton) annule l'avance prévue : le repère suivant recale la page.
+  const CPS = 12.5; let LECTURE = [];
+  function arreterLecture() { LECTURE.forEach(clearTimeout); LECTURE = []; }
+  function suivreLecture(el, duree) {
+    const parts = [...el.querySelectorAll(':scope > [data-page]')];
+    if (!parts.length || TOUT) return;
+    const car = {}; parts.forEach((e) => { const p = +e.dataset.page; car[p] = (car[p] || 0) + (e.innerText || e.textContent || '').length; });
+    const ps = Object.keys(car).map(Number).sort((a, c) => a - c);
+    // Le lecteur dit combien de temps la voix reste sur ce repère (`duree_s`, jusqu'au repère suivant ou la fin de la
+    // piste) : ce temps est partagé entre les pages selon leur longueur. Sans cette durée : la vitesse moyenne de la voix.
+    const total = ps.reduce((s, p) => s + car[p], 0) || 1;
+    const part = (p) => (duree > 1 ? Math.max(2, duree * car[p] / total) : Math.max(4, car[p] / CPS));
+    let t = 0;
+    ps.slice(0, -1).forEach((p, i) => { t += part(p); LECTURE.push(setTimeout(() => { montrerPage(ps[i + 1]); emettre(); }, t * 1000)); });
+  }
   function effacer() { document.querySelectorAll('.surligne').forEach((e) => e.classList.remove('surligne')); SURLIGNE = []; }
-  function surligner(id, garder) {
+  function surligner(id, garder, duree) {
     const el = id && (document.querySelector(`[data-repere="${CSS.escape(id)}"]`) || document.getElementById(id));
     if (!el) return false;
     if (!garder) effacer();
-    const pg = pageDe(el); if (pg !== PAGE) montrerPage(pg);
+    arreterLecture();
+    const pg = pageDe(el); if (TOUT) PAGE = Math.max(1, Math.min(NPAGES, pg)); else if (pg !== PAGE) montrerPage(pg);
     el.classList.add('surligne'); SURLIGNE.push(id); amener(el);
+    suivreLecture(el, +duree || 0);
     return true;
   }
   window.executeAICommand = (cmd, p = {}) => {
     p = p || {};
-    if (cmd === 'surligner' || cmd === 'highlight' || cmd === 'montrer' || cmd === 'point' || cmd === 'show' || cmd === 'allume') surligner(p.id || p.target || p.cible || p.repere, !!p.garder);
-    else if (cmd === 'effacer' || cmd === 'eteins' || cmd === 'reset') effacer();
-    else if (cmd === 'page') montrerPage(+(p.n || p.page) || 1);
+    if (cmd === 'surligner' || cmd === 'highlight' || cmd === 'montrer' || cmd === 'point' || cmd === 'show' || cmd === 'allume') surligner(p.id || p.target || p.cible || p.repere, !!p.garder, p.duree_s);
+    else if (cmd === 'effacer' || cmd === 'eteins' || cmd === 'reset') { arreterLecture(); effacer(); }
+    else if (cmd === 'page') { arreterLecture(); montrerPage(+(p.n || p.page) || 1); }
     else if (cmd === 'defiler') {
       if (p.id) { const el = document.querySelector(`[data-repere="${CSS.escape(p.id)}"]`); if (el) amener(el); }
       else if (p.fraction != null) scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * +p.fraction, behavior: 'smooth' });
@@ -411,6 +434,14 @@
     if (d.type === 'simulation_control' && (!d.simulation_id || d.simulation_id === simId())) window.executeAICommand(d.command, d.parameters || {});
     if (d.type === 'simulation_manifest_request') manifeste();
   });
+  // Carrousel au doigt : un glissement horizontal change de page.
+  let touche = null;
+  addEventListener('touchstart', (e) => { const t = e.touches[0]; touche = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (!touche || NPAGES < 2 || TOUT) { touche = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - touche.x, dy = t.clientY - touche.y; touche = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) { arreterLecture(); montrerPage(PAGE + (dx < 0 ? 1 : -1)); emettre(); }
+  }, { passive: true });
   let attente = 0;
   addEventListener('scroll', () => { clearTimeout(attente); attente = setTimeout(emettre, 200); }, { passive: true });
   addEventListener('resize', () => { taille(); paginer(); });
@@ -457,8 +488,9 @@
       (modeBareme === 'inline' ? '' : '<div class="tete-bareme">Barème</div>') +
       (titre ? `<div class="titre-exo ${modeTitre === 'bande' ? '' : modeTitre}" id="titre-exo" data-repere="titre-exo" data-professor-point="titre-exo" data-professor-label="Titre de l’exercice">${md(titre).replace(/^<p>|<\/p>$/g, '')}</div>` : '') +
       morceaux + `</div></div></article>` +
-      `<div class="pages-nav"><button type="button" class="prec">◀ page précédente</button><span class="num"></span>` +
-      `<button type="button" class="suiv">page suivante ▶</button></div></div>`;
+      `<div class="pages-nav"><button type="button" class="prec" aria-label="Page précédente">◀</button><span class="points"></span><span class="num"></span>` +
+      `<button type="button" class="suiv" aria-label="Page suivante">▶</button>` +
+      `<button type="button" class="tout" aria-pressed="false">Tout l’énoncé</button></div></div>`;
     // Figures dessinées par la page (canvas, SVG construit en JS).
     blocs.forEach((b) => {
       if (b.figure != null && typeof b.dessiner === 'function') {
@@ -467,8 +499,11 @@
       }
     });
     PAGE = 1; paginer();
-    racine.querySelector('.pages-nav .prec').onclick = () => { montrerPage(PAGE - 1); emettre(); };
-    racine.querySelector('.pages-nav .suiv').onclick = () => { montrerPage(PAGE + 1); emettre(); };
+    racine.querySelector('.pages-nav .prec').onclick = () => { arreterLecture(); montrerPage(PAGE - 1); emettre(); };
+    racine.querySelector('.pages-nav .suiv').onclick = () => { arreterLecture(); montrerPage(PAGE + 1); emettre(); };
+    // (12/12/2026, l'utilisateur : « laisser un bouton pour ceux qui veulent voir tout l'énoncé ») tout le sujet d'un
+    // seul tenant, à faire défiler ; le même bouton revient aux pages.
+    racine.querySelector('.pages-nav .tout').onclick = () => { arreterLecture(); TOUT = !TOUT; montrerPage(PAGE); emettre(); };
     racine.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', paginer, { once: true }); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(paginer);
     document.title = `${i.m.fr || 'Examen'} ${i.annee}${i.ratt ? ' rattrapage' : ' normale'} — ${titre.replace(/<[^>]+>/g, '')}`;
@@ -485,19 +520,43 @@
   // le cadre, sans défiler. Page 1 : l'en-tête complet, le titre et le premier texte ; pages suivantes : l'en-tête
   // court, comme sur le vrai sujet. Une page encore trop haute (un bloc très long) est réduite pour tenir (≥ 0,72).
   // On passe d'une page à l'autre avec les boutons ◀ ▶ ; le tuteur qui surligne une question amène sa page.
-  let PAGE = 1, NPAGES = 1, BESOIN = {}, DISPO = {}, COURTE1 = false;
+  let TOUT = false;
+  let PAGE = 1, NPAGES = 1, BESOIN = {}, DISPO = {}, COURTE1 = false, SANS_ENTETE_SUITE = false;
   function montrerPage(n) {
     const corps = document.querySelector('.feuille .corps');
     if (!corps) return;
+    const avant = PAGE;
     PAGE = Math.max(1, Math.min(NPAGES, n));
+    if (PAGE !== avant && !TOUT && corps.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const d = PAGE > avant ? 1 : -1;   // la page suivante arrive par la droite, comme un carrousel
+      corps.animate([{ transform: `translateX(${d * 9}%)`, opacity: 0.15 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    if (NPAGES < 2) TOUT = false;
+    document.documentElement.classList.toggle('tout-enonce', TOUT);
+    const bt = document.querySelector('.pages-nav .tout');
+    if (bt) { bt.textContent = TOUT ? 'En pages' : 'Tout l’énoncé'; bt.setAttribute('aria-pressed', String(TOUT)); }
+    if (TOUT && NPAGES > 1) {
+      corps.querySelectorAll('[data-page]').forEach((el) => { el.style.display = ''; });
+      [...corps.children].forEach((el) => { if (el.querySelector(':scope > [data-page]')) el.style.display = ''; });
+      const e1 = document.querySelector('.feuille .entete-complete'), e2 = document.querySelector('.feuille .entete-courte');
+      if (e1) e1.style.display = ''; if (e2) e2.style.display = 'none';
+      corps.classList.remove('sans-titre');
+      const z = document.querySelector('.feuille-zone'); if (z) z.style.zoom = '';
+      return;
+    }
     const vus = [];
     corps.querySelectorAll(':scope > [data-page]').forEach((el) => {
       const ici = +el.dataset.page === PAGE; el.style.display = ici ? '' : 'none'; if (ici) vus.push(el);
     });
+    // un texte d'ouverture coupé entre deux paragraphes (carrousel) : ses paragraphes ont chacun leur page
+    const coupes = new Set();
+    corps.querySelectorAll(':scope > .contexte > [data-page]').forEach((el) => { el.style.display = +el.dataset.page === PAGE ? '' : 'none'; coupes.add(el.parentElement); });
+    coupes.forEach((bl) => { const ici = [...bl.children].some((e) => +e.dataset.page === PAGE); bl.style.display = ici ? '' : 'none'; if (ici) vus.push(bl); });
+    vus.sort((a, c) => (a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     corps.classList.toggle('sans-titre', !!vus.length && !vus[0].classList.contains('titre-exo'));
     const ec = document.querySelector('.feuille .entete-complete'), ek = document.querySelector('.feuille .entete-courte');
     if (ec) ec.style.display = PAGE === 1 && !COURTE1 ? '' : 'none';
-    if (ek) ek.style.display = (PAGE === 1 && !COURTE1) || !NPAGES || (NPAGES === 1 && !COURTE1) ? 'none' : '';
+    if (ek) ek.style.display = (PAGE === 1 && !COURTE1) || !NPAGES || (NPAGES === 1 && !COURTE1) || (SANS_ENTETE_SUITE && PAGE > 1) ? 'none' : '';
     const zone = document.querySelector('.feuille-zone');
     // une partie (règle 48) n'est jamais coupée en bas : elle peut descendre un peu plus bas (0,44) qu'une feuille entière
     const zPlancher = Math.max(plancherTelephone(), (CFG.questions ?? P.get('questions')) || (CFG.partie ?? P.get('partie')) ? 0.44 : 0.5);
@@ -510,7 +569,12 @@
     const nav = document.querySelector('.pages-nav');
     if (nav) {
       nav.style.display = NPAGES > 1 ? '' : 'none';
-      nav.querySelector('.num').textContent = `page ${PAGE} / ${NPAGES}`;
+      nav.querySelector('.num').textContent = `${PAGE} / ${NPAGES}`;
+      const pts = nav.querySelector('.points');
+      if (pts) {
+        if (pts.children.length !== NPAGES) pts.innerHTML = Array.from({ length: NPAGES }, (_, k) => `<button type="button" class="pt" data-n="${k + 1}" aria-label="Page ${k + 1}"></button>`).join('');
+        [...pts.children].forEach((e, k) => { e.classList.toggle('ici', k + 1 === PAGE); e.onclick = () => { arreterLecture(); montrerPage(k + 1); emettre(); }; });
+      }
       nav.querySelector('.prec').disabled = PAGE === 1;
       nav.querySelector('.suiv').disabled = PAGE === NPAGES;
     }
@@ -522,19 +586,25 @@
     const zone = document.querySelector('.feuille-zone'), feuille = document.querySelector('.feuille');
     const cadre = document.querySelector('.feuille-cadre'), nav = document.querySelector('.pages-nav');
     if (zone) zone.style.zoom = '';
+    arreterLecture();
+    taille();   // le carrousel a pu réduire le texte pour tenir en trois pages : on repart de la plus grande taille
     corps.classList.remove('sans-titre');
     const blocs = [...corps.children].filter((el) => getComputedStyle(el).position !== 'absolute');
     blocs.forEach((el) => { el.style.display = ''; delete el.dataset.page; });
+    corps.querySelectorAll(':scope > .contexte > [data-page]').forEach((el) => { el.style.display = ''; delete el.dataset.page; });
     const ec = document.querySelector('.feuille .entete-complete'), ek = document.querySelector('.feuille .entete-courte');
     if (ec) ec.style.display = ''; if (ek) ek.style.display = '';
     if (nav) nav.style.display = '';
     document.documentElement.classList.add('en-pages');
     const px = (el, ...p) => p.reduce((s, k) => s + (parseFloat(getComputedStyle(el)[k]) || 0), 0);
     const hauteur = (el) => el.offsetHeight + px(el, 'marginTop', 'marginBottom');
-    const fixe = px(zone, 'paddingTop', 'paddingBottom') + px(feuille, 'paddingTop', 'paddingBottom')
+    const mesurerFixe = () => px(zone, 'paddingTop', 'paddingBottom') + px(feuille, 'paddingTop', 'paddingBottom')
       + px(cadre, 'paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth')
       + (nav ? hauteur(nav) : 0) + 4;
-    let hC = ec ? hauteur(ec) : 0; const hK = ek ? hauteur(ek) : 0;
+    let fixe = mesurerFixe();
+    // Carrousel : l'en-tête officiel n'est montré qu'à la première page ; les suivantes gardent toute la place pour le texte.
+    const CAR = String(CFG.carrousel ?? P.get('carrousel') ?? '1') !== '0';
+    let hC = ec ? hauteur(ec) : 0; let hK0 = ek ? hauteur(ek) : 0; const hK = CAR ? 0 : hK0;
     COURTE1 = false;
     const dispo = (p) => innerHeight - fixe - (p === 1 ? hC : hK);
     BESOIN = {}; DISPO = {};
@@ -551,7 +621,7 @@
     // Le grand en-tête n'est gardé que si la feuille reste presque à sa taille (≥ 0,9) ; sinon la page 1 prend l'en-tête
     // court, comme les suivantes, et le texte garde sa place (19/11/2026, l'utilisateur, captures 2020 R ex. 3 :
     // « c'est mieux de détailler pour prendre de l'espace, comme la deuxième page »).
-    if (ec && ek && pleine(1, total) * 0.9 > innerHeight) { COURTE1 = true; hC = hK; }
+    if (ec && ek && pleine(1, total) * 0.9 > innerHeight) { COURTE1 = true; hC = hK0; }
     // Jamais plus petit que 0,75 : une partie trop longue pour une page passe à deux pages (règle 48 : la diapo d'énoncé
     // ne montre que les 1 à 3 questions traitées juste après, ce qui tient d'habitude sur une page).
     // Une PARTIE (questions= ou partie=, règle 48) se rassemble toujours sur une seule page, quitte à réduire jusqu'à
@@ -559,12 +629,24 @@
     // seule page » ; le cadre réel du lecteur fait ~1126×460 à 1366 px de large).
     const enPartie = !!(CFG.questions ?? P.get('questions')) || !!(CFG.partie ?? P.get('partie'));
     const ZMIN = Math.max(plancherTelephone(), enPartie ? 0.5 : 0.75);
-    if (pleine(1, total) * ZMIN <= innerHeight) {
+    // Carrousel (12/12/2026, l'utilisateur : « mettre tous les énoncés en divisé, en carrousel qui passe avec la lecture
+    // du tuteur, avec une grande taille ; découper le sujet en deux ; rassembler le plus possible le sujet avec les
+    // questions ») : une seule page seulement si elle reste GRANDE (≥ ZGRAND) ; sinon l'énoncé est coupé en deux pages
+    // équilibrées, entre deux unités (un document reste avec sa question), et la page change toute seule quand le
+    // tuteur surligne ce qu'il lit (surligner → montrerPage). `carrousel=0` dans l'URL garde l'ancienne page unique.
+    const CARROUSEL = CAR; SANS_ENTETE_SUITE = CAR;
+    const ZGRAND = 0.92;
+    // Taille gardée sur chaque page du carrousel : ce qui ne tient pas à cette taille passe à la page suivante.
+    const ZC = CARROUSEL ? 0.95 : ZMIN;
+    if (pleine(1, total) * (CARROUSEL ? ZGRAND : ZMIN) <= innerHeight) {
       blocs.forEach((el) => { el.dataset.page = 1; });
       NPAGES = 1; DISPO[1] = innerHeight; BESOIN[1] = pleine(1, total);
       montrerPage(1);
       return;
     }
+    // en plusieurs pages, la première garde l'en-tête court : la place va au texte
+    if (CARROUSEL && ec && ek && !COURTE1) { COURTE1 = true; hC = hK0; }
+    if (CARROUSEL && paginerCarrousel(blocs, { haut, bas, pleine, ZC, remesurer: () => { fixe = mesurerFixe(); if (ek) { hK0 = hauteur(ek); if (COURTE1) hC = hK0; } }, estQ: (x) => x.classList.contains('q') })) return;
     // 2. Sinon, des pages faites d'« unités » qu'on ne coupe jamais (19/11/2026, l'utilisateur : « mettre tous les
     //    documents dans une seule page avec leur question ») : le titre et le texte d'ouverture ; puis chaque question
     //    avec tous les documents et textes qui la précèdent (ou, pour la question d'exam.json, la suivent : sa figure).
@@ -587,11 +669,29 @@
     // (19/11/2026, captures SVT 2024 R et 2022 N : la page 1 n'avait que l'en-tête et le titre)
     if (unites.length > 1 && !unites[0].some((b) => estQ(b))) unites.splice(0, 2, unites[0].concat(unites[1]));
     const hU = (un) => { const v = un.filter((el) => el.offsetHeight > 0); return v.length ? Math.max(...v.map(bas)) - Math.min(...v.map(haut)) : 0; };
+    // Deux pages équilibrées : la coupe (entre deux unités) qui laisse la page la plus chargée la moins haute.
+    // Gardée si chaque page reste lisible (≥ ZMIN) ; sinon le remplissage page par page ci-dessous (3 pages et plus).
+    if (CARROUSEL && unites.length >= 2) {
+      const hs = (a, z) => { const v = unites.slice(a, z).flat().filter((el) => el.offsetHeight > 0); return v.length ? Math.max(...v.map(bas)) - Math.min(...v.map(haut)) : 0; };
+      let meilleur = null;
+      for (let k = 1; k < unites.length; k++) {
+        const b1 = pleine(1, hs(0, k)), b2 = pleine(2, hs(k, unites.length));
+        if (hs(k, unites.length) <= 2) continue;               // la 2ᵉ page ne serait qu'un bloc vide
+        const pire = Math.max(b1, b2);
+        if (!meilleur || pire < meilleur.pire) meilleur = { k, b1, b2, pire };
+      }
+      if (meilleur && meilleur.pire * ZC <= innerHeight) {
+        unites.forEach((un, i) => un.forEach((el) => { el.dataset.page = i < meilleur.k ? 1 : 2; }));
+        BESOIN = { 1: meilleur.b1, 2: meilleur.b2 }; DISPO = { 1: innerHeight, 2: innerHeight }; NPAGES = 2;
+        montrerPage(Math.min(PAGE, NPAGES));
+        return;
+      }
+    }
     let page = 1, plein = 0;
     unites.forEach((un, i) => {
       const h = hU(un);
       // une unité sans hauteur (le <div class="clair"> de fin) ne commence jamais une page à elle seule
-      if (i > 0 && plein > 0 && h > 2 && pleine(page, plein + h) * ZMIN > innerHeight) { BESOIN[page] = pleine(page, plein); page += 1; plein = 0; }
+      if (i > 0 && plein > 0 && h > 2 && pleine(page, plein + h) * ZC > innerHeight) { BESOIN[page] = pleine(page, plein); page += 1; plein = 0; }
       un.forEach((el) => { el.dataset.page = page; });
       plein += h;
     });
@@ -600,6 +700,70 @@
     for (let p = 1; p <= NPAGES; p++) DISPO[p] = innerHeight;
     if (NPAGES === 1) document.documentElement.classList.remove('en-pages');
     montrerPage(Math.min(PAGE, NPAGES));
+  }
+  /**
+   * Carrousel (12/12/2026) : l'énoncé est coupé en pages GRANDES. Les morceaux qu'on ne coupe pas : un paragraphe du
+   * texte d'ouverture, un tableau, une figure, une question entière. Un long texte d'introduction se coupe donc entre
+   * deux paragraphes. Ce qui reste ensemble : un titre court (« Donnée : », « Partie 2 : … ») avec ce qui le suit, une
+   * figure ou un document avec la question qui vient juste après, la dernière ligne du texte avec la première question.
+   * Deux pages équilibrées si elles tiennent à la taille ZC ; sinon autant de pages qu'il faut à cette taille.
+   */
+  function paginerCarrousel(blocs, o) {
+    const morceaux = [];   // { el, colle: true → ne jamais couper AVANT ce morceau }
+    const estDoc = (el) => el.classList.contains('fig') || el.classList.contains('grille') || /^doc/i.test(el.id || '') || !!el.querySelector(':scope > table');
+    blocs.forEach((bl) => {
+      const enfants = bl.classList.contains('contexte') && !estDoc(bl) ? [...bl.children].filter((e) => e.offsetHeight > 0) : [];
+      if (enfants.length > 1) enfants.forEach((e) => morceaux.push({ el: e, parent: bl }));
+      else morceaux.push({ el: bl });
+    });
+    const vus = morceaux.filter((m) => m.el.offsetHeight > 2);
+    if (vus.length < 2) return false;
+    const titreCourt = (el) => { const t = (el.textContent || '').trim(); return t.length < 90 && (el.classList.contains('titre-exo') || /^(H\d|STRONG|B)$/.test(el.tagName) || (el.children.length === 1 && /^(STRONG|B)$/.test(el.children[0].tagName) && el.children[0].textContent.trim() === t) || /[:：]\s*$/.test(t)); };
+    vus.forEach((m, k) => {
+      const prec = vus[k - 1]; if (!prec) return;
+      if (titreCourt(prec.el)) m.colle = true;                                   // un titre reste avec la suite
+      if (o.estQ(m.el) && (estDoc(prec.el) || prec.el.classList.contains('fig'))) m.colle = true;   // le document avec sa question
+      if (o.estQ(m.el) && !o.estQ(prec.el) && !estDoc(prec.el) && prec.parent) m.colle = true;      // la phrase qui amène la question
+    });
+    const h = (a, z) => { const v = vus.slice(a, z); return v.length ? Math.max(...v.map((m) => o.bas(m.el))) - Math.min(...v.map((m) => o.haut(m.el))) : 0; };
+    const coupes = []; for (let k = 1; k < vus.length; k++) if (!vus[k].colle) coupes.push(k);
+    if (!coupes.length) return false;
+    // (12/12/2026, l'utilisateur : « ne pas dépasser 3 diapos », puis « la couper en deux au maximum pour tous les
+    // examens ») Deux pages, jamais plus : on garde la plus grande taille de texte pour laquelle l'énoncé tient en
+    // deux pages ÉQUILIBRÉES (la coupe qui laisse la page la plus chargée la moins haute : pas de page avec le seul
+    // titre, pas de dernière page d'une ligne). NMAX règle ce plafond.
+    const pos = [0, ...coupes, vus.length];
+    const equilibrer = (n) => {
+      const memo = new Map();
+      const cout = (i, reste) => {   // meilleure découpe de pos[i].. en `reste` pages → [pire hauteur, coupes]
+        const cle = i * 100 + reste; if (memo.has(cle)) return memo.get(cle);
+        const pg = n - reste + 1; let r;
+        if (reste === 1) r = [o.pleine(pg, h(pos[i], vus.length)), []];
+        else { r = [Infinity, []]; for (let j = i + 1; j < pos.length - 1 && pos.length - 1 - j >= reste - 1; j++) { const [suite, cs] = cout(j, reste - 1); const pire = Math.max(o.pleine(pg, h(pos[i], pos[j])), suite); if (pire < r[0]) r = [pire, [pos[j], ...cs]]; } }
+        memo.set(cle, r); return r;
+      };
+      const [pire, cs] = cout(0, n);
+      return isFinite(pire) && cs.length === n - 1 ? { pire, pages: [0, ...cs] } : null;
+    };
+    const racine = document.documentElement.style, pt0 = parseFloat(racine.getPropertyValue('--pt')) || 16;
+    // (12/12/2026, mesure des 194 énoncés : au téléphone, deux pages laissaient le texte à 10,5 px en médiane ;
+    // l'utilisateur : « oui, 3 sur téléphone ») petit écran : jusqu'à trois pages ; ordinateur : deux.
+    const NMAX = Math.min(innerWidth < 800 ? 3 : 2, coupes.length + 1);
+    let pages = null;
+    for (let c = 100; c >= 60 && !pages; c -= 5) {
+      racine.setProperty('--pt', (pt0 * c / 100).toFixed(2) + 'px'); o.remesurer();
+      for (let n = 2; n <= NMAX && !pages; n++) { const e = equilibrer(n); if (e && e.pire * o.ZC <= innerHeight) pages = e.pages; }
+    }
+    // un énoncé très long : deux pages quand même, la feuille se réduit pour tenir (montrerPage)
+    if (!pages) { const e = equilibrer(NMAX); if (!e) { racine.setProperty('--pt', pt0.toFixed(2) + 'px'); return false; } pages = e.pages; }
+    BESOIN = {}; DISPO = {}; NPAGES = pages.length;
+    const pageDu = (k) => { let p = 1; for (let i = 1; i < pages.length; i++) if (k >= pages[i]) p = i + 1; return p; };
+    pages.forEach((d, i) => { BESOIN[i + 1] = o.pleine(i + 1, h(d, pages[i + 1] ?? vus.length)); DISPO[i + 1] = innerHeight; });
+    // chaque morceau reçoit sa page ; un bloc sans hauteur suit le morceau visible d'avant
+    let dernier = 1;
+    morceaux.forEach((m) => { const k = vus.indexOf(m); if (k >= 0) dernier = pageDu(k); m.el.dataset.page = dernier; });
+    montrerPage(Math.min(PAGE, NPAGES));
+    return true;
   }
   /**
    * Téléphone (06/12/2026, capture d'élève : la feuille réduite à 0,44 devenait une bande illisible, en portrait comme en
@@ -612,7 +776,8 @@
   }
   function pageDe(el) {
     for (let e = el; e && e !== document.body; e = e.parentElement) if (e.dataset && e.dataset.page) return +e.dataset.page;
-    return PAGE;
+    const d = el.querySelector && el.querySelector('[data-page]');
+    return d ? +d.dataset.page : PAGE;
   }
 
   window.Feuille = { rendre, surligner, effacer, md, etat };

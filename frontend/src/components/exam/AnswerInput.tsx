@@ -1,8 +1,13 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Loader2, Camera, Type, Check, X, Sparkles, PenLine, ImageIcon, PenTool, Calculator, FileText, AlertCircle } from 'lucide-react';
 import DrawingCanvas from './DrawingCanvas';
 import LatexRenderer from './LatexRenderer';
 import { extractTextFromImage } from '../../services/api';
+import { Touches, TouchesAction } from '../course/ClavierScientifique';
+import { estTactile, modeDeSaisie, reprendreLeCurseur } from '../course/clavierVue';
+import { agirDansLeChamp, insererAuCurseur } from '../course/clavierChamp';
+import { matiereDuClavier } from '../course/clavierTouches';
+import { miseEnForme, saisieDirecte } from '../course/clavierTouches';
 
 interface Choice {
   letter: string;
@@ -27,80 +32,8 @@ interface Props {
   subject?: string;
 }
 
-/* ---- Math symbol groups ---- */
-const MATH_GROUPS = [
-  {
-    label: 'Opérateurs',
-    symbols: [
-      { display: '±', insert: '±' },
-      { display: '×', insert: '×' },
-      { display: '÷', insert: '÷' },
-      { display: '√', insert: '√(' },
-      { display: '∞', insert: '∞' },
-      { display: '≈', insert: '≈' },
-      { display: '≠', insert: '≠' },
-      { display: '≤', insert: '≤' },
-      { display: '≥', insert: '≥' },
-    ],
-  },
-  {
-    label: 'Exposants',
-    symbols: [
-      { display: 'x²', insert: '²' },
-      { display: 'x³', insert: '³' },
-      { display: 'xⁿ', insert: '^n' },
-      { display: 'x⁻¹', insert: '⁻¹' },
-      { display: '½', insert: '½' },
-      { display: '⅓', insert: '⅓' },
-    ],
-  },
-  {
-    label: 'Lettres grecques',
-    symbols: [
-      { display: 'α', insert: 'α' },
-      { display: 'β', insert: 'β' },
-      { display: 'γ', insert: 'γ' },
-      { display: 'δ', insert: 'δ' },
-      { display: 'Δ', insert: 'Δ' },
-      { display: 'θ', insert: 'θ' },
-      { display: 'λ', insert: 'λ' },
-      { display: 'μ', insert: 'μ' },
-      { display: 'π', insert: 'π' },
-      { display: 'σ', insert: 'σ' },
-      { display: 'ω', insert: 'ω' },
-      { display: 'Ω', insert: 'Ω' },
-    ],
-  },
-  {
-    label: 'Physique / Chimie',
-    symbols: [
-      { display: '→', insert: '→' },
-      { display: '⇌', insert: '⇌' },
-      { display: '°C', insert: '°C' },
-      { display: 'mol/L', insert: 'mol·L⁻¹' },
-      { display: 'm/s', insert: 'm·s⁻¹' },
-      { display: 'J/mol', insert: 'J·mol⁻¹' },
-      { display: 'N', insert: 'N' },
-      { display: 'Pa', insert: 'Pa' },
-      { display: 'eV', insert: 'eV' },
-    ],
-  },
-  {
-    label: 'Fonctions',
-    symbols: [
-      { display: 'sin', insert: 'sin(' },
-      { display: 'cos', insert: 'cos(' },
-      { display: 'tan', insert: 'tan(' },
-      { display: 'ln', insert: 'ln(' },
-      { display: 'log', insert: 'log(' },
-      { display: 'exp', insert: 'exp(' },
-      { display: 'lim', insert: 'lim ' },
-      { display: '∫', insert: '∫' },
-      { display: 'Σ', insert: 'Σ' },
-      { display: 'd/dx', insert: 'd/dx' },
-    ],
-  },
-];
+/* (11/12/2026) Le clavier des symboles est celui du lecteur de cours et des exercices (`ClavierScientifique`) : mêmes
+ * onglets selon la matière, à un geste chacun ; l'ancien panneau d'ici n'avait ni indices, ni ensembles, ni vecteurs. */
 
 type InputMode = 'text' | 'draw' | 'photo';
 
@@ -145,19 +78,26 @@ export default function AnswerInput({
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const insertSymbol = (symbol: string) => {
-    const ta = textareaRef.current;
-    if (!ta) { onChange(value + symbol); return; }
-    const start = ta.selectionStart;
-    const end = ta.selectionEnd;
-    const newValue = value.substring(0, start) + symbol + value.substring(end);
-    onChange(newValue);
-    requestAnimationFrame(() => {
-      ta.focus();
-      const pos = start + symbol.length;
-      ta.setSelectionRange(pos, pos);
-    });
+  const insertSymbol = (symbol: string) => insererAuCurseur(textareaRef.current, value, symbol, onChange);
+  const matiereClavier = matiereDuClavier('', subject);
+  const curseurVoulu = useRef<number | null>(null);
+  // sur téléphone, le panneau ouvert remplace le clavier de l'appareil (« abc » y revient)
+  const modeSaisie = modeDeSaisie(showMathPanel && inputMode === 'text');
+  useEffect(() => { reprendreLeCurseur(textareaRef.current); }, [modeSaisie]);
+  /** SVT : les molécules et les ions tapés (CO2, Ca2+) prennent leurs indices et leurs charges à l'espace qui suit */
+  const taper = (v: string, curseur: number | null) => {
+    if (!saisieDirecte(matiereClavier) || curseur === null || v.length !== value.length + 1) { onChange(v); return; }
+    const r = miseEnForme(v, curseur, matiereClavier);
+    if (r.valeur !== v) curseurVoulu.current = r.curseur;
+    onChange(r.valeur);
   };
+  // le curseur reste où l'élève écrit, avant la frappe suivante
+  useLayoutEffect(() => {
+    const c = curseurVoulu.current;
+    if (c === null) return;
+    curseurVoulu.current = null;
+    try { textareaRef.current?.setSelectionRange(c, c); } catch { /* champ sans sélection */ }
+  }, [value]);
 
   const handleDrawingChange = (dataUrl: string) => {
     setDrawingDataUrl(dataUrl);
@@ -194,7 +134,7 @@ export default function AnswerInput({
       } else {
         setExtractionError("Aucun texte détecté dans l'image. Vous pouvez saisir votre réponse manuellement.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Extraction failed:', err);
       setExtractionError("Erreur lors de l'extraction. Vous pouvez saisir votre réponse manuellement.");
     } finally {
@@ -566,7 +506,7 @@ export default function AnswerInput({
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
       {/* Mode tabs — pill-style with per-mode color accent */}
-      <div className="flex items-center gap-1.5 px-3 py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80">
         {modes.map((m) => {
           const active = inputMode === m.key;
           return (
@@ -591,14 +531,16 @@ export default function AnswerInput({
           <button
             onClick={() => setShowMathPanel((p) => !p)}
             title="Symboles mathématiques"
-            className={`ml-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            data-bouton-symboles
+            aria-pressed={showMathPanel}
+            // (12/12/2026) bien visible, aussi sur téléphone : il était gris, en 12 px
+            className={`ml-auto flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[15px] font-bold transition-all ${
               showMathPanel
                 ? 'bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-violet-600 hover:bg-violet-50'
+                : 'border border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100'
             }`}
           >
-            <Calculator className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">∑ Symboles</span>
+            <span>⌨ Symboles</span>
           </button>
         )}
 
@@ -611,41 +553,19 @@ export default function AnswerInput({
         )}
       </div>
 
-      {/* Math symbol panel */}
-      {inputMode === 'text' && showMathPanel && (
-        <div className="border-b border-slate-100 bg-gradient-to-br from-violet-50/50 to-white px-3 py-3 space-y-2.5 max-h-[200px] overflow-y-auto">
-          {MATH_GROUPS.map((group) => (
-            <div key={group.label}>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">{group.label}</p>
-              <div className="flex flex-wrap gap-1">
-                {group.symbols.map((sym) => (
-                  <button
-                    key={sym.display}
-                    onClick={() => insertSymbol(sym.insert)}
-                    title={`Insérer ${sym.display}`}
-                    className="min-w-[32px] h-8 px-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-violet-50 hover:border-violet-300 hover:text-violet-700 active:scale-95 transition-all shadow-sm"
-                  >
-                    {sym.display}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* Text input */}
       {inputMode === 'text' && (
-        <div className="p-4">
+        <div className={showMathPanel ? 'px-4 pt-3 pb-1 court:pl-2 court:pr-[calc(min(372px,51.5vw)+8px)]' : 'p-4'}>
           <textarea
             ref={textareaRef}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => taper(e.target.value, e.target.selectionStart)}
+            inputMode={modeSaisie}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            placeholder={needsMath ? 'Écrivez votre réponse… Utilisez les symboles ci-dessus pour les formules' : placeholder}
-            rows={6}
-            className="w-full min-h-[160px] bg-white text-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-[14px] leading-[1.7] resize-y focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-400 transition-all"
+            placeholder={needsMath ? 'Écrivez votre réponse… Utilisez « ⌨ Symboles » pour les formules' : placeholder}
+            rows={showMathPanel ? 3 : 6}
+            className={`w-full ${showMathPanel ? 'min-h-[84px]' : 'min-h-[160px]'} bg-white text-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-[16px] leading-[1.7] resize-y focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-400 transition-all`}
           />
           {/* Char counter + encouragement */}
           <div className="mt-2 flex items-center justify-between gap-3 text-xs">
@@ -666,6 +586,23 @@ export default function AnswerInput({
                 </span>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Téléphone couché : le clavier se pose à droite de l'écran, le champ reste à gauche (la hauteur manque pour les empiler). */}
+      {/* Le clavier de symboles, SOUS le champ (12/12/2026, user : l'élève voit la question et ce qu'il écrit ; le clavier
+          ne pousse plus le champ hors de l'écran) */}
+      {inputMode === 'text' && showMathPanel && (
+        <div data-clavier-examen className="border-t border-slate-100 bg-[#0b1912] p-2 text-white court:fixed court:inset-y-0 court:right-0 court:z-[120] court:flex court:w-[min(372px,51.5vw)] court:flex-col court:overflow-hidden court:rounded-l-2xl court:border-l court:border-amber-200/30 court:p-1.5" onMouseDown={e => e.preventDefault()}
+          style={{ fontFamily: 'system-ui, "Segoe UI Symbol", "Cambria Math", sans-serif' }}>
+          <div className="mb-1 flex items-center justify-end gap-1">
+            <TouchesAction onAction={act => agirDansLeChamp(textareaRef.current, value, act, onChange)}
+              onLettres={estTactile() ? () => { setShowMathPanel(false); const c = textareaRef.current; if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); } } : undefined} />
+            <button type="button" onClick={() => setShowMathPanel(false)} aria-label="Fermer le clavier" className="min-h-[36px] min-w-[36px] rounded-lg text-xl text-white/60 hover:bg-white/10">×</button>
+          </div>
+          <div className="max-h-[52vh] overflow-y-auto p-2 court:max-h-none court:min-h-0 court:flex-1 court:p-1">
+            <Touches matiere={matiereClavier} question={questionContent} enonce={questionContent} onTaper={insertSymbol} />
           </div>
         </div>
       )}

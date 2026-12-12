@@ -7,7 +7,7 @@ import type { ProfessorEmotionKind } from '../../services/professorEmotion';
 import { focusProfessor } from '../../services/professorFocus';
 import type { AssociationQuestion, CourseSlide, Demonstration, EnonceLu, QuestionObservation, ReactionPreparee, RetourPaire, SlideConcentration } from './types';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
-import { clavier, hauteurClavierTelephone, largeurClavier, useChampClavier, useClavier } from './ClavierFlottant';
+import { clavier, hauteurClavierTelephone, largeurClavier, useChampClavier, useClavier } from './clavierFlottantEtat';
 import TableauCode from './TableauCode';
 import { Formule } from './Formule';
 import LignesCahier from './memoire/LignesCahier';
@@ -824,7 +824,14 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       if (dejaFaits.current.has(i) || temps < p.t || temps > p.t + 4) return;
       dejaFaits.current.add(i);
       if (p.commande && reservee(p.commande, p.parametres)) return;   // le résultat attend la réponse (`apres_reponse`)
-      if (p.commande) { parTuteur(p.commande, p.parametres || {}); demarree.current = true; return; }
+      if (p.commande) {
+        // (12/12/2026, « le carrousel passe tout seul là où arrive la voix du tuteur ») Un énoncé du national coupé en
+        // pages : la feuille reçoit le temps que la voix passe sur ce repère (jusqu'au repère suivant, ou la fin de la
+        // piste) et tourne ses pages dans ce temps-là (`duree_s`, shared/examen/feuille.js).
+        const suivant = pointage.reduce((m, q) => (q.commande === 'surligner' && q.t > p.t + 0.5 && q.t < m ? q.t : m), duree || 0);
+        const calee = p.commande === 'surligner' && suivant > p.t ? { duree_s: +(suivant - Math.max(p.t, temps)).toFixed(1) } : {};
+        parTuteur(p.commande, { ...(p.parametres || {}), ...calee }); demarree.current = true; return;
+      }
       if (p.repere) { parTuteur('highlight', { target: p.repere }); return; }
       const [type, n] = (p.cible || 'visuel').split(':');
       const element = type === 'ligne' ? lignesRef.current[Number(n)]
@@ -832,7 +839,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         : visuelRef.current;
       if (element && tuteur3D) focusProfessor(element);
     });
-  }, [temps, enLecture, pointage, parTuteur, tuteur3D, reservee]);
+  }, [temps, enLecture, pointage, parTuteur, tuteur3D, reservee, duree]);
 
   // Le nombre que la voix dit s'allume au tableau ; le doigt du tuteur s'y pose (au plus un geste toutes les 2,5 s :
   // la lueur suit chaque nombre, la main ne court pas après eux), et seulement si le nombre s'est vraiment allumé.
