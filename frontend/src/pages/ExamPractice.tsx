@@ -1,4 +1,5 @@
 import ProchaineEtape from '../components/suivi/ProchaineEtape';
+import ChargementProf from '../components/ChargementProf';
 import { useState, useEffect, useMemo, useRef, forwardRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import html2canvas from 'html2canvas';
@@ -732,14 +733,7 @@ export default function ExamPractice() {
       </div>
     );
   }
-  if (loading || !exam) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#070718] text-white gap-4">
-        <Loader2 className="w-12 h-12 text-indigo-300 animate-spin" />
-        <p className="text-sm text-white/60 animate-pulse">Chargement de l'examen…</p>
-      </div>
-    );
-  }
+  if (loading || !exam) return <ChargementProf message="Le prof distribue le sujet…" />;
 
   // Resolve the Partie preamble that applies to the current question.
   //

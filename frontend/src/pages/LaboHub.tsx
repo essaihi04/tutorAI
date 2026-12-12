@@ -7,6 +7,7 @@
  * du menu de la manip (message `{ labo: "fermer" }`) ramènent à la liste.
  */
 import { cablageDuLabo, type LienLabo } from '../services/laboCablage';
+import ChargementProf from '../components/ChargementProf';
 import { lireProfil, type Profil } from '../services/profilEleve';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, FlaskConical, PlayCircle, Volume2 } from 'lucide-react';
@@ -107,7 +108,7 @@ export default function LaboHub() {
             className="ml-auto min-w-[180px] flex-1 rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white outline-none placeholder:text-white/40 focus:border-amber-200/60 sm:flex-none" />
         </section>
 
-        {manips === null ? <p className="mt-8 text-white/60">Chargement…</p> : (<>
+        {manips === null ? <ChargementProf bloc message="Le prof prépare la paillasse…" /> : (<>
           <p className="mt-4 text-xs text-white/50">{liste.length} manip{liste.length > 1 ? 's' : ''}</p>
           <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {liste.map((m, i) => {

@@ -5,6 +5,7 @@
  * difficulté, barre de progression et note de chaque exercice.
  */
 import { fetchEleve } from '../services/api';
+import ChargementProf from '../components/ChargementProf';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MoalimShell from '../components/MoalimShell';
@@ -235,7 +236,7 @@ export default function ExercicesHub() {
         </section>
 
         {/* Les cartes */}
-        {fiches === null ? <p className="mt-8 text-white/60">Chargement…</p> : (<>
+        {fiches === null ? <ChargementProf bloc message="Le prof sort les exercices…" /> : (<>
           <p className="mt-4 text-xs text-white/50">{liste.length} exercice{liste.length > 1 ? 's' : ''}</p>
           <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {liste.slice(0, page * PAGE).map((f, i) => {

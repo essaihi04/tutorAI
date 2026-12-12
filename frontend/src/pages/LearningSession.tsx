@@ -1,4 +1,5 @@
 import { observeAvatarMedia, observeAvatarSource } from '../services/avatarAudio';
+import ChargementProf from '../components/ChargementProf';
 import { choisirReaction, prechargerReactions } from '../services/reactionVoice';
 import { useEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
@@ -2944,7 +2945,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               onClick={() => navigate('/dashboard')}
               className="px-6 py-2.5 bg-white/10 text-white border border-white/10 rounded-xl hover:bg-white/15 transition-all text-sm font-medium"
             >
-              Retour au Dashboard
+              Retour à l’accueil
             </button>
           </div>
         </div>
@@ -2952,25 +2953,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     );
   }
 
-  // Loading screen with sci-fi animation
-  if (isLoading) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-[#080816]">
-        <div className="text-center">
-          {/* Animated loading orb */}
-          <div className="relative w-24 h-24 mx-auto mb-6">
-            <div className="absolute inset-0 rounded-full border border-indigo-500/30 animate-ping" />
-            <div className="absolute inset-2 rounded-full border border-cyan-500/20 animate-pulse" />
-            <div className="absolute inset-4 rounded-full bg-gradient-to-br from-indigo-600 to-cyan-500 animate-pulse" />
-            <div className="absolute inset-[22px] rounded-full bg-[#080816]" />
-            <div className="absolute inset-[26px] rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400" />
-          </div>
-          <p className="text-white/70 font-medium">Initialisation...</p>
-          <p className="text-white/30 text-xs mt-2">Connexion au tuteur IA</p>
-        </div>
-      </div>
-    );
-  }
+  // Chargement : le prof écrit au tableau (même écran que le reste de la plateforme)
+  if (isLoading) return <ChargementProf message="Le prof arrive en classe…" />;
 
   // (10/12/2026) La pastille du plan du cours est posée en haut à gauche du tableau : le tableau et les figures
   // commencent en dessous. Avant, la première ligne écrite et le bouton du tableau passaient sous la pastille.

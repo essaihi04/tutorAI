@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import ChargementProf from './components/ChargementProf';
 import { AFFICHER_ORIENTATION } from './config/vitrine';
 import { lazy, Suspense, useEffect } from 'react';
 import { useAuthStore } from './stores/authStore';
@@ -51,14 +52,7 @@ function PageProtegee({ children }: { children: React.ReactNode }) {
 }
 
 function PageLoader() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[#070718]">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-400 rounded-full animate-spin" />
-        <span className="text-sm text-white/50">Chargement…</span>
-      </div>
-    </div>
-  );
+  return <ChargementProf />;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
