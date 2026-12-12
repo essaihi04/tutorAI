@@ -39,12 +39,12 @@ la personne qui l'a commencé. L'historique plus ancien (jusqu'au 9 décembre) e
 | `testeurs-baguette-clavier` | `a4d91540a` (wip) | clavier + flèche maths finis ; flèche physique / chimie-SVT en cours |
 | `libre-choix-diapo` | `1de87eb68` (wip) | mode libre fini et testé ; dessins du tableau du tuteur en cours |
 | `claude/clavier-restes-7303b7` | `17414f1a7` | clavier refait, compilé ; vrais écrans en cours |
-| `cours-svt4-nationaux-realisme` | — | worktree `C:\Users\HP\wt-svt4-nationaux`, 4 fichiers modifiés **non commités**, pas sur origin |
+| `cours-svt4-nationaux-realisme` | `82465958e` | Blackfan 2022 N et amélogénèse 2024 N refaits ; « ancien examen » pas mis à jour ; non fusionné (recouvre `national.html` du moustique) |
 | `cours-pc-nationaux-realisme` | — | worktree `C:\Users\HP\wt-pc-nationaux`, aucun commit encore (audit en cours) |
 | `sauvegarde/agent-a70cfb-5dec` | `c099cdf78` | **locale seulement**, commit sauvé d'un worktree supprimé, à examiner |
 
 ## 4. Décisions qui attendent le responsable
-1. Fusionner dans `main` puis reporter en prod : `cours-ache-moustique`, `testeurs-baguette-clavier`,
+1. Fusionner dans `main` puis reporter en prod : `cours-ache-moustique`, `cours-svt4-nationaux-realisme`, `testeurs-baguette-clavier`,
    `libre-choix-diapo`, `claude/clavier-restes-7303b7` (les deux branches clavier se recoupent : fusionner
    `testeurs-baguette-clavier` d'abord, puis `claude/clavier-restes-7303b7` qui en part).
 2. Générer les voix du moustique (`rg_e7a_ache`, `rg_e7_moustiques`) : la carte GPU est payante.
@@ -228,10 +228,29 @@ Reprendre en local, un par un, le travail de 4 agents cloud du compte équipe ar
 - Travail : schémas, dessins et courbes du tableau du tuteur (`backend/app/services/dessin_du_tuteur.py`), tableau à regarder à l'écran, diapo « module et argument », plantage du scénario `profil_cours_lacunes` (`KeyError('cours')`).
 - Reprendre : `git -C C:\Users\HP\wt-libre status`, relancer les tests du mode libre (voir « Élèves testeurs » → Comment vérifier), puis le simulateur sur la copie du serveur.
 
-#### Sujets nationaux SVT du cours 4 : réalisme
-- Lancée par la session du moustique ; worktree `C:\Users\HP\wt-svt4-nationaux`, branche `cours-svt4-nationaux-realisme` (pas encore poussée ; 4 fichiers modifiés : `svt_ch4_relation_gene_proteine.json` servi + `en_attente/`, `relation_gene_proteine-tableau/examen.html` et `national.html`).
-- Demande : sujets 2024 N, 2022 N (vue `blackfan`), 2025 N, drépanocytose du cours SVT 4 : plus de réalisme, expériences plus simples, puis mise à jour des anciens affichages d'examen (`backend/data/explications_examens/svt/`). Mêmes règles que le moustique (le vivant bouge, un objet = un dessin, tableau du sujet recréé).
-- Attention : `national.html` est aussi modifié par `cours-ache-moustique` → conflit probable à la fusion.
+#### Nationaux SVT du cours 4 (relation gène-protéine) : scènes plus réalistes
+
+- **Objectif (mots de l'utilisateur)** : « en parallèle vérifier les autres sujets de SVT dans le cours et augmenter son réalisme et ses expériences, rendant plus simple » (tous les nationaux du cours `svt_ch4_relation_gene_proteine` sauf le 2020 N moustiques). Ajout du 12/12 : « si un examen existe avec ancien examen, veuillez faire la mise à jour après la fin ».
+- **Fait et où** : commit `82465958e` sur `origin/cours-svt4-nationaux-realisme` (basée sur main `26ae75e44`). PAS fusionné, PAS sur prod-gel-ouverture, PAS déployé. 4 fichiers : `frontend/public/media/simulations/svt/relation_gene_proteine-tableau/national.html` (partie blackfan seulement) et `examen.html` (vue `amelogenine_pas` refaite, vue `reperages` corrigée pour téléphone), `backend/data/courses/svt_ch4_relation_gene_proteine.json` et `en_attente/` (pointage de `rg_e5a_document`, `rg_e5_national`, `rg_e8_ribosomes`, `rg_e8b_hemoglobine`).
+  - 2022 N ex. 1 Blackfan-Diamond : fait (histogramme barres collées + personnes peintes, puis ribosomes et hémoglobine comptés en allumant).
+  - 2024 N ex. 2 amélogénèse : fait (document 1 rangée par rangée, puis document 2 ; réponse après sa consigne).
+  - 2025 N : énoncé de la vue `reperages` lisible sur téléphone (lignes encore serrées).
+  - Aucun texte parlé changé : aucune voix à régénérer.
+- **Reste à faire** :
+  1. « Ancien examen » : recherche faite, mise à jour PAS faite. À comparer aux nouvelles scènes : `frontend/public/media/simulations/banque/svt_ch4_relation_gene_proteine/national-mutations.html` (+ `banque/verifier-data.json`, `backend/data/banque/index/svt_ch4_relation_gene_proteine.json`) ; `backend/data/explications_examens/svt/svt_2022_normale.json` (ses repères existent-ils encore dans la vue blackfan ?) ; `backend/data/examens_cablage.json`, `backend/scripts/cablage_examens/corrections_svt.py`, `frontend/public/media/examens/svt/2022-normale.json`. Rien trouvé pour 2024 N et 2025 N, à confirmer.
+  2. Regarder les 4 diapositives dans le vrai lecteur de cours.
+  3. 2025 N : document 1 (peroxysome, ALDP) joué nulle part → nouvelle diapositive + voix ; aérer l'interligne de l'énoncé sur téléphone.
+  4. Drépanocytose (`rg_e6_drepanocytose`) pas refaite ; idée : personne malade + vaisseau peints.
+  5. 2024 N : la scène écrit « émail atteint / Personne malade », le sujet « Émail dentaire anormal / Personne atteinte » (à aligner sur le sujet) ; doublon possible ARNm/acides aminés entre figure et colonne de démonstration de `rg_e5_national`.
+- **Contexte indispensable** :
+  - **Recouvrement** avec `cours-ache-moustique` sur `national.html` : cette branche ne touche que la section « 2022 N : Blackfan-Diamond » et la ligne `blackfan: {…}` des vues. En cas de conflit, fusionner à la main en gardant les deux parties.
+  - `lexique.js` commence par `if (window.Lexique) return;` : chargé après `lexique-genetique.js` il ne fait rien → la vue blackfan utilise un chargeur `bfLexique()` (inutile mais sans danger si l'ordre de chargement change).
+  - Les deux vues ont `encre: [0, 4, 760, 418]` (sinon le bas est coupé) et vivent à l'arrêt (horloge + `scene.sale`).
+  - Moments de `amelogenine_pas` renommés (doc_saine, document, q1, rel_saine, rel_malade, q1_reponse, q2, arnm_normal, aa_normal, arnm_mute, aa_mute, q2_reponse, q3, q3_reponse) : tout autre écran qui pointe l'ancienne vue est à revoir.
+  - Notes, outils, images : `C:\Users\HP\AppData\Local\Claude-3p\side-session-notes\local_fcb37a69-c60d-4ba0-a9bb-958b050e8192\svt4_nationaux\` (`audit.md`, `planche_avant_apres.jpg`, `avant/`, `apres/`, `outils/capt.py`, `outils/maj_cours.py`).
+  - Mémoire : national-enonce-puis-demo-sur-figure, national-par-parties, croquis-realistes, simulations-reelles-qui-bougent, compter-en-allumant, histogramme-barres-collees, telephone-en-paysage, vivant-qui-bouge-scene-figee, verifier-worktree-avant-git.
+- **Comment vérifier** : `node --check` sur le script des deux html ; captures 724×350 et 1280×640 avec `outils/capt.py` ; `python scripts/verifier_pointage.py` (35 défauts par copie, tous sur d'autres diapositives) ; `python -I backend/scripts/verifier_parcours.py` ; `python -I scripts/verifier_formules.py` ; `python scripts/verifier_baguette.py --diapo rg_e5a_document rg_e5_national rg_e8_ribosomes rg_e8b_hemoglobine` (0 défaut).
+- **Branche / worktree** : `C:/Users/HP/wt-svt4-nationaux` (sparse), branche `cours-svt4-nationaux-realisme` = origin, propre.
 
 #### Sujets nationaux physique-chimie : réalisme
 - Lancée par la session du moustique ; worktree `C:\Users\HP\wt-pc-nationaux`, branche `cours-pc-nationaux-realisme` (aucun commit au moment du point).
