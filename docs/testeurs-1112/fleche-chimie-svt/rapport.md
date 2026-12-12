@@ -23,15 +23,15 @@ Attention à la lecture des images :
 
 | Cours | Diapos | Pointages | ABSENT | VIDE | Retard ≥ 3 s | Diapos corrigées | Fautifs corrigés (sur ces diapos) | Restants connus |
 |---|---|---|---|---|---|---|---|---|
-| ch9 lentes/rapides | 52 | 179 | 3 | 16 | 24 | 8 | en cours de mesure | tl_x1 atome_zn 4 s trop tôt ; résultat des demi-équations écrit 3,5-5 s après « le résultat » |
-| ch10 cinétique | 76 | 463 | 0 | 21 | 42 | 16 | en cours de mesure | ci_g4b tableau +3,9 s ; ci_g5b ; ci_p1 ; ouvertures en retard de 3-5 s pendant l'écriture |
-| ch11 deux sens | 47 | 255 | 7 | 18 | 42 | 4 | en cours de mesure | retards à l'écriture |
-| ch12 équilibre | 55 | 289 | 3 | 15 | 22 | 3 | en cours de mesure | ee_k2b, ee_n3 (+5,5/6,5 s), ee_x2-x5 rappel |
-| ch13 acides-bases | 61 | 370 | 1 | 37 | 60 | 8 | en cours de mesure | ab_c2 (+7 à 9,7 s), ab_w3 (+10,5 s), ab_i1, ab_d4 (+11,5 s), ab_w1b (pas d'objet tableau) |
+| ch9 lentes/rapides | 52 | 179 | 3 | 16 | 24 | 8 | ABSENT 3→0, VIDE 6→4, retard≥1 s 7→5 | tl_x1 atome_zn 4 s trop tôt ; résultat des demi-équations écrit 3,5-5 s après « le résultat » |
+| ch10 cinétique | 76 | 463 | 0 | 21 | 42 | 16 | VIDE 16→5, retard≥1 s 36→20 | ci_g4b tableau +3,9 s ; ci_g5b ; ci_p1 ; ouvertures en retard de 3-5 s pendant l'écriture |
+| ch11 deux sens | 47 | 255 | 7 | 18 | 42 | 4 | ABSENT 7→0, VIDE 2→0, retard≥1 s 9→8 | retards à l'écriture |
+| ch12 équilibre | 55 | 289 | 3 | 15 | 22 | 3 | VIDE 1→0, retard≥1 s 3→2 (ABSENT 2→3 : cadres de diluer.html posés 0,5-1,2 s après le mot, voir plus bas) | ee_k2b, ee_n3 (+5,5/6,5 s), ee_x2-x5 rappel |
+| ch13 acides-bases | 61 | 370 | 1 | 37 | 60 | 8 | VIDE 9→4, retard≥1 s 10→6 | ab_x3-x6 (courbe et E pas encore tracés, voir plus bas) ; ab_c2 (+7 à 9,7 s), ab_w3 (+10,5 s), ab_i1, ab_d4 (+11,5 s), ab_w1b (pas d'objet tableau) |
 | svt1 énergie | 52 | 329 | 0 | 1 | – | 0 | – | rien de grave vu |
-| svt2 muscle | 68 | 180 | 7 | 4 | – | 9 | en cours de mesure | ms_u5 bande_sombre |
-| svt3 info génétique | 72 | 237 | 15 | 6 | – | 6 | en cours de mesure | ig_n1a (retard ~10 s), ig_n1b, ig_x3 |
-| svt4 gène-protéine | 62 | 339 | 5 | 0 | – | 4 | en cours de mesure | rg_p4b « شوف le tableau. » (tableau dessiné à la fin), rg_e8 barres_sain |
+| svt2 muscle | 68 | 180 | 7 | 4 | – | 9 | ABSENT 5→0, VIDE 0→1 | ms_u5 bande_sombre |
+| svt3 info génétique | 72 | 237 | 15 | 6 | – | 6 | ABSENT 7→2, VIDE 3→1 | ig_l6 et ig_t1e (1 cadre chacun) ; ig_n1a (retard ~10 s), ig_n1b, ig_x3 |
+| svt4 gène-protéine | 62 | 339 | 5 | 0 | – | 4 | ABSENT 2→0 | rg_p4b « شوف le tableau. » (tableau dessiné à la fin), rg_e8 barres_sain |
 
 Détail avant/après des diapos corrigées : section « Avant / après ».
 
@@ -88,6 +88,7 @@ Images : dossier `images/` (avant = `*_avant.jpg`, après = `*_apres.jpg`).
 | rg_m1_comparer | « هنا les deux allèles » | allèles pas encore là | play_until identiques déplacé sur ce mot |
 | rg_t2b_arbre_noel | « شوف le tableau. » | tableau ABSENT (dessiné 5 s plus tard) | pointage retiré ; les lignes sont montrées une à une ensuite |
 | rg_c1b_nirenberg | « شوف le tableau. » | rangée vide, scène à l'arrêt | play_until poly_u avancé à ce mot |
+| ms_n1_voies | « شوف la barre ديالو » | (après `depart=0`) barre du 100 m jamais jouée | play_until barre_100 ajouté |
 
 ### Scènes (mes fichiers)
 
@@ -98,9 +99,32 @@ Images : dossier `images/` (avant = `*_avant.jpg`, après = `*_apres.jpg`).
 
 ## Avant / après (diapos corrigées, ré-auditées)
 
-Ré-audit en cours au moment de ce commit (ch9 et ch10 faits). Premiers chiffres sur les diapos corrigées :
-- ch9 (8 diapos) : ABSENT 3 → 0, VIDE 6 → 4, en retard ≥ 1 s 7 → 5.
-- ch10 (9 premières diapos) : VIDE 10 → 1, en retard ≥ 1 s 29 → 14.
+58 diapos corrigées ré-auditées (ordinateur + téléphone 724×350), même méthode. Comptes sur ces diapos seulement.
+
+| Cours | Diapos | ABSENT | VIDE | Retard ≥ 1 s |
+|---|---|---|---|---|
+| ch9 | 8 | 3 → 0 | 6 → 4 | 7 → 5 |
+| ch10 | 16 | 0 → 0 | 16 → 5 | 36 → 20 |
+| ch11 | 4 | 7 → 0 | 2 → 0 | 9 → 8 |
+| ch12 | 3 | 2 → 3 | 1 → 0 | 3 → 2 |
+| ch13 | 8 | 0 → 0 | 9 → 4 | 10 → 6 |
+| svt2 | 9 | 5 → 0 | 0 → 1 | – |
+| svt3 | 6 | 7 → 2 | 3 → 1 | – |
+| svt4 | 3 | 2 → 0 | 0 → 0 | – |
+| **Total** | **57** | **26 → 5** | **37 → 15** | **65 → 41** |
+
+Images regardées (avant et après) : ci_m1, ci_v1, ci_a3, ci_v8, td_bl_fiche, td_b3b, td_n4b, ee_k1, ab_r1b, ab_x3, ms_x3, ig_t1e, rg_c1b, rg_t2b, tl_x5, tl_f4. Copies dans `images/`.
+
+Ce que montrent les images après :
+- ci_v1 : la courbe est tracée quand la voix dit « la courbe ». ci_a3 : « n(I₂) = x » écrit et entouré. td_n4b et ee_k1 : la ligne 1 est écrite quand elle est entourée.
+- td_bl_fiche : le bloc « 2 - Le pH » s'ouvre au mot « le pH » (avant : fiche bloquée sur le bloc 1).
+- td_b3b : le couple H₃O⁺/H₂O entouré au mot qui le nomme.
+- ms_x3 : la barre « acide lactique après 100 m » (30,5) est entourée ; avant, la scène avait joué seule jusqu'au tableau final.
+- ig_t1e : « le principe transformant » écrit et entouré.
+- ci_m1 ligne 8 : beaucoup mieux (9 s → environ 1 s), mais à l'instant du mot, la ligne de 6 min s'écrit encore ; la ligne de 8 min vient juste après.
+- **Pas réglé** — ab_x3 à ab_x6 (national 2018) : avec `depart=rappel`, la courbe et le point E ne sont toujours pas là au mot « شوف la courbe و le point E ». Le cadre est posé à un endroit vide, et ailleurs que le E dessiné plus tard. Il faut regarder `national.html` (`rappelCourbe`), pas fait.
+- ee_f4 : 3 cadres ABSENT à l'instant exact du mot. `diluer.html` crée la ligne quand son étape finit, 0,5 à 1,2 s après. La boucle « guetter » du kit (3 s) les rattrape : pas de faux cadre.
+- ms_n1_voies : `depart=0` avait cassé deux cadres (la barre du 100 m n'avait pas de play_until). Corrigé : play_until barre_100 à « شوف la barre ديالو ». Ré-audit : plus de défaut.
 
 ## Défaut A — « les petits nombres sont masqués par ce carré »
 
@@ -111,7 +135,8 @@ Mesuré sur le tableau sombre (fond `#0f1d18` injecté), `eau.html?vue=ke_mesure
 - Anneau `.repere-anneau` : marges mesurées 0 à 0,4 px (case_i2, point_lu, produit_1) : le pointillé touche les lettres (`tableau.js` l. 513).
 - Petites cibles pointées par mes JSON (h ≤ 22 ou l ≤ 24 px) : ch10 2, ch12 3 (ee_z2 zero_1..3, 17 × 27 px), ch13 1, svt1 2, svt2 11, svt3 6, svt4 5. Aucune corrigée dans mes fichiers : la cause est le kit.
 - Les lueurs jaunes propres à mes scènes restent lisibles sur le tableau sombre : non modifiées.
-- Image : `images/petits_nombres_planche.jpg`.
+- Images : `images/petits_nombres_planche.jpg` (planche) ; `images/petit_nombre_7_avec_lueur.jpg` et `images/petit_nombre_7_sans_lueur.jpg` (exposant 7, zoom ×2) ; `images/ee_z2_puissance_05_zero_2_petite_cible.jpg` (un zéro de 1 000, 17 × 27 px).
+- Cas par cours : chaque nombre dit par la voix et écrit au tableau reçoit cette lueur (kit). Le risque est surtout pour les exposants et indices (10⁻⁷, pKa, puissances de 10) : ch11, ch12, ch13 surtout. Je ne les ai pas tous comptés un par un. Corrigés dans mes fichiers : 0. Restants : tous, en attente du changement du kit.
 
 ## Défaut B — « il allume une zone encore vide »
 
@@ -137,9 +162,12 @@ Je n'ai pas modifié ces fichiers. Un seul changement sert tous les cours.
 
 ## Ce qui n'est pas vérifié ou pas fini
 
-- Ré-audit « après » pas fini au moment de ce commit (ch11 à svt4 en cours).
-- Les retards en SVT ne sont pas calculables (pas de « au moment »).
+- ab_x3 à ab_x6 : la courbe et E ne sont toujours pas dessinés au premier mot (voir plus haut).
+- Restants connus, non corrigés : ch9 tl_x1 ; ch10 ci_g4b, ci_g5b, ci_p1, ci_z1 ; ch12 ee_k2b, ee_n3, ee_x2-x5 ; ch13 ab_c2, ab_w3, ab_i1, ab_d4, ab_w1b ; svt2 ms_u5 ; svt3 ig_n1a, ig_n1b, ig_x3 ; svt4 rg_p4b (« شوف le tableau. » alors que le tableau est dessiné à la fin), rg_e8.
+- Les écritures longues (résultat d'une demi-équation, lignes de calcul) restent en retard de 1 à 5 s. Le changement 4 du kit les règle tous.
+- Les retards en SVT ne sont pas calculables (pas de « au moment »). En SVT, je n'ai compté que les cadres ABSENT et VIDE.
 - Deux diapos n'ont pas pu être auditées : le_x1d_reactions, ig_x1e_associer (erreur de mon script).
-- Pas de son : instants calculés par règle de trois, comme le lecteur sans repères audio.
-- Changement de ig_m2_prophase pas appliqué à la copie `en_attente` (mot absent du texte de la copie).
-- Rien testé sur moalim.online, ni avec la vraie voix.
+- Pas de son ni de vraie voix. Instants calculés par règle de trois, comme le lecteur quand le son n'a pas de repères.
+- ig_m2_prophase et ci_a6 : changement fait sur le cours servi seulement. Dans la copie `en_attente`, le mot n'est pas dans le texte.
+- Changement du kit pour les petits nombres : proposé, pas testé dans un navigateur.
+- Rien testé sur moalim.online.
