@@ -37,7 +37,7 @@ la personne qui l'a commencé. L'historique plus ancien (jusqu'au 9 décembre) e
 | `prod-gel-ouverture` | `90e2766e2` | **en ligne** sur moalim.online |
 | `cours-ache-moustique` | `b581ef2be` | fini sauf voix ; non fusionné, non déployé |
 | `testeurs-baguette-clavier` | `a4d91540a` (wip) | clavier + flèche maths finis ; flèche physique / chimie-SVT en cours |
-| `libre-choix-diapo` | `1de87eb68` (wip) | mode libre fini et testé ; dessins du tableau du tuteur en cours |
+| `libre-choix-diapo` | `58b0c6753` | mode libre fini et testé + dessins du tableau du tuteur (schéma du catalogue, courbe calculée) ; rejeu à refaire ; non fusionné |
 | `claude/clavier-restes-7303b7` | `17414f1a7` | clavier refait, compilé ; vrais écrans en cours |
 | `cours-svt4-nationaux-realisme` | `82465958e` | Blackfan 2022 N et amélogénèse 2024 N refaits ; « ancien examen » pas mis à jour ; non fusionné (recouvre `national.html` du moustique) |
 | `cours-pc-nationaux-realisme` | — | worktree `C:\Users\HP\wt-pc-nationaux`, aucun commit encore (audit en cours) |
@@ -223,10 +223,19 @@ Reprendre en local, un par un, le travail de 4 agents cloud du compte équipe ar
 
 ### Chantiers encore en route au moment du point (rapports à venir)
 
-#### Mode libre : corrections restantes du tableau du tuteur
-- Session lancée par les élèves testeurs ; worktree `C:\Users\HP\wt-libre`, branche `libre-choix-diapo` (wip `1de87eb68` poussé, 3 fichiers modifiés après).
-- Travail : schémas, dessins et courbes du tableau du tuteur (`backend/app/services/dessin_du_tuteur.py`), tableau à regarder à l'écran, diapo « module et argument », plantage du scénario `profil_cours_lacunes` (`KeyError('cours')`).
-- Reprendre : `git -C C:\Users\HP\wt-libre status`, relancer les tests du mode libre (voir « Élèves testeurs » → Comment vérifier), puis le simulateur sur la copie du serveur.
+#### Mode libre : schémas et courbes sur le tableau du tuteur
+
+- **Objectif (mots de l'utilisateur)** : « le tableau affiché par le prof doit être bien affiché : écriture, schéma, dessin, croquis, fiabilité, et tout de meilleure qualité ». Puis le 12/12 : « ne pas toucher les examens, c'est ma faute ».
+- **Fait et où** : branche `libre-choix-diapo`, worktree `C:\Users\HP\wt-libre`, commits `f26b72db2` puis `58b0c6753`, poussés. NI fusionné, NI sur prod-gel-ouverture, NI déployé. Nouveau `backend/app/services/dessin_du_tuteur.py` : dans `<tableau>`, la ligne `schema: <id>` (schéma du catalogue proposé par la séance, aucun autre ne s'ouvre) et `courbe: f(x) = … sur [a ; b]` (points calculés par le serveur, asymptote jamais traversée). Branché dans `enchainement_cours.py` (`tableau_en_ui`, `consigne_tableau`), `session_handler.py` (`_schemas_du_tour`), `croquis_libre.py` (la courbe scellée passe). Aussi : diapo « module et argument » corrigée, « رسم ليا » compté comme question, carte du chapitre écartée, une formule n'est plus prise pour un génotype (1/x̄), scénario `profil_cours_lacunes` du simulateur réparé.
+- **Reste à faire, dans l'ordre** :
+  1. Rejouer `dessin.json` sur la copie du serveur avec `58b0c6753` — au rejeu précédent (avant ce commit) : 0 dessin à l'écran sur 13 questions (la seule courbe demandée était retirée par `croquis_libre` ; le modèle n'écrit `courbe:`/`schema:` qu'une fois sur 5 tableaux : consigne à renforcer).
+  2. « رسم ليا la courbe ديال f(x) = x² − 4x + 3 » ouvre encore « Le miroir y = x » et le tuteur parle de f⁻¹.
+  3. « la courbe ديال uC ف la charge » ouvre la décharge.
+  4. Défauts du front non corrigés : `boardLines.tsx::AnimatedGraph` graduations fontSize 9 → ~6 px sur téléphone ; `formuleEnClair` met un exposant dans `\text{}` → LaTeX rouge ; zone de dessin de LiveBoard trop petite à 724×350.
+  5. Décision du responsable : tableau périodique / règle de l'octet hors cadre ou non (`perimetre.json` pas touché).
+- **Contexte indispensable** : note complète `C:\Users\HP\AppData\Local\Claude-3p\side-session-notes\local_f3501fd6-6c1a-4e32-8ad5-27afecc1a761\libre_dessin_du_tuteur\reprise.md` (avec `relecture.txt`, `relecture2.txt`, `dessin.json`). Page d'essai hors dépôt `C:\Users\HP\essai-tableau` (vrai composant du tableau, `node serveur.mjs` port 5199, `capturer.py`, images dans `images\`). Rejeu : copie `/tmp/testeur_libre/b` sur moalim-vps, `lancer_b.py`, jamais `/opt/moalim` ni le vrai site (la carte GPU se réveillerait). Pièges : quatre garde-fous retirent ce que le tuteur écrit en trop (`nettoyer_reponse`, `_une_seule_figure_ce_tour`, `craie_courte`, `croquis_libre`). Mémoire : libre-tableau-propre-du-tuteur.
+- **Comment vérifier** : `cd backend`, variables Supabase factices, `python -m pytest app/tests/test_dessin_du_tuteur.py app/tests/test_croquis_libre.py` (29 + 4 passent). Série du mode libre avant les dernières corrections : 87 passent, 2 échouent (déjà avant, `test_fiche_libre`) ; pas relancée en entier après `58b0c6753`.
+- **Branche** : `libre-choix-diapo` dans `C:\Users\HP\wt-libre`, tout poussé ; `backend/data/banque_exercices_manques.jsonl` est produit par les tests, à ne pas commiter.
 
 #### Nationaux SVT du cours 4 (relation gène-protéine) : scènes plus réalistes
 
