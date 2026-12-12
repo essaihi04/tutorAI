@@ -105,7 +105,7 @@ export function TableauCahier({ bloc, onEcrit, entetes, relecture }: { bloc: Blo
       <div className="flex shrink-0 items-end gap-3 court:items-center court:gap-2">
         <div className="min-w-0 flex-1">
           <p className={`text-xs uppercase tracking-wide court:hidden ${relecture ? 'text-amber-200' : 'text-white/45'}`} style={{ fontFamily: 'system-ui, sans-serif' }}>{relecture ? 'Relecture : un bloc déjà vu' : 'Le cours s’arrête : recopie dans ton cahier'}</p>
-          {bloc.titre && <h3 className="mt-1 text-2xl underline decoration-amber-200/40 underline-offset-4 court:mt-0 court:truncate court:text-lg" style={{ fontFamily: CRAIE, color: '#fde047' }}><Formule t={bloc.titre} /></h3>}
+          {bloc.titre && <h3 className="mt-1 text-2xl underline decoration-amber-200/40 underline-offset-4 court:mt-0 court:truncate court:text-lg" style={{ fontFamily: CRAIE, color: '#e0e7ff' }}><Formule t={bloc.titre} /></h3>}
         </div>
         {n > 1 && (
           <div data-parties-cahier className="flex shrink-0 items-center gap-1.5 court:gap-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
@@ -125,7 +125,7 @@ export function TableauCahier({ bloc, onEcrit, entetes, relecture }: { bloc: Blo
             className="shrink-0 whitespace-nowrap rounded-full bg-amber-300/90 px-6 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-amber-200 court:px-3 court:py-1.5 court:text-sm"
             style={{ fontFamily: 'system-ui, sans-serif' }}>{relecture.libelle}</button>
         ) : <button type="button" onClick={ecrit} disabled={dejaEcrite}
-          className={`shrink-0 rounded-full px-7 py-3 text-base font-bold shadow-lg court:px-4 court:py-1.5 court:text-sm ${dejaEcrite ? 'cursor-default bg-emerald-400/20 text-emerald-100' : 'bg-cyan-400/90 text-slate-950 hover:bg-cyan-300'}`}
+          className={`shrink-0 rounded-full px-7 py-3 text-base font-bold shadow-lg court:px-4 court:py-1.5 court:text-sm ${dejaEcrite ? 'cursor-default bg-emerald-400/20 text-emerald-100' : 'bg-gradient-to-r from-indigo-500 to-cyan-500 text-white hover:from-indigo-400 hover:to-cyan-400'}`}
           style={{ fontFamily: 'system-ui, sans-serif' }}>
           {dejaEcrite ? '✓ Déjà écrite' : '✍️ C’est écrit'}
         </button>}
@@ -253,7 +253,7 @@ export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titre
   if (!etape) return null;
   const navBlocs = 'shrink-0 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs text-white/95 hover:bg-white/20 disabled:cursor-default disabled:opacity-30 court:px-2 court:py-0.5';
   return (
-    <div data-fenetre-cycle className="relative flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-4 text-white md:p-5 court:gap-1.5 court:p-2">
+    <div data-fenetre-cycle className="relative flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-[#15153d] via-[#0e0e2a] to-[#070718] shadow-2xl shadow-indigo-950/50 p-4 text-white md:p-5 court:gap-1.5 court:p-2">
       {onFermer && (
         <button type="button" onClick={() => { taire(); onFermer(); }} title="Fermer et revenir au cours" aria-label="Fermer"
           className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/95 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>

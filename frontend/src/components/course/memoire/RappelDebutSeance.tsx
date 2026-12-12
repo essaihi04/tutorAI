@@ -59,7 +59,7 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-5 text-white md:p-7 court:gap-2 court:p-3">
+    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-[#15153d] via-[#0e0e2a] to-[#070718] shadow-2xl shadow-indigo-950/50 p-5 text-white md:p-7 court:gap-2 court:p-3">
       {onFermer && !termine && (
         <button type="button" onClick={() => onFermer({ ...rappels, questions: qs.filter((_, k) => !faites.current.has(k)) })}
           title="Plus tard : ces questions restent à faire" aria-label="Fermer"
@@ -85,14 +85,14 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
       )}
       {termine && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#fde047' }}>
+          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#e0e7ff' }}>
             {bilan.premier === bilan.total ? 'Tout est resté en mémoire 👏' : `${bilan.premier} sur ${bilan.total} retrouvés du premier coup`}
           </p>
           <p className="max-w-md text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>
             {bilan.premier === bilan.total ? 'Ces notions reviendront plus tard, plus espacées.' : 'Les autres reviennent bientôt : c’est en les retrouvant plusieurs fois qu’elles restent.'}
           </p>
           <button type="button" autoFocus onClick={() => { if (!fini.current) { fini.current = true; onFini(); } }}
-            className="rounded-full bg-cyan-400/90 px-7 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-cyan-300" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            className="rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-7 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-400 hover:to-cyan-400" style={{ fontFamily: 'system-ui, sans-serif' }}>
             {libelleFin}
           </button>
         </div>

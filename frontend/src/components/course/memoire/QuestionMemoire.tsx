@@ -189,7 +189,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
           )}
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => setPassee(false)} className="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">← Y revenir</button>
-            <button type="button" onClick={suite} className="rounded-full bg-cyan-400/90 px-7 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-cyan-300">{libelleSuite}</button>
+            <button type="button" onClick={suite} className="rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-7 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-400 hover:to-cyan-400">{libelleSuite}</button>
           </div>
         </div>
       ) : null}
@@ -238,7 +238,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
       )}
       {fini && (
         <button type="button" onClick={suite} autoFocus
-          className="self-end rounded-full bg-cyan-400/90 px-7 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-cyan-300">
+          className="self-end rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-7 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-400 hover:to-cyan-400">
           {libelleSuite}
         </button>
       )}

@@ -58,7 +58,7 @@ export default function BanniereRappels() {
       {liste && a && !ouvert && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-label="Mes rappels d’aujourd’hui"
           onClick={e => { if (e.target === e.currentTarget) setListe(false); }}>
-          <div data-rappels="liste" className="flex max-h-[min(88vh,720px)] w-full max-w-2xl flex-col rounded-2xl border border-white/15 bg-indigo-700 text-white court:max-h-[96vh]">
+          <div data-rappels="liste" className="flex max-h-[min(88vh,720px)] w-full max-w-2xl flex-col rounded-2xl border border-white/15 bg-[#0e0e2a] text-white court:max-h-[96vh]">
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 court:py-2">
               <div className="mr-auto min-w-0">
                 <h2 className="text-lg font-black court:text-base">🔁 Mes rappels d’aujourd’hui</h2>
@@ -69,7 +69,7 @@ export default function BanniereRappels() {
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 court:py-2">
               {groupes.map(g => (
                 <section key={g.matiere} className="mb-4 last:mb-0">
-                  <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center gap-2 bg-indigo-700 px-1 py-1.5">
+                  <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center gap-2 bg-[#0e0e2a] px-1 py-1.5">
                     <h3 className="mr-auto text-[15px] font-bold text-amber-100">{g.lignes[0].nom_matiere} · {g.lignes.length} rappel{g.lignes.length > 1 ? 's' : ''}</h3>
                     <button type="button" onClick={() => ouvrir(g.matiere)}
                       className="rounded-full bg-amber-300 px-4 py-1.5 text-[15px] font-black text-slate-950 hover:bg-amber-200 court:text-[13px]">

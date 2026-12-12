@@ -92,7 +92,7 @@ export default function EvaluationDeLaManip({ evaluation, onRevenir, onRefaireDe
     ? 'C’est presque ça : revois ce qu’il faut retenir.' : 'Revoyons-la ensemble : refais la démonstration, puis réessaie.';
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-5 text-white md:p-7 court:gap-2 court:p-3"
+    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-[#15153d] via-[#0e0e2a] to-[#070718] shadow-2xl shadow-indigo-950/50 p-5 text-white md:p-7 court:gap-2 court:p-3"
       data-evaluation-labo={evaluation.manip}>
       <button type="button" onClick={() => { taire(); onRevenir(); }} title="Revenir à la manip" aria-label="Revenir à la manip"
         className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/95 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
@@ -110,7 +110,7 @@ export default function EvaluationDeLaManip({ evaluation, onRevenir, onRefaireDe
       )}
       {termine && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#fde047' }}>
+          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#e0e7ff' }}>
             {bilan.premier === bilan.total ? 'Tout juste du premier coup 👏' : `${bilan.premier} sur ${bilan.total} justes du premier coup`}
           </p>
           <p className="max-w-md text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>{texteBilan}</p>
@@ -123,7 +123,7 @@ export default function EvaluationDeLaManip({ evaluation, onRevenir, onRefaireDe
               className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold hover:bg-white/20">🧪 Revenir à la manip</button>
             {onSortir && (
               <button type="button" autoFocus onClick={() => { taire(); onSortir(); }}
-                className="rounded-full bg-cyan-400/90 px-7 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-cyan-300">{libelleSortie || 'Terminer'}</button>
+                className="rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-7 py-3 text-base font-bold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-400 hover:to-cyan-400">{libelleSortie || 'Terminer'}</button>
             )}
           </div>
         </div>
