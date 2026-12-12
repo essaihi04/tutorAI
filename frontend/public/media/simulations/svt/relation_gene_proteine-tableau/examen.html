@@ -274,8 +274,13 @@ function geoRep() {
   return GR;
 }
 function disposerEnonce(c) {
-  const G = geoRep(), out = []; let y = G.L > 760 ? 72 : 64;
-  ENONCE.forEach((p, ip) => { couper(c, p.s, G.we - 24, G.T).forEach(l => { out.push({ s: l, x: 26, y, p: ip, couleur: p.couleur || 'blanc' }); y += G.lh; }); y += 5; });
+  const G = geoRep(), out = []; let y = G.L > 760 ? 72 : 64, saut = 5;
+  /* (12 décembre 2026, téléphone en paysage) le plancher de 15 px grossit le texte au-delà de l'interligne prévu : les
+   * lignes de l'énoncé se recouvraient et le tout débordait du cadre. L'énoncé prend alors 55 % de la largeur et son
+   * interligne suit la taille réelle du texte. */
+  const eT = eff(c, G.T);
+  if (G.L > 760 && eT > G.T + .5) { G.we = Math.round(G.L * .55) - 16; CX0 = 16 + G.we + 30; CW = G.L - CX0 - 16; G.lh = Math.max(G.lh, eT * 1.06); G.lhc = Math.max(G.lhc, eff(c, G.tl) * 1.08); saut = 2; y = 68; }
+  ENONCE.forEach((p, ip) => { couper(c, p.s, G.we - 24, G.T).forEach(l => { out.push({ s: l, x: 26, y, p: ip, couleur: p.couleur || 'blanc' }); y += G.lh; }); y += saut; });
   return out;
 }
 /** Position d’un passage dans l’énoncé disposé : [x, y, largeur]. */
@@ -594,81 +599,257 @@ function voitAmelogenine(k) {
   return m;
 }
 
-/* ════════ Vue amelogenine_pas (2024 N joué pas à pas — 18 novembre 2026, 2ᵉ passe) ════════
- * Le même sujet que la vue amelogenine, mais UNE consigne à la fois et la réponse après celle de l’élève :
- * le document, puis la consigne 1 seule (q1), sa réponse (q1_reponse) ; les deux brins seuls (q2), puis l’ARNm et les
- * acides aminés (q2_reponse) ; la fin de la question 2 (q3 : l’origine génétique), puis sa phrase (q3_reponse).
- * Une diapositive s’arrête sur la consigne (q1, q2) : la réponse ne s’écrit qu’à la diapositive suivante ou à la demande. */
-const MAP = { document: 4.0, q1: 5.4, q1_reponse: 8.8, q2: 10.6, q2_reponse: 13.4, q3: 14.8, q3_reponse: 17.6 };
+/* ════════ Vue amelogenine_pas (2024 N joué pas à pas) ════════
+ * (12 décembre 2026, « augmenter le réalisme, rendre les expériences plus simples ») Le sujet prend toute la largeur du
+ * tableau, en deux temps, un seul à la fois à l'écran (positions en unités d'un cadre de 1040, ramenées à scene.L) :
+ *   le document 1 vivant (doc_saine, document) : pour chaque personne, l'améloblaste peint sécrète l'amélogénine (grains
+ *     verts ronds = normale ; grains orange déformés = anormale), le calcium et le phosphore la rejoignent, l'émail se
+ *     dépose sur la couronne de la dent (épais et blanc, ou mince et taché), puis le sourire de la personne ;
+ *     la consigne 1 (q1) ; sa réponse se lit SUR le document : les flèches du barème relient les étiquettes d'une
+ *     rangée (rel_saine, rel_malade), puis « d'où la relation protéine – caractère » (q1_reponse) ;
+ *   le document 2 en grand (q2) : les deux brins non transcrits peints, triplets numérotés ; puis, ligne après ligne,
+ *     l'ARNm et les acides aminés de chaque allèle (arnm_normal, aa_normal, arnm_mute, aa_mute, q2_reponse) ; la fin de
+ *     la question 2 (q3) et sa phrase (q3_reponse). La dent et le sourire de chaque allèle restent au bout de sa ligne.
+ * Rien de ce qui répond à une consigne n'est écrit avant elle. */
+const MAP = { doc_saine: 4.0, document: 8.0, q1: 9.4, rel_saine: 11.0, rel_malade: 12.4, q1_reponse: 13.6, q2: 16.0, arnm_normal: 17.4, aa_normal: 18.8, arnm_mute: 20.2, aa_mute: 21.6, q2_reponse: 22.4, q3: 23.6, q3_reponse: 26.4 };
+const AP_BASCULE = 14.2;
+const AP_RANGS = [
+  { yc: 124, t0: 0, ok: true, col: 'vert', id: 'sain', titre: 'Personne saine', prot: 'amélogénine normale', min: 'minéralisation normale', email: 'émail normal' },
+  { yc: 302, t0: 4.0, ok: false, col: 'rouge', id: 'malade', titre: 'Personne malade', prot: 'amélogénine anormale', min: 'minéralisation faible', email: 'émail atteint' }];
+const apScene = () => (window.__etapes ? window.__etapes.scene : null);
+const apHorloge = () => { const s = apScene(); return !s || s.mesurant ? 0 : performance.now() / 1000; };
+let apMinuterie = 0;
+/** Le document vit même figé (la sécrétion continue) : une image toutes les 50 ms tant qu'il est à l'écran. */
+function apVivant() {
+  const e = window.__etapes; if (!e || e.scene.mesurant || apMinuterie) return;
+  apMinuterie = setTimeout(() => { apMinuterie = 0; if (e.S.vue === 'amelogenine_pas' && e.S.t < AP_BASCULE && !document.hidden) e.scene.sale = true; }, 50);
+}
+const apFrac = v => v - Math.floor(v);
+/** Un améloblaste couché (comme le sujet, tourné vers la dent) : noyau à gauche, grains de sécrétion et bord ondulé à droite. */
+function apAmeloblaste(x, cx, cy, ok, a, h) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha *= a;
+  const w = 104, hh = 72, x0 = cx - w / 2, y0 = cy - hh / 2, p = new Path2D();
+  p.moveTo(x0 + 12, y0); p.lineTo(x0 + w - 6, y0);
+  for (let i = 0; i < 4; i++) { const ya = y0 + i * hh / 4, yb = ya + hh / 4; p.quadraticCurveTo(x0 + w + (i % 2 ? -8 : 7) + Math.sin(h * 2.4 + i * 1.7) * 1.6, (ya + yb) / 2, x0 + w - 6, yb); }
+  p.lineTo(x0 + 12, y0 + hh); p.quadraticCurveTo(x0, y0 + hh, x0, y0 + hh - 12); p.lineTo(x0, y0 + 12); p.quadraticCurveTo(x0, y0, x0 + 12, y0); p.closePath();
+  const g = x.createLinearGradient(0, y0, 0, y0 + hh); g.addColorStop(0, 'rgba(236,140,180,.92)'); g.addColorStop(.45, 'rgba(255,224,234,.95)'); g.addColorStop(1, 'rgba(214,100,150,.92)');
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8; x.shadowOffsetY = 3; x.fillStyle = g; x.fill(p); x.shadowColor = 'transparent';
+  x.strokeStyle = 'rgba(157,23,77,.9)'; x.lineWidth = 1.6; x.stroke(p);
+  const gn = x.createRadialGradient(x0 + 26, cy - 6, 2, x0 + 30, cy, 22); gn.addColorStop(0, 'rgba(240,214,255,.98)'); gn.addColorStop(1, 'rgba(124,58,216,.92)');   // noyau violet (lexique visuel commun)
+  x.fillStyle = gn; x.beginPath(); x.ellipse(x0 + 30, cy, 17, 22, 0, 0, TAU); x.fill();
+  x.fillStyle = 'rgba(76,29,149,.7)'; for (const [dx, dy] of [[-5, -8], [4, -3], [-3, 6], [6, 9], [0, 0]]) { x.beginPath(); x.arc(x0 + 30 + dx, cy + dy, 1.7, 0, TAU); x.fill(); }
+  for (const [dx, dy] of [[-28, -20], [-18, -2], [-30, 17], [-46, -8], [-44, 12]]) {   // vésicules pleines d'amélogénine, près du bord sécréteur
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(x0 + w + dx, cy + dy, 5.6, 0, TAU); x.fill();
+    x.fillStyle = ok ? '#22c55e' : '#ea580c'; x.beginPath(); x.arc(x0 + w + dx, cy + dy, 3.2, 0, TAU); x.fill();
+  }
+  x.restore();
+}
+/** Un grain d'amélogénine : normale = bille verte ronde ; anormale = grain orange déformé. */
+function apGrain(x, px, py, ok, a, i) {
+  if (a <= 0) return;
+  if (ok) return M.sphere(x, px, py, 6.4, '#4ade80', a);
+  x.save(); x.globalAlpha *= a; x.translate(px, py); x.rotate(i * 1.3);
+  x.fillStyle = '#c2410c'; x.beginPath(); x.ellipse(0, 0, 8.5, 4.4, 0, 0, TAU); x.fill();
+  x.fillStyle = '#fb923c'; x.beginPath(); x.ellipse(-1.5, -1, 4, 2, 0, 0, TAU); x.fill(); x.beginPath(); x.arc(4.5, 2.4, 2.6, 0, TAU); x.fill();
+  x.restore();
+}
+/** Une dent (incisive, comme le sujet : couronne en haut, racine conique) ; e = émail déposé (0 à 1) ; atteinte : émail mince, jaune, strié. */
+function apDent(x, cx, cy, H, e, ok, a) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha *= a;
+  const w = H * .46, top = cy - H / 2, col = top + H * .4, bot = cy + H / 2;
+  const couronne = d => { const p = new Path2D(); p.moveTo(cx - w / 2 - d, col); p.bezierCurveTo(cx - w / 2 - d - 4, top + H * .14, cx - w / 2 - d + 5, top - d, cx - w * .18, top - d); p.lineTo(cx + w * .18, top - d); p.bezierCurveTo(cx + w / 2 + d - 5, top - d, cx + w / 2 + d + 4, top + H * .14, cx + w / 2 + d, col); p.closePath(); return p; };
+  const racine = new Path2D(); racine.moveTo(cx - w / 2 + 1, col - 3); racine.bezierCurveTo(cx - w * .44, col + H * .3, cx - w * .1, bot - 8, cx, bot); racine.bezierCurveTo(cx + w * .1, bot - 8, cx + w * .44, col + H * .3, cx + w / 2 - 1, col - 3); racine.closePath();
+  const gd = x.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gd.addColorStop(0, '#bda982'); gd.addColorStop(.45, '#f1e6cd'); gd.addColorStop(1, '#ab956c');
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 7; x.shadowOffsetY = 3; x.fillStyle = gd; x.fill(racine); x.shadowColor = 'transparent';
+  x.strokeStyle = 'rgba(110,90,60,.85)'; x.lineWidth = 1.2; x.stroke(racine);
+  const th = (ok ? 6 : 2.2) * e, c0 = couronne(0);
+  if (th > .3) {   // la couche d'émail dépasse de la couronne de son épaisseur
+    const ge = x.createLinearGradient(cx - w / 2, top, cx + w / 2, col);
+    if (ok) { ge.addColorStop(0, '#ffffff'); ge.addColorStop(.6, '#e0f2fe'); ge.addColorStop(1, '#bfd3e6'); } else { ge.addColorStop(0, '#e9c46a'); ge.addColorStop(1, '#a16207'); }
+    x.fillStyle = ge; x.fill(couronne(th));
+  }
+  x.fillStyle = gd; x.fill(c0);
+  if (e > 0) {
+    x.save(); x.clip(c0);
+    if (ok) {
+      const gv = x.createLinearGradient(cx - w / 2, top, cx + w / 2, col); gv.addColorStop(0, '#ffffff'); gv.addColorStop(.55, '#eaf6ff'); gv.addColorStop(1, '#c3d7ea');
+      x.globalAlpha *= e; x.fillStyle = gv; x.fillRect(cx - w, top - 4, 2 * w, col - top + 8);
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(cx - w * .2, top + H * .14, w * .09, H * .1, -.3, 0, TAU); x.fill();
+    } else {
+      x.globalAlpha *= e; x.fillStyle = 'rgba(217,160,60,.55)'; x.fillRect(cx - w, top - 4, 2 * w, col - top + 8);
+      x.strokeStyle = 'rgba(120,70,15,.8)'; x.lineWidth = 1.5; x.lineCap = 'round';
+      for (const dx of [-.3, -.12, .06, .24]) { x.beginPath(); x.moveTo(cx + dx * w, top + 2); x.lineTo(cx + dx * w + 1.5, top + H * (.2 + Math.abs(dx) * .3)); x.stroke(); }
+      x.fillStyle = 'rgba(92,52,10,.8)'; for (const [dx, dy, r] of [[-.22, .26, 2.4], [.16, .3, 2], [.3, .18, 1.8], [-.05, .33, 1.6]]) { x.beginPath(); x.ellipse(cx + dx * w, top + dy * H, r, r * .8, 0, 0, TAU); x.fill(); }
+    }
+    x.restore();
+  }
+  x.strokeStyle = 'rgba(110,90,60,.85)'; x.lineWidth = 1.2; x.stroke(th > .3 ? couronne(th) : c0);
+  x.restore();
+}
+/** Le sourire de la personne : dents blanches et régulières, ou jaunies, tachées et usées. */
+function apSourire(x, cx, cy, ok, a, k = 1) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha *= a; x.translate(cx, cy); x.scale(k, k);
+  const gp = x.createRadialGradient(-18, -24, 6, 0, -6, 66); gp.addColorStop(0, '#f6c99d'); gp.addColorStop(.7, '#d99a68'); gp.addColorStop(1, '#a3633b');
+  x.fillStyle = gp; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 7; x.shadowOffsetY = 3; x.beginPath(); x.ellipse(0, -6, 62, 50, 0, 0, TAU); x.fill(); x.shadowColor = 'transparent';
+  x.fillStyle = 'rgba(120,60,40,.35)'; x.beginPath(); x.ellipse(-7, -36, 5, 3, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(7, -36, 5, 3, 0, 0, TAU); x.fill();   // les narines
+  const levres = new Path2D(); levres.moveTo(-46, -8); levres.quadraticCurveTo(-20, -19, 0, -13); levres.quadraticCurveTo(20, -19, 46, -8); levres.quadraticCurveTo(0, 40, -46, -8); levres.closePath();
+  x.fillStyle = '#b4475a'; x.fill(levres);
+  const bouche = new Path2D(); bouche.moveTo(-38, -6); bouche.quadraticCurveTo(0, -9, 38, -6); bouche.quadraticCurveTo(0, 28, -38, -6); bouche.closePath();
+  x.fillStyle = '#3b0d16'; x.fill(bouche);
+  x.save(); x.clip(bouche);
+  for (let i = 0; i < 6; i++) {
+    const tx = -36 + i * 12, th = ok ? 15 : [11, 14, 9, 13, 10, 12][i];
+    const gt = x.createLinearGradient(0, -8, 0, -8 + th); if (ok) { gt.addColorStop(0, '#ffffff'); gt.addColorStop(1, '#dbeafe'); } else { gt.addColorStop(0, '#e3bd62'); gt.addColorStop(1, '#9a6a1a'); }
+    x.fillStyle = gt; x.beginPath(); x.roundRect(tx + .5, -9, 11, th + 1, [0, 0, 4, 4]); x.fill();
+    if (!ok) { x.fillStyle = 'rgba(92,52,10,.8)'; x.beginPath(); x.arc(tx + 4 + (i % 3) * 2, -3 + (i % 2) * 3, 1.5, 0, TAU); x.fill(); }
+  }
+  x.restore();
+  x.strokeStyle = 'rgba(110,30,45,.9)'; x.lineWidth = 1.3; x.stroke(levres);
+  x.restore();
+}
 function dessinerAmeloPas(c, k) {
-  const t = k.t, a = rampe(t, .2, .7), T = 13;
-  c.direct(() => { const x = c.ctx; RANGS.forEach(R => { ameloblastes(x, 24, R.y + 34, 5, 48, R.normale, a); dent(x, 296, R.y + 24, !R.normale, a); }); });
-  c.texte('Sujet 2024 N : l’amélogénèse imparfaite', 380, 24, { couleur: 'cyan', taille: 19, align: 'center' });
-  if (t >= .2) {
-    c.repere('document', 10, 36, 328, 314, 'le document 1 redessiné');
-    c.repere('dent_saine', 266, RANGS[0].y + 20, 60, 82, 'la dent saine'); c.repere('dent_atteinte', 266, RANGS[1].y + 20, 60, 82, 'la dent atteinte');
-  }
-  if (k.ecrit(c, 'doc', .3)) {
-    c.rect(10, 36, 328, 314, { couleur: 'faible', largeur: 1.5, duree: .25 });
-    k.T(c, 'Document 1', 174, 54, { couleur: 'jaune', taille: 14, align: 'center', duree: .25 });
-    RANGS.forEach(R => {
-      k.T(c, R.titre, 20, R.y + 10, { couleur: R.normale ? 'vert' : 'rouge', taille: 14, duree: .3 });
-      k.T(c, 'améloblastes', 69, R.y + 28, { couleur: 'faible', taille: 13, align: 'center', duree: .25 });
-      k.T(c, R.prot, 72, R.y + 118, { couleur: 'blanc', taille: 13, align: 'center', duree: .35 });
-      c.fleche(124, R.y + 62, 148, R.y + 62, { couleur: 'faible', largeur: 1.4, tete: 6, duree: .1 });
-      k.T(c, R.min[0], 202, R.y + 58, { couleur: 'blanc', taille: 13, align: 'center', duree: .25 });
-      k.T(c, R.min[1], 202, R.y + 75, { couleur: R.normale ? 'vert' : 'rouge', taille: 13, align: 'center', duree: .2 });
-      c.fleche(250, R.y + 62, 268, R.y + 62, { couleur: 'faible', largeur: 1.4, tete: 6, duree: .1 });
-      k.T(c, R.email, 296, R.y + 118, { couleur: R.normale ? 'vert' : 'rouge', taille: 13, align: 'center', duree: .25 });
+  const t = k.t, sc = apScene(), L = sc ? sc.L : 760, fx = L / 1040, X = u => u * fx, h = apHorloge(), T = 16, e = eff(c, T);
+  if (t < AP_BASCULE) {
+    /* ── le document 1 vivant, puis la question 1 et sa réponse sur le document ── */
+    apVivant();
+    const aS = 1 - rampe(t, 13.9, .3), xT = X(708), xS = X(898), x0s = X(136);
+    c.direct(() => {
+      const x = c.ctx; x.save(); x.globalAlpha *= aS;
+      AP_RANGS.forEach(R => {
+        const tr = t - R.t0, a = rampe(tr, .2, .5); if (a <= 0) return;
+        const yc = R.yc, x1s = xT - 30;
+        apAmeloblaste(x, X(78), yc, R.ok, a, h);
+        apDent(x, xT, yc - 2, 124, rampe(tr, 2.4, 1.2), R.ok, a);
+        // la sécrétion : les grains d'amélogénine quittent l'améloblaste et vont vers la couronne de la dent
+        const chemin = p => [entre(x0s, x1s, p), yc - 4 - 34 * k.lisse((p - .55) / .45)];
+        const ag = rampe(tr, .8, .4), front = (tr - .8) / 1.6;
+        for (let i = 0; i < 11; i++) { const p = apFrac(h * .13 + i / 11); if (p > front) continue; const [px, py] = chemin(p); apGrain(x, px, py + Math.sin(i * 2.4 + p * 9) * 5, R.ok, ag * Math.min(1, p * 8, (1 - p) * 10), i); }
+        // le calcium (blanc nacré) et le phosphore (orange) rejoignent l'amélogénine ; chez le malade, peu se fixent
+        const ai = rampe(tr, 1.8, .4), fronti = .42 + (tr - 1.8) / 1.2 * .6;
+        for (let i = 0; i < 8; i++) {
+          const p = .42 + .58 * apFrac(h * .16 + i / 8); if (p > fronti) continue;
+          let [px, py] = chemin(p), al = ai * Math.min(1, (p - .42) * 12, (1 - p) * 10); py += -40 * (1 - k.lisse((p - .42) / .2)) + Math.sin(i * 1.9) * 6;
+          if (!R.ok && i % 4 !== 0 && p > .78) { const q = (p - .78) / .22; py += q * q * 70; al *= 1 - q; }
+          M.sphere(x, px, py, 5, i % 2 ? '#f08c3c' : '#eef6ff', al);
+        }
+        apSourire(x, xS, yc - 2, R.ok, rampe(tr, 3.2, .5));
+      });
+      x.restore();
     });
+    const chaine = R => [[R.prot, X(292)], [R.min, X(548)], [R.email, X(820)]];
+    AP_RANGS.forEach((R, r) => {
+      const yL = R.yc + 72, q = R.t0;
+      if (k.ecrit(c, 'ti' + r, q + .3)) k.T(c, R.titre, X(16), R.yc - 66, { couleur: R.col, taille: T, gras: true });
+      if (k.ecrit(c, 'ab' + r, q + .5)) k.T(c, 'améloblaste', X(78), yL, { couleur: 'blanc', taille: T, align: 'center' });
+      if (k.ecrit(c, 'pr' + r, q + 1.2)) k.T(c, R.prot, X(292), yL, { couleur: 'blanc', taille: T, align: 'center' });
+      if (k.ecrit(c, 'cp' + r, q + 2.0)) k.T(c, 'calcium + phosphore', X(452), R.yc - 54, { couleur: 'faible', taille: 15, align: 'center' });
+      if (k.ecrit(c, 'mi' + r, q + 2.6)) k.T(c, R.min, X(548), yL, { couleur: 'blanc', taille: T, align: 'center' });
+      if (k.ecrit(c, 'em' + r, q + 3.4)) k.T(c, R.email, X(820), yL, { couleur: R.col, taille: T, align: 'center', gras: true });
+      // la réponse 1 : les flèches du barème relient les étiquettes de la rangée
+      const Ch = chaine(R), g0 = Ch[0][1] - larg(c, Ch[0][0], T) / 2 - 6, boiteCh = [g0, yL - e - 4, Ch[2][1] + larg(c, Ch[2][0], T) / 2 + 6 - g0, e + 14];
+      if (k.ecrit(c, 'ra' + r, r ? 11.6 : 10.2)) for (let i = 0; i < 2; i++) {
+        const xa = Ch[i][1] + larg(c, Ch[i][0], T) / 2 + 5, xb = Ch[i + 1][1] - larg(c, Ch[i + 1][0], T) / 2 - 5;
+        if (xb - xa > 10) c.fleche(xa, yL - e * .32, xb, yL - e * .32, { couleur: 'jaune', largeur: 2.4, tete: 7, duree: .35 });
+      }
+      if (t >= q + .2) {
+        c.repere('rang_' + R.id, X(8), R.yc - 86, L - X(16), 172, 'la ' + R.titre.toLowerCase() + ' : ' + R.prot + ' → ' + R.min + ' → ' + R.email);
+        c.repere('ameloblaste_' + R.id, X(78) - 58, R.yc - 42, 116, 84, 'l’améloblaste de la ' + R.titre.toLowerCase());
+        c.repere(R.ok ? 'dent_saine' : 'dent_atteinte', xT - 38, R.yc - 68, xS + 66 - xT + 38, 134, R.ok ? 'la dent saine et le sourire' : 'la dent atteinte et le sourire');
+      }
+      if (t >= q + .2) c.repere(R.ok ? 'amelogenine_normale' : 'amelogenine_anormale', X(150), R.yc - 26, X(410) - X(150), 114, 'l’' + R.prot + ' sécrétée');
+      if (t >= q + .2) c.repere(R.ok ? 'mineralisation_normale' : 'mineralisation_faible', X(430), R.yc - 62, xT + 40 - X(430), 150, 'la ' + R.min + ' de l’émail');
+      if (t >= (r ? 11.6 : 10.2)) c.repere(r ? 'rel_malade' : 'rel_saine', ...boiteCh, 'la ligne de la ' + R.titre.toLowerCase() + ', comme le barème');
+      if (!r && t >= 10.2) c.repere('relation', ...boiteCh, 'la relation protéine – caractère, écrite comme le barème');
+    });
+    if (t >= .2) c.repere('document', X(4), 34, L - X(8), 356, 'le document 1, vivant');
+    const Q1 = '1. Montrez la relation protéine – caractère.', DOU = 'd’où la relation protéine – caractère.';
+    if (k.ecrit(c, 'q1', 8.6)) k.T(c, Q1, X(16), 26, { couleur: 'jaune', taille: T });
+    if (t >= 8.6) c.repere('consigne_q1', X(10), 26 - e - 2, larg(c, Q1, T) + 12, e + 10, 'la question 1');
+    if (k.ecrit(c, 'dou', 12.8)) k.T(c, DOU, L / 2, 406, { couleur: 'vert', taille: T, align: 'center', gras: true });
+    if (t >= 12.8) c.repere('q1_reponse', L / 2 - larg(c, DOU, T) / 2 - 8, 406 - e - 2, larg(c, DOU, T) + 16, e + 10, 'd’où la relation protéine – caractère');
+    return;
   }
-  // Question 1, puis sa réponse
-  const L1 = flux(c, REL_A[0], XQ + 4, 72, XQM, T, 17), y2 = Math.max(...L1.map(o => o.y)) + 20, L2 = flux(c, REL_A[1], XQ + 4, y2, XQM, T, 17);
-  const yRel = Math.max(...L2.map(o => o.y)) + 19;
-  if (k.ecrit(c, 'q1', 4.6)) k.T(c, '1. Montrez la relation protéine – caractère.', XQ, 52, { couleur: 'jaune', taille: 14, duree: .5 });
-  if (t >= 4.6) c.repere('consigne_q1', XQ - 4, 36, XQM - XQ + 2, 24, 'la question 1');
-  if (k.ecrit(c, 'q1r', 6.2)) {
-    [...L1, ...L2].forEach(it => ecrireItem(c, k, it, T, .3));
-    k.T(c, 'd’où la relation protéine – caractère.', XQ + 4, yRel, { couleur: 'vert', taille: T, duree: .4 });
+  /* ── le document 2 en grand : les brins, puis l'ARNm et les acides aminés, puis l'origine génétique ── */
+  const Peint = window.Etapes.Peint, x0 = X(250), x1 = L - X(215), cw = (x1 - x0) / 5, cx = i => x0 + (i + .5) * cw, xg = X(14);
+  const Y = { num: 58, n: [90, 120, 150], m: [192, 222, 252], q3: 290 };
+  const tn = SEQ_A.normal.split(' '), tm = SEQ_A.mute.split(' '), an = tn.map(s => s.replace(/T/g, 'U')), am = tm.map(s => s.replace(/T/g, 'U')), pn = an.map(M.traduire), pm = am.map(M.traduire);
+  const TB = { bn: 14.8, bm: 15.4, an: 16.6, aan: 18.0, am: 19.4, aam: 20.8 };
+  const xd = L - X(150), xs = L - X(62), yN = Y.n[1] - 6, yM = Y.m[1] - 6;
+  c.direct(() => {
+    const x = c.ctx, a0 = rampe(t, AP_BASCULE, .4);
+    const ruban = (y, q, coul) => { const u = rampe(t, q, .7); if (u > 0) Peint.ruban(x, () => { x.beginPath(); x.moveTo(x0 + 6, y + 9); x.lineTo(entre(x0 + 6, x1 - 6, u), y + 9); }, coul, 6, 1); };
+    ruban(Y.n[0], TB.bn, '#6366f1'); ruban(Y.m[0], TB.bm, '#6366f1'); ruban(Y.n[1], TB.an, '#ea580c'); ruban(Y.m[1], TB.am, '#ea580c');
+    // les acides aminés : une perle par acide aminé (couleurs du lexique), reliées par les liaisons peptidiques
+    [[Y.n[2], pn, TB.aan], [Y.m[2], pm, TB.aam]].forEach(([y, aa, q]) => {
+      const al = rampe(t, q, .5); if (al <= 0) return;
+      const xp = i => cx(i) - larg(c, aa[i], T) / 2 - 2;
+      x.save(); x.globalAlpha *= al; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2.2;
+      aa.forEach((s, i) => { if (i) { x.beginPath(); x.moveTo(cx(i - 1) + larg(c, aa[i - 1], T) / 2 + 14, y - e * .32); x.lineTo(xp(i) - 9, y - e * .32); x.stroke(); } });
+      x.restore();
+      aa.forEach((s, i) => M.sphere(x, xp(i), y - e * .32, 7, M.couleurAA(s), al));
+    });
+    // au bout de chaque ligne, la dent et le sourire de la personne qui porte cet allèle
+    apDent(x, xd, yN, 84, 1, true, a0); apSourire(x, xs, yN, true, a0, .62);
+    apDent(x, xd, yM, 84, 1, false, a0); apSourire(x, xs, yM, false, a0, .62);
+  });
+  const rangee = (y, cases, coul, mute, mode) => cases.forEach((s, i) => k.T(c, s, cx(i) + (mode === 'aa' ? 10 : 0), y, { couleur: i === 2 && mute ? 'rouge' : coul, taille: T, align: 'center', gras: mode === true || (i === 2 && mute), duree: .1 }));
+  const Q2 = '2. Déterminez la séquence de l’ARNm et celle des acides aminés.', Q3 = '2 (suite). Expliquez l’origine génétique de l’amélogénèse imparfaite.';
+  if (k.ecrit(c, 'nums', 14.4)) {
+    k.T(c, 'N° des triplets', xg, Y.num, { couleur: 'faible', taille: 15 });
+    tn.forEach((_, i) => k.T(c, String(i + 1), cx(i), Y.num, { couleur: 'faible', taille: T, align: 'center', duree: .08 }));
+    c.fleche(x1 + 2, Y.num - e * .32, x1 + 34, Y.num - e * .32, { couleur: 'faible', largeur: 1.6, tete: 6 });   // le sens de lecture
   }
-  if (t >= 6.2) c.repere('relation', XQ - 4, 60, XQM - XQ + 2, yRel - 50, 'la relation protéine – caractère, écrite comme le barème');
-  // Question 2 : les deux brins d’abord, l’ARNm et les acides aminés ensuite
-  const yQ2 = yRel + 26, lx = XQ + 70, cw = (XQM - lx) / 5, cx = i => lx + (i + .5) * cw;
-  const tn = SEQ_A.normal.split(' '), tm = SEQ_A.mute.split(' '), an = tn.map(s => s.replace(/T/g, 'U')), am = tm.map(s => s.replace(/T/g, 'U'));
-  const pn = an.map(M.traduire), pm = am.map(M.traduire);
-  const rangee = (y0, cases, coul, mute) => cases.forEach((s, i) => k.T(c, s, cx(i), y0, { couleur: i === 2 && mute ? 'rouge' : coul, taille: T, align: 'center', duree: .08 }));
-  if (k.ecrit(c, 'q2', 9.2)) {
-    k.T(c, '2. Donnez l’ARNm et les acides aminés.', XQ, yQ2, { couleur: 'jaune', taille: 14, duree: .4 });
-    k.T(c, 'normal :', XQ + 4, yQ2 + 20, { couleur: 'vert', taille: T, duree: .2 }); rangee(yQ2 + 20, tn, 'blanc', false);
-    k.T(c, 'muté :', XQ + 4, yQ2 + 76, { couleur: 'rouge', taille: T, duree: .2 }); rangee(yQ2 + 76, tm, 'blanc', true);
+  if (k.ecrit(c, 'q2', 14.6)) k.T(c, Q2, xg, 26, { couleur: 'jaune', taille: T });
+  if (k.ecrit(c, 'bn', TB.bn)) { k.T(c, 'allèle normal', xg, Y.n[0], { couleur: 'vert', taille: T, gras: true }); rangee(Y.n[0], tn, 'blanc', false, true); }
+  if (k.ecrit(c, 'bm', TB.bm)) { k.T(c, 'allèle muté', xg, Y.m[0], { couleur: 'rouge', taille: T, gras: true }); rangee(Y.m[0], tm, 'blanc', true, true); }
+  if (k.ecrit(c, 'an', TB.an)) { k.T(c, 'ARNm', xg + 20, Y.n[1], { couleur: 'orange', taille: T }); rangee(Y.n[1], an, 'orange', false); }
+  if (k.ecrit(c, 'aan', TB.aan)) { k.T(c, 'acides aminés', xg + 20, Y.n[2], { couleur: 'vert', taille: 15 }); rangee(Y.n[2], pn, 'vert', false, 'aa'); }
+  if (k.ecrit(c, 'am', TB.am)) { k.T(c, 'ARNm', xg + 20, Y.m[1], { couleur: 'orange', taille: T }); rangee(Y.m[1], am, 'orange', true); }
+  if (k.ecrit(c, 'aam', TB.aam)) { k.T(c, 'acides aminés', xg + 20, Y.m[2], { couleur: 'vert', taille: 15 }); rangee(Y.m[2], pm, 'vert', true, 'aa'); }
+  if (k.ecrit(c, 'cadre3', 21.8)) c.rect(cx(2) - cw / 2 + 8, Y.m[0] - e - 6, cw - 16, Y.m[2] - Y.m[0] + e + 16, { couleur: 'rouge', largeur: 2.2, arrondi: 8, duree: .3 });
+  const LO = couper(c, ORIGINE_A, L - xg - X(20), 15), dyO = eff(c, 15) * 1.12;
+  if (k.ecrit(c, 'q3', 22.8)) k.T(c, Q3, xg, Y.q3, { couleur: 'jaune', taille: T });
+  if (k.ecrit(c, 'q3r', 24.0)) LO.forEach((l, i) => k.T(c, l, xg + 6, Y.q3 + (i + 1) * dyO + 2, { couleur: 'blanc', taille: 15, duree: .7 }));
+  // les repères
+  const lg = (y, id, lab) => c.repere(id, xg - 6, y - e - 3, x1 - xg + 12, e + 14, lab), cel = (y, i, id, lab) => c.repere(id, cx(i) - cw / 2 + 5, y - e - 3, cw - 10, e + 14, lab);
+  if (t >= 14.6) c.repere('consigne_q2', xg - 4, 26 - e - 2, larg(c, Q2, T) + 12, e + 10, 'la question 2');
+  if (t >= AP_BASCULE + .2) {
+    c.repere('rang_sain', x1 + 40, yN - 48, L - x1 - 44, 96, 'l’allèle normal : amélogénine normale → émail normal'); c.repere('rang_malade', x1 + 40, yM - 48, L - x1 - 44, 96, 'l’allèle muté : amélogénine anormale → minéralisation faible → émail atteint');
+    c.repere('dent_saine', xd - 26, yN - 46, 52, 92, 'la dent saine'); c.repere('dent_atteinte', xd - 26, yM - 46, 52, 92, 'la dent atteinte');
   }
-  if (t >= 9.2) { c.repere('brins', XQ - 4, yQ2 - 16, XQM - XQ + 2, 112, 'les brins non transcrits, normal et muté'); c.repere('triplet3', cx(2) - cw / 2 + 2, yQ2 + 62, cw - 4, 22, 'le triplet 3 de l’allèle muté'); }
-  /* Allumages de la démonstration (19 novembre 2026, règles 16-17) : les deux rangées du document, les deux brins, et chaque
-   * triplet (brin_i normal, brinm_i muté) compté un à un avec son numéro. */
-  if (t >= .2) { c.repere('rang_sain', 14, RANGS[0].y - 8, 320, 132, 'la personne saine : amélogénine normale → émail normal'); c.repere('rang_malade', 14, RANGS[1].y - 8, 320, 132, 'la personne malade : amélogénine anormale → émail atteint'); }
-  if (t >= 9.2) {
-    c.repere('brin_normal', XQ, yQ2 + 6, XQM - XQ, 20, 'le brin non transcrit de l’allèle normal'); c.repere('brin_mute', XQ, yQ2 + 62, XQM - XQ, 20, 'le brin non transcrit de l’allèle muté');
-    tn.forEach((s, i) => { c.repere('brin_' + (i + 1), cx(i) - cw / 2 + 3, yQ2 + 6, cw - 6, 19, 'le triplet ' + (i + 1) + ' : ' + s); c.repere('brinm_' + (i + 1), cx(i) - cw / 2 + 3, yQ2 + 62, cw - 6, 19, 'le triplet ' + (i + 1) + ' muté : ' + tm[i]); });
+  if (t >= TB.bn) { lg(Y.n[0], 'brin_normal', 'le brin non transcrit de l’allèle normal'); tn.forEach((s, i) => cel(Y.n[0], i, 'brin_' + (i + 1), 'le triplet ' + (i + 1) + ' : ' + s)); }
+  if (t >= TB.bm) {
+    lg(Y.m[0], 'brin_mute', 'le brin non transcrit de l’allèle muté'); tm.forEach((s, i) => cel(Y.m[0], i, 'brinm_' + (i + 1), 'le triplet ' + (i + 1) + ' muté : ' + s));
+    c.repere('brins', xg - 6, Y.n[0] - e - 3, x1 - xg + 12, Y.m[0] - Y.n[0] + e + 14, 'les brins non transcrits, normal et muté'); cel(Y.m[0], 2, 'triplet3', 'le triplet 3 de l’allèle muté');
   }
-  if (k.ecrit(c, 'q2r', 11.6)) {
-    rangee(yQ2 + 37, an, 'orange', false); rangee(yQ2 + 93, am, 'orange', true);
-    [[yQ2 + 54, pn, false], [yQ2 + 110, pm, true]].forEach(([y, aa, mute]) => aa.forEach((s, i) => { if (i) k.T(c, '–', lx + i * cw, y, { couleur: 'faible', taille: T, align: 'center', duree: .04 }); k.T(c, s, cx(i), y, { couleur: i === 2 && mute ? 'rouge' : 'vert', taille: T, align: 'center', duree: .08 }); }));
-    c.rect(cx(2) - cw / 2 + 2, yQ2 + 64, cw - 4, 54, { couleur: 'rouge', largeur: 1.8, duree: .25 });
-  }
-  if (t >= 11.6) c.repere('sequences', XQ - 4, yQ2 - 16, XQM - XQ + 2, 136, 'les séquences normale et mutée');
-  // Fin de la question 2 (le sujet n’a pas de question 3 sur ce point), puis la phrase
-  const yQ3 = yQ2 + 144, LO = couper(c, ORIGINE_A, XQM - XQ - 8, T);
-  if (k.ecrit(c, 'q3', 14.0)) k.T(c, '2 (suite). Expliquez l’origine génétique.', XQ, yQ3, { couleur: 'jaune', taille: 14, duree: .3 });
-  if (t >= 14.0) c.repere('consigne_q3', XQ - 4, yQ3 - 16, XQM - XQ + 2, 22, 'la fin de la question 2 : l’origine génétique');
-  if (k.ecrit(c, 'q3r', 15.2)) LO.forEach((l, i) => k.T(c, l, XQ + 4, yQ3 + 19 + i * 17, { couleur: 'blanc', taille: T, duree: .6 }));
-  if (t >= 15.2) c.repere('origine', XQ - 4, yQ3 - 16, XQM - XQ + 2, 24 + LO.length * 17, 'l’origine génétique');
+  if (t >= TB.an) { lg(Y.n[1], 'arnm_normal', 'l’ARNm de l’allèle normal'); cel(Y.n[1], 2, 'codon_3', 'le codon 3 normal : CCC'); c.repere('sequences', xg - 6, Y.n[0] - e - 3, x1 - xg + 12, Y.m[2] - Y.n[0] + e + 14, 'les séquences normale et mutée'); }
+  if (t >= TB.aan) { lg(Y.n[2], 'aa_normal', 'les acides aminés de l’allèle normal'); cel(Y.n[2], 2, 'aa_3', 'le 3e acide aminé normal : Pro'); }
+  if (t >= TB.am) { lg(Y.m[1], 'arnm_mute', 'l’ARNm de l’allèle muté'); cel(Y.m[1], 2, 'codonm_3', 'le codon 3 muté : CUC'); }
+  if (t >= TB.aam) { lg(Y.m[2], 'aa_mute', 'les acides aminés de l’allèle muté'); cel(Y.m[2], 2, 'aam_3', 'le 3e acide aminé muté : Leu'); }
+  if (t >= 21.8) c.repere('q2_reponse', cx(2) - cw / 2 + 6, Y.n[0] - e - 4, cw - 12, Y.m[2] - Y.n[0] + e + 16, 'le triplet 3 : CCC → CTC, codon CCC → CUC, Pro → Leu');
+  if (t >= 22.8) c.repere('consigne_q3', xg - 4, Y.q3 - e - 2, larg(c, Q3, T) + 12, e + 10, 'la fin de la question 2 : l’origine génétique');
+  if (t >= 24.0) { c.repere('origine', xg, Y.q3 + 4, L - xg - X(14), LO.length * dyO + 8, 'l’origine génétique'); c.repere('q3_reponse', xg, Y.q3 + 4, L - xg - X(14), LO.length * dyO + 8, 'la phrase de l’origine génétique'); }
 }
 function voitAmeloPas(k) {
   const t = k.t, m = [];
-  if (t >= .2) m.push('À gauche, le document 1 redessiné : personne saine, améloblastes → amélogénine normale → minéralisation normale → émail normal ; personne malade, amélogénine anormale → minéralisation faible → émail atteint.');
-  if (t >= 4.6) m.push('À droite, la question 1 : « Montrez la relation protéine – caractère. »' + (t < 6.2 ? ' Pas encore de réponse écrite.' : ' Réponse : « saine : amélogénine normale → minéralisation normale → émail normal ; malade : amélogénine anormale → minéralisation faible → émail atteint ; d’où la relation protéine – caractère ».'));
-  if (t >= 9.2) m.push('Question 2 : « Donnez l’ARNm et les acides aminés. » Brins non transcrits (triplets 1 à 5) : normal AAT CAT CCC CGT GCT ; muté AAT CAT CTC CGT GCT (triplet 3 en rouge).' + (t < 11.6 ? ' L’ARNm et les acides aminés ne sont pas encore écrits.' : ' ARNm normal AAU CAU CCC CGU GCU → Asn – His – Pro – Arg – Ala ; muté AAU CAU CUC CGU GCU → Asn – His – Leu – Arg – Ala ; triplet 3 encadré.'));
-  if (t >= 14.0) m.push('Question 2 (suite) : « Expliquez l’origine génétique. »' + (t < 15.2 ? ' Pas encore de réponse.' : ` Réponse : « ${ORIGINE_A} ».`));
+  if (t < AP_BASCULE) {
+    m.push('Le document 1 du sujet 2024 N, vivant, en deux rangées. En haut, la personne saine : un améloblaste peint sécrète l’amélogénine normale (grains verts ronds qui avancent vers la dent)' + (t >= 1.8 ? ' ; le calcium (blanc) et le phosphore (orange) la rejoignent' : '') + (t >= 2.6 ? ' ; minéralisation normale : l’émail se dépose, épais et blanc, sur la couronne de la dent' : '') + (t >= 3.4 ? ' ; un sourire aux dents blanches, « émail normal ».' : '.'));
+    if (t >= 4.2) m.push('En bas, la personne malade : l’améloblaste sécrète l’amélogénine anormale (grains orange déformés)' + (t >= 5.8 ? ' ; le calcium et le phosphore arrivent mais la plupart ne se fixent pas' : '') + (t >= 6.6 ? ' ; minéralisation faible : émail mince, jaune, strié' : '') + (t >= 7.4 ? ' ; un sourire aux dents jaunies et usées, « émail atteint ».' : '.'));
+    if (t >= 8.6) m.push('En haut, la question 1 : « Montrez la relation protéine – caractère. »' + (t < 10.2 ? ' Pas encore de réponse.' : ''));
+    if (t >= 10.2) m.push('Réponse sur le document : des flèches jaunes relient « amélogénine normale → minéralisation normale → émail normal »' + (t >= 11.6 ? ' et « amélogénine anormale → minéralisation faible → émail atteint »' : '') + (t >= 12.8 ? ' ; en bas : « d’où la relation protéine – caractère ».' : '.'));
+    return m;
+  }
+  m.push('Le document 2 en grand : numéros des triplets 1 à 5 (flèche du sens de lecture) ; au bout de chaque ligne, la dent et le sourire de la personne (sains pour l’allèle normal, atteints pour l’allèle muté).');
+  if (t >= 14.6) m.push('Question 2 : « Déterminez la séquence de l’ARNm et celle des acides aminés. »');
+  if (t >= 14.8) m.push('Allèle normal, brin non transcrit : AAT CAT CCC CGT GCT.' + (t >= 15.4 ? ' Allèle muté : AAT CAT CTC CGT GCT (triplet 3 en rouge).' : ''));
+  if (t < 16.6) m.push('Ni l’ARNm ni les acides aminés ne sont encore écrits.');
+  if (t >= 16.6) m.push('ARNm normal : AAU CAU CCC CGU GCU.' + (t >= 18.0 ? ' Acides aminés : Asn – His – Pro – Arg – Ala.' : ''));
+  if (t >= 19.4) m.push('ARNm muté : AAU CAU CUC CGU GCU.' + (t >= 20.8 ? ' Acides aminés : Asn – His – Leu – Arg – Ala.' : ''));
+  if (t >= 21.8) m.push('Le triplet 3 de l’allèle muté est encadré en rouge.');
+  if (t >= 22.8) m.push('Question 2 (suite) : « Expliquez l’origine génétique de l’amélogénèse imparfaite. »' + (t < 24.0 ? ' Pas encore de réponse.' : ` Réponse : « ${ORIGINE_A} ».`));
   return m;
 }
 
@@ -727,11 +908,11 @@ window.Etapes.lancer({
       conclusion: 'Le sujet 2024 N résolu : relation protéine – caractère, séquences, origine génétique.',
       texte: 'Amélogénèse imparfaite (2024 N) : amélogénine normale → minéralisation normale → émail normal ; amélogénine anormale → minéralisation faible → émail atteint. Allèle normal AAT CAT CCC CGT GCT → Asn – His – Pro – Arg – Ala ; muté AAT CAT CTC CGT GCT → Asn – His – Leu – Arg – Ala. Origine : substitution C → T au triplet 3 (gène AMELX).',
       explication: [{ repere: 'document', texte: 'Le document 1, redessiné.' }, { repere: 'dent_saine', texte: 'La dent saine : émail normal.' }, { repere: 'dent_atteinte', texte: 'La dent atteinte : émail mal minéralisé.' }, { repere: 'relation', texte: 'Question 1 : la relation protéine – caractère.' }, { repere: 'sequences', texte: 'Question 2 : les séquences.' }, { repere: 'origine', texte: 'Question 2 (suite) : l’origine génétique.' }] },
-    amelogenine_pas: { titre: 'National 2024 N, exercice 2 : une question à la fois', fin: 18, moments: MAP, comptes: ['brin', 'brinm'], autoDepart: false, dessiner: dessinerAmeloPas, voit: voitAmeloPas,
-      motifs: { document: 'le document 1 : améloblastes, amélogénine, émail', q1: 'question 1 : montrez la relation protéine – caractère', q1_reponse: 'question 1 : la réponse, comme le barème', q2: 'question 2 : les deux brins non transcrits', q2_reponse: 'question 2 : l’ARNm et les acides aminés ; le triplet 3 encadré', q3: 'question 2 (suite) : l’origine génétique', q3_reponse: 'question 2 (suite) : la phrase de l’origine génétique' },
+    amelogenine_pas: { titre: 'National 2024 N, exercice 2 : une question à la fois', fin: 27, moments: MAP, comptes: ['brin', 'brinm'], autoDepart: false, encre: [0, 4, 760, 418], dessiner: dessinerAmeloPas, voit: voitAmeloPas,
+      motifs: { doc_saine: 'le document 1 : la personne saine', document: 'le document 1 : la personne malade', q1: 'question 1 : montrez la relation protéine – caractère', rel_saine: 'question 1 : la ligne de la personne saine', rel_malade: 'question 1 : la ligne de la personne malade', q1_reponse: 'question 1 : d’où la relation protéine – caractère', q2: 'question 2 : les deux brins non transcrits', arnm_normal: 'question 2 : l’ARNm de l’allèle normal', aa_normal: 'question 2 : les acides aminés de l’allèle normal', arnm_mute: 'question 2 : l’ARNm de l’allèle muté', aa_mute: 'question 2 : les acides aminés de l’allèle muté', q2_reponse: 'question 2 : le triplet 3 encadré', q3: 'question 2 (suite) : l’origine génétique', q3_reponse: 'question 2 (suite) : la phrase de l’origine génétique' },
       conclusion: 'Le sujet 2024 N joué question par question : 1, puis 2.',
-      texte: 'Amélogénèse imparfaite (2024 N), une consigne à la fois : le document, la question 1 puis sa réponse ; question 2 : les brins normal et muté, puis l’ARNm et les acides aminés ; la fin de la question 2 puis la phrase de l’origine génétique.',
-      explication: [{ repere: 'document', texte: 'Le document 1, redessiné.' }, { repere: 'consigne_q1', texte: 'Question 1 : la relation protéine – caractère.' }, { repere: 'relation', texte: 'La réponse 1, comme le barème.' }, { repere: 'brins', texte: 'Les deux brins non transcrits.' }, { repere: 'triplet3', texte: 'Le triplet 3 : une lettre change.' }, { repere: 'sequences', texte: 'L’ARNm et les acides aminés.' }, { repere: 'origine', texte: 'L’origine génétique.' }] },
+      texte: 'Amélogénèse imparfaite (2024 N), une consigne à la fois : le document 1 vivant (améloblaste → amélogénine → calcium + phosphore → minéralisation → émail), la question 1 puis sa réponse sur le document ; question 2 : les brins normal AAT CAT CCC CGT GCT et muté AAT CAT CTC CGT GCT, puis l’ARNm et les acides aminés (Asn – His – Pro – Arg – Ala ; Asn – His – Leu – Arg – Ala) ; la fin de la question 2 puis la phrase de l’origine génétique.',
+      explication: [{ repere: 'rang_sain', texte: 'La personne saine.' }, { repere: 'rang_malade', texte: 'La personne malade.' }, { repere: 'consigne_q1', texte: 'Question 1 : la relation protéine – caractère.' }, { repere: 'relation', texte: 'La réponse 1, comme le barème.' }, { repere: 'brins', texte: 'Les deux brins non transcrits.' }, { repere: 'triplet3', texte: 'Le triplet 3 : une lettre change.' }, { repere: 'sequences', texte: 'L’ARNm et les acides aminés.' }, { repere: 'origine', texte: 'L’origine génétique.' }] },
   },
 });
 </script>

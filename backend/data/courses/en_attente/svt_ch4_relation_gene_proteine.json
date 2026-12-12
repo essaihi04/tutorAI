@@ -8871,8 +8871,8 @@
           "visual": {
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/examen.html?vue=amelogenine_pas",
-            "caption": "Sujet 2024 N : le document et la consigne 1",
-            "alt": "Le document 1 redessiné (améloblastes, amélogénine, dents), puis la consigne 1 seule"
+            "caption": "Sujet 2024 N : le document 1 vivant, puis la consigne 1",
+            "alt": "Le document 1 du sujet joué en animation : l'améloblaste sécrète l'amélogénine, le calcium et le phosphore la rejoignent, l'émail se forme sur la dent ; personne saine puis personne malade"
           },
           "speech_text": {
             "fr": "Un sujet entier du national deux mille vingt-quatre : l'amélogénèse imparfaite, une maladie de l'émail des dents. On le fait question par question. D'abord le document. En haut, la personne saine : les améloblastes sécrètent une protéine, l'amélogénine normale ; la minéralisation est normale, l'émail est normal. En bas, la personne malade : l'amélogénine est anormale, la minéralisation faible, l'émail atteint. Question un : montrez la relation protéine, caractère. Avant de répondre : qu'est-ce qui change dans la protéine, et qu'est-ce qui change dans le caractère ?",
@@ -8895,19 +8895,22 @@
                 {
                   "texte": "Personne saine : amélogénine normale → minéralisation normale de l'émail → émail normal",
                   "mot": "السطر ديال la personne saine",
-                  "allume": "rang_sain"
+                  "allume": [
+                    "rel_saine"
+                  ]
                 },
                 {
                   "texte": "Personne malade : amélogénine anormale → minéralisation faible → émail atteint (amélogénèse imparfaite)",
                   "mot": "السطر ديال la personne malade",
-                  "allume": "rang_malade"
+                  "allume": [
+                    "rel_malade"
+                  ]
                 },
                 {
                   "texte": "d'où la relation protéine – caractère",
                   "mot": "و ف اللخر",
                   "allume": [
-                    "rang_sain",
-                    "rang_malade"
+                    "q1_reponse"
                   ]
                 }
               ],
@@ -8921,15 +8924,46 @@
                 "mot": "اللول، le document.",
                 "commande": "play_until",
                 "parametres": {
-                  "moment": "document"
+                  "moment": "doc_saine"
                 }
               },
               {
                 "mot": "الفوق: la personne saine.",
+                "repere": "rang_sain"
+              },
+              {
+                "mot": "l'amélogénine normale.",
+                "repere": "amelogenine_normale"
+              },
+              {
+                "mot": "la minéralisation normale،",
+                "repere": "mineralisation_normale"
+              },
+              {
+                "mot": "و l'émail normal.",
                 "repere": "dent_saine"
               },
               {
                 "mot": "التحت: la personne malade.",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "document"
+                }
+              },
+              {
+                "mot": "التحت: la personne malade.",
+                "repere": "rang_malade"
+              },
+              {
+                "mot": "l'amélogénine anormale،",
+                "repere": "amelogenine_anormale"
+              },
+              {
+                "mot": "la minéralisation faible،",
+                "repere": "mineralisation_faible"
+              },
+              {
+                "mot": "و l'émail atteint.",
                 "repere": "dent_atteinte"
               },
               {
@@ -9011,7 +9045,7 @@
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/examen.html?vue=amelogenine_pas",
             "caption": "Sujet 2024 N : les consignes 2 et 3",
-            "alt": "La réponse 1 écrite, puis les deux brins non transcrits ; le triplet 3 change"
+            "alt": "Le document 2 en grand : les deux brins non transcrits, triplets 1 à 5, puis l'ARNm et les acides aminés de chaque allèle, ligne après ligne"
           },
           "speech_text": {
             "fr": "Retour au sujet. La réponse à la question un s'écrit ainsi : personne saine, amélogénine normale, minéralisation normale, émail normal ; personne malade, amélogénine anormale, minéralisation faible, émail atteint ; d'où la relation protéine, caractère. Question deux : les séquences. Le document donne le brin non transcrit, triplets un à cinq. Allèle normal : A A T, C A T, C C C, C G T, G C T. Allèle muté : la même chose, sauf le triplet trois : C T C. Écris l'ARN messager et l'acide aminé du triplet trois. Rappelle-toi : brin non transcrit, fait-on la complémentarité ?",
@@ -9023,7 +9057,7 @@
                 "mot": "نرجعو ل le sujet.",
                 "commande": "set_time",
                 "parametres": {
-                  "time_s": 5.4
+                  "time_s": 9.4
                 }
               },
               {
@@ -9157,11 +9191,16 @@
                 {
                   "texte": "ARNm (même séquence, T → U) : AAU CAU CCC CGU GCU",
                   "mot": "l'A R N messager: نفس",
-                  "allume": "brin_normal"
+                  "allume": [
+                    "arnm_normal"
+                  ]
                 },
                 {
                   "texte": "Acides aminés (tableau) : Asn – His – Pro – Arg – Ala",
-                  "mot": "le tableau كيعطي"
+                  "mot": "le tableau كيعطي",
+                  "allume": [
+                    "aa_normal"
+                  ]
                 },
                 {
                   "texte": "Allèle muté, brin non transcrit : AAT CAT CTC CGT GCT",
@@ -9171,16 +9210,23 @@
                 {
                   "texte": "ARNm muté : AAU CAU CUC CGU GCU",
                   "mot": "l'A R N messager muté",
-                  "allume": "brin_mute"
+                  "allume": [
+                    "arnm_mute"
+                  ]
                 },
                 {
                   "texte": "Acides aminés : Asn – His – Leu – Arg – Ala",
-                  "mot": "les acides aminés: asparagine، histidine، leucine"
+                  "mot": "les acides aminés: asparagine، histidine، leucine",
+                  "allume": [
+                    "aa_mute"
+                  ]
                 },
                 {
                   "texte": "Triplet 3 : CCC → CTC ; codon CCC (Pro) → CUC (Leu)",
                   "mot": "إذن ف le triplet trois",
-                  "allume": "triplet3"
+                  "allume": [
+                    "q2_reponse"
+                  ]
                 }
               ],
               "audio": "/media/audio/courses/svt_ch4_relation_gene_proteine/demos/rg_e5_national__demo_q_v17.mp3"
@@ -9213,7 +9259,7 @@
                     "mot": "نقارنو le triplet trois",
                     "allume": [
                       "brin_3",
-                      "triplet3"
+                      "brinm_3"
                     ]
                   },
                   {
@@ -9224,11 +9270,17 @@
                   {
                     "texte": "→ le codon CCC devient CUC",
                     "mot": "le codon C C C ولا",
-                    "allume": "triplet3"
+                    "allume": [
+                      "q2_reponse",
+                      "codonm_3"
+                    ]
                   },
                   {
                     "texte": "→ l'acide aminé Pro est remplacé par Leu",
-                    "mot": "l'acide aminé proline"
+                    "mot": "l'acide aminé proline",
+                    "allume": [
+                      "aam_3"
+                    ]
                   },
                   {
                     "texte": "→ amélogénine anormale (non fonctionnelle) → minéralisation faible de l'émail",
@@ -10193,7 +10245,7 @@
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=blackfan",
             "caption": "Sujet 2022 N : document 1, figure a",
-            "alt": "L'histogramme des grandes et petites sous-unités des ribosomes, sain puis malade"
+            "alt": "L'histogramme du sujet (0 à 50 UA) : grandes et petites sous-unités des ribosomes, l'individu sain puis l'individu malade peints près de leurs barres ; à droite, un ribosome et ses deux sous-unités"
           },
           "speech_text": {
             "fr": "Le national deux mille vingt-deux, exercice un : l'anémie de Blackfan-Diamond, une maladie où il manque beaucoup de globules rouges et d'hémoglobine. Document un, figure a : la quantité des sous-unités du ribosome. Rappelle-toi : le ribosome est fait de deux parties, la grande sous-unité et la petite sous-unité. Chez l'individu sain : la grande, quarante-six ; la petite, quarante-six. Chez l'individu malade : la grande, quarante-six ; la petite, vingt-trois. Question un : comparez, chez chacun, la quantité des petites sous-unités à celle des grandes.",
@@ -10239,7 +10291,7 @@
               },
               {
                 "mot": "la grande sous-unité، و la petite",
-                "repere": "histogramme"
+                "repere": "ribosome"
               },
               {
                 "mot": "عند l'individu sain:",
@@ -10332,7 +10384,7 @@
             "kind": "simulation",
             "url": "/media/simulations/svt/relation_gene_proteine-tableau/national.html?vue=blackfan",
             "caption": "Sujet 2022 N : document 1, figure b",
-            "alt": "Les sous-unités s'assemblent sur l'ARNm de l'hémoglobine : 4 ribosomes chez le sain, 2 chez le malade"
+            "alt": "Les sous-unités s'assemblent sur l'ARNm de l'hémoglobine : 5 ribosomes chez le sain, 2 chez le malade (3 grandes sous-unités restent seules) ; l'hémoglobine produite, puis les globules rouges dans le sang"
           },
           "speech_text": {
             "fr": "Maintenant la figure b. Dans chaque cellule, l'ARN messager de l'hémoglobine. Pour faire un ribosome, il faut une petite et une grande sous-unité. Regarde chez l'individu sain : les sous-unités s'assemblent. Chez l'individu malade : regarde combien de ribosomes se forment. Et les grandes qui restent ? Sans petite, elles ne travaillent pas. Question un, la suite : expliquez le manque d'hémoglobine chez l'individu malade.",
@@ -10396,6 +10448,10 @@
               {
                 "mot": "شوف شحال من ribosome",
                 "repere": "ribosomes_malade"
+              },
+              {
+                "mot": "و les grandes اللي بقاو؟",
+                "repere": "grandes_seules"
               },
               {
                 "mot": "الجزء الثاني: expliquez",

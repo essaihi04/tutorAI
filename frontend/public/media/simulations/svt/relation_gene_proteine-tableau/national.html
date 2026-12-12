@@ -351,77 +351,168 @@ function voitSequences(k) {
   return m;
 }
 
-/* ════════ 2022 N : Blackfan-Diamond (document 1) ════════ */
+/* ════════ 2022 N : Blackfan-Diamond (document 1) ════════
+ * (12 décembre 2026, « augmenter le réalisme, rendre les expériences plus simples ») La scène prend toute la largeur du
+ * tableau et se joue en deux temps, un seul à la fois à l'écran :
+ *   figure a (moments axes, saine, malade) : l'histogramme du sujet (axe 0 à 50 UA gradué de 10 en 10, barres collées,
+ *     grandes sous-unités pleines, petites hachurées), les deux individus peints debout près de leurs barres (personne du
+ *     lexique, saine / malade, qui respire), et à droite un ribosome dont les deux sous-unités s'écartent et se rejoignent ;
+ *   figure b (moments assemblage, hemoglobine) : dans la cellule précurseur de chacun, les sous-unités libres, l'ARNm de
+ *     l'hémoglobine, les ribosomes qui s'assemblent (5 chez le sain ; 2 chez le malade, 3 grandes restent seules), une
+ *     molécule d'hémoglobine par ribosome (5 et 2, comme le document), puis le sang : beaucoup ou peu de globules rouges.
+ * Positions en unités d'un cadre de 1040 de large, ramenées à la largeur du tableau (scene.L). */
 const MBF = { axes: 1.8, saine: 4.6, malade: 7.4, assemblage: 11.6, hemoglobine: 14.6 };
-const HX = [70, 120, 210, 260], HV = [46, 46, 46, 23], HY0 = 370, HK = 5.2;
-function sousUnite(x, cx, cy, grande, s = .5, a = 1) { M.ribosome(x, cx, cy, s, { grande: grande ? a : 0, petite: grande ? 0 : a, dyg: grande ? 0 : 0, dyp: 0 }); }
-function hemoglobine(x, cx, cy, a = 1) {   // une molécule d’hémoglobine : quatre globules rouges serrés
-  for (const [dx, dy] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) M.sphere(x, cx + dx, cy + dy, 6, '#dc2626', a);
+const HV = [46, 46, 46, 23], HY0 = 322, HK = 5, HL = 54;
+const bfScene = () => (window.__etapes ? window.__etapes.scene : null);
+const bfHorloge = () => { const s = bfScene(); return !s || s.mesurant ? 0 : performance.now() / 1000; };
+let bfMinuterie = 0;
+/** La scène vit même figée (respiration, sous-unités qui flottent, sang qui circule) : une image toutes les 50 ms. */
+function bfVivant() {
+  const e = window.__etapes; if (!e || e.scene.mesurant || bfMinuterie) return;
+  bfMinuterie = setTimeout(() => { bfMinuterie = 0; if (e.S.vue === 'blackfan' && !document.hidden) e.scene.sale = true; }, 50);
 }
-function dessinerBlackfan(c, k) {
-  const t = k.t;
-  // figure a : l’histogramme
-  if (k.ecrit(c, 'axes', .3)) {
-    c.fleche(40, HY0, 40, HY0 - 50 * HK - 24, { couleur: 'faible', largeur: 1.5 }); c.ligne(40, HY0, 320, HY0, { couleur: 'faible', largeur: 1.5, duree: .2 });
-    [0, 23, 46].forEach(v => k.T(c, String(v), 32, HY0 - v * HK + 5, { couleur: 'faible', taille: 15, align: 'right' }));
-    k.T(c, 'quantité (UA)', 30, HY0 - 50 * HK - 32, { couleur: 'blanc', taille: 15 });
-    k.T(c, 'individu sain', 95, HY0 + 22, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'individu malade', 235, HY0 + 22, { couleur: 'rouge', taille: 15, align: 'center' });
+/** La personne du lexique commun (lexique.js, chargé à la demande : il doit passer avant lexique-genetique.js). */
+function bfLexique() {
+  const Lx = window.Lexique; if (Lx && Lx.personne) return Lx;
+  if (!bfLexique.demande) {
+    bfLexique.demande = true;
+    const gen = window.Lexique; window.Lexique = undefined;
+    const s = document.createElement('script'); s.src = '/media/simulations/shared/lexique/lexique.js';
+    s.onload = () => { if (window.Lexique && gen) window.Lexique.genetique = window.Lexique.genetique || gen.genetique; const sc = bfScene(); if (sc) { sc.boite = null; sc.sale = true; } };
+    s.onerror = () => { window.Lexique = gen; };
+    document.head.appendChild(s);
   }
-  c.direct(() => {
-    const x = c.ctx;
-    HV.forEach((v, i) => {
-      const q = i < 2 ? 2.2 : 5.0, u = rampe(t, q, 1.6), h = v * HK * u; if (u <= 0) return;
-      const g = x.createLinearGradient(HX[i], 0, HX[i] + 40, 0); const fonce = i % 2 === 0;
-      g.addColorStop(0, fonce ? '#0f766e' : '#5eead4'); g.addColorStop(.5, fonce ? '#14b8a6' : '#99f6e4'); g.addColorStop(1, fonce ? '#0f766e' : '#5eead4');
-      x.fillStyle = g; x.fillRect(HX[i], HY0 - h, 40, h);
+  return null;
+}
+const grandeSU = (x, cx, cy, s, a = 1) => M.ribosome(x, cx, cy + 30 * s, s, { grande: a, petite: 0 });
+const petiteSU = (x, cx, cy, s, a = 1) => M.ribosome(x, cx, cy - 16 * s, s, { grande: 0, petite: a });
+/** Une molécule d'hémoglobine : le même dessin que dans drepanocytose.html (globule rouge sombre à quatre lobes). */
+function hemoglobine(x, cx, cy, r, a = 1) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha *= a;
+  const g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r);
+  g.addColorStop(0, '#fecaca'); g.addColorStop(.35, '#dc2626'); g.addColorStop(1, '#5b0f14');
+  x.fillStyle = g; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); x.shadowColor = 'transparent';
+  x.fillStyle = 'rgba(255,255,255,.14)';
+  for (const [dx, dy] of [[-.35, -.3], [.35, -.3], [-.35, .32], [.35, .32]]) { x.beginPath(); x.arc(cx + dx * r, cy + dy * r, r * .42, 0, TAU); x.fill(); }
+  x.restore();
+}
+const BF_RANGS = [
+  { yc: 112, n: 5, np: 4, col: 'vert', etat: 'sain', nom: 'Individu sain', q: 'Quantité normale d’hémoglobine', nh: 8, hb: [[0, -30], [36, -30], [0, 4], [36, 4], [18, 36]] },
+  { yc: 318, n: 2, np: 2, col: 'rouge', etat: 'malade', nom: 'Individu malade', q: 'Quantité faible d’hémoglobine', nh: 3, hb: [[0, -14], [36, 8]] }];
+function dessinerBlackfan(c, k) {
+  const t = k.t, sc = bfScene(), L = sc ? sc.L : 760, fx = L / 1040, X = u => u * fx, h = bfHorloge(), Lx = bfLexique();
+  bfVivant();
+  if (t < 8.3) {
+    /* ── figure a : l'histogramme, les deux individus, le ribosome ── */
+    const aA = 1 - rampe(t, 7.9, .4), xa = X(96), xf = X(600), bx = [X(205), X(205) + HL, X(455), X(455) + HL], xr = X(820), yr = 215;
+    if (k.ecrit(c, 'axes', .2)) {
+      c.fleche(xa, HY0, xa, HY0 - 50 * HK - 26, { couleur: 'faible', largeur: 1.5 }); c.ligne(xa, HY0, xf, HY0, { couleur: 'faible', largeur: 1.5, duree: .2 });
+      [0, 10, 20, 30, 40, 50].forEach(v => { k.T(c, String(v), xa - 8, HY0 - v * HK + 6, { couleur: 'faible', taille: 15, align: 'right', duree: .08 }); if (v) c.ligne(xa, HY0 - v * HK, xf, HY0 - v * HK, { couleur: 'faible', largeur: .6, duree: .08 }); });
+      k.T(c, 'Quantité des sous-unités des ribosomes (UA)', X(20), 28, { couleur: 'blanc', taille: 16 });
+    }
+    c.direct(() => {
+      const x = c.ctx; x.save(); x.globalAlpha *= aA;
+      // les deux individus, debout sur l'axe, près de leurs barres
+      const ap = rampe(t, .8, .5);
+      if (Lx && ap > 0) { Lx.personne(x, X(150), HY0, 116, { etat: 'sain', h, alpha: ap }); Lx.personne(x, X(400), HY0, 116, { etat: 'malade', h, alpha: ap }); }
+      // les barres : grandes sous-unités pleines, petites hachurées (comme le sujet), collées
+      HV.forEach((v, i) => {
+        const u = rampe(t, i < 2 ? 2.4 : 5.2, 1.6), hh = v * HK * u; if (u <= 0) return;
+        const petite = i % 2 === 1, g = x.createLinearGradient(bx[i], 0, bx[i] + HL, 0);
+        g.addColorStop(0, petite ? '#5eead4' : '#0f766e'); g.addColorStop(.5, petite ? '#ccfbf1' : '#14b8a6'); g.addColorStop(1, petite ? '#5eead4' : '#0f766e');
+        x.fillStyle = g; x.fillRect(bx[i], HY0 - hh, HL, hh);
+        if (petite) { x.save(); x.beginPath(); x.rect(bx[i], HY0 - hh, HL, hh); x.clip(); x.strokeStyle = 'rgba(15,118,110,.75)'; x.lineWidth = 3; for (let d = -260; d < HL; d += 11) { x.beginPath(); x.moveTo(bx[i] + d, HY0); x.lineTo(bx[i] + d + 260, HY0 - 260); x.stroke(); } x.restore(); }
+        x.strokeStyle = 'rgba(4,47,46,.9)'; x.lineWidth = 1.2; x.strokeRect(bx[i], HY0 - hh, HL, hh);
+      });
+      // la lecture sur l'axe : un trait en pointillés du sommet des barres jusqu'à l'axe
+      const tiret = (v, x1, col, a) => { if (a <= 0) return; x.save(); x.globalAlpha *= a; x.setLineDash([6, 5]); x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.moveTo(xa, HY0 - v * HK); x.lineTo(x1, HY0 - v * HK); x.stroke(); x.restore(); };
+      tiret(46, bx[2] + HL, 'rgba(248,250,252,.8)', rampe(t, 3.8, .4)); tiret(23, bx[3] + HL, 'rgba(248,113,113,.95)', rampe(t, 6.6, .4));
+      // sous chaque barre, la sous-unité qu'elle compte (le dessin remplace la légende écrite)
+      const ai = rampe(t, .5, .5); bx.forEach((b, i) => (i % 2 ? petiteSU(x, b + HL / 2, HY0 + 17, .4, ai) : grandeSU(x, b + HL / 2, HY0 + 19, .4, ai)));
+      // le ribosome : ses deux sous-unités s'écartent puis se rejoignent, sur un ARNm
+      const ar = rampe(t, .6, .6), o = .5 + .5 * Math.sin(h * 1.15);
+      Peint.ruban(x, () => { x.beginPath(); x.moveTo(xr - 118 * Math.min(1, fx * 1.1), yr); x.lineTo(xr + 118 * Math.min(1, fx * 1.1), yr); }, '#ea580c', 5, ar);
+      M.ribosome(x, xr, yr, 1.2, { grande: ar, petite: ar, dyg: -24 * o, dyp: 20 * o });
+      x.restore();
     });
-    // la légende : les deux sous-unités peintes
-    sousUnite(x, 214, 44, true, .42, rampe(t, .5, .5)); sousUnite(x, 214, 62, false, .42, rampe(t, .5, .5));
-  });
-  if (k.ecrit(c, 'leg', .8)) { k.T(c, 'grande sous-unité', 244, 36, { couleur: 'cyan', taille: 15 }); k.T(c, 'petite sous-unité', 244, 74, { couleur: 'cyan', taille: 15 }); }
-  HV.forEach((v, i) => { if (k.ecrit(c, 'v' + i, (i < 2 ? 2.2 : 5.0) + 1.6)) k.T(c, String(v), HX[i] + 20, HY0 - v * HK - 8, { couleur: i === 3 ? 'rouge' : 'blanc', taille: 17, align: 'center', gras: true }); });
-  c.repere('histogramme', 20, 90, 310, 310, 'la figure a : les sous-unités des ribosomes');
-  if (t >= 3.8) c.repere('barres_sain', HX[0] - 4, HY0 - 46 * HK - 26, 98, 46 * HK + 30, 'individu sain : 46 UA et 46 UA');
-  if (t >= 6.6) c.repere('barres_malade', HX[2] - 4, HY0 - 46 * HK - 26, 98, 46 * HK + 30, 'individu malade : 46 UA de grandes, 23 UA de petites');
-  // figure b : l’assemblage des ribosomes sur l’ARNm de l’hémoglobine
-  const P = [{ y: 150, nom: 'cellule précurseur, sain', n: 5, col: 'vert' }, { y: 330, nom: 'cellule précurseur, malade', n: 2, col: 'rouge' }];
+    if (k.ecrit(c, 'noms', .9)) {
+      k.T(c, 'Individu sain', (X(150) + bx[1] + HL) / 2, HY0 + 64, { couleur: 'vert', taille: 16, align: 'center' });
+      k.T(c, 'Individu malade', (X(400) + bx[3] + HL) / 2, HY0 + 64, { couleur: 'rouge', taille: 16, align: 'center' });
+    }
+    if (k.ecrit(c, 'leg', 1.1)) { k.T(c, 'grande sous-unité', xr, 84, { couleur: 'cyan', taille: 16, align: 'center' }); k.T(c, 'petite sous-unité', xr, 318, { couleur: 'cyan', taille: 16, align: 'center' }); }
+    HV.forEach((v, i) => { if (k.ecrit(c, 'v' + i, (i < 2 ? 2.4 : 5.2) + 1.6)) k.T(c, String(v), bx[i] + HL / 2, HY0 - v * HK - 8, { couleur: i === 3 ? 'rouge' : 'blanc', taille: 18, align: 'center', gras: true }); });
+    c.repere('histogramme', xa - 44, 40, xf - xa + 52, 366, 'la figure a : les sous-unités des ribosomes');
+    if (t >= .6) c.repere('ribosome', xr - 74, 96, 148, 206, 'un ribosome : la grande et la petite sous-unité');
+    if (t >= 4.0) c.repere('barres_sain', bx[0] - 4, HY0 - 46 * HK - 30, 2 * HL + 8, 46 * HK + 34, 'individu sain : 46 UA et 46 UA');
+    if (t >= 6.8) c.repere('barres_malade', bx[2] - 4, HY0 - 46 * HK - 30, 2 * HL + 8, 46 * HK + 34, 'individu malade : 46 UA de grandes, 23 UA de petites');
+    return;
+  }
+  /* ── figure b : les ribosomes s'assemblent sur l'ARNm, l'hémoglobine sort, le sang ── */
+  const s = .5, xrb = j => X(372 + j * 74), a = rampe(t, 8.4, .5), xv0 = X(906), xv1 = X(1034);
   c.direct(() => {
     const x = c.ctx;
-    P.forEach((R, r) => {
-      const a = rampe(t, 8.0, .6); if (a <= 0) return;
-      M.milieu(x, 380, R.y - 92, 370, 156, 'cytoplasme', a);
-      x.save(); x.globalAlpha = a; x.strokeStyle = '#ea580c'; x.lineWidth = 4; x.beginPath(); x.moveTo(400, R.y + 18); x.lineTo(730, R.y + 18); x.stroke(); x.restore();   // l’ARNm de l’hémoglobine
-      const u = rampe(t, 9.0, 2.2);
-      for (let j = 0; j < 5; j++) {          // les cinq grandes sous-unités (document 1, figure b : 5 ribosomes chez le sain, 2 chez le malade)
-        const forme = j < R.n, xf = 418 + j * 66;
-        const xg = forme ? entre(404 + j * 46, xf, u) : 560 + (j - R.n) * 56, yg = forme ? entre(R.y - 40, R.y + 18, u) : R.y - 36;
-        if (forme) M.ribosome(x, xg, yg, .5, { grande: a, petite: 0, dyg: 0 });
-        else M.ribosome(x, xg, yg, .5, { grande: a * .55, petite: 0 });
+    BF_RANGS.forEach((R, r) => {
+      if (a <= 0) return;
+      const yA = R.yc + 14;
+      M.milieu(x, X(104), R.yc - 66, X(890) - X(104), 158, 'cytoplasme', a);
+      if (Lx) Lx.personne(x, X(52), R.yc + 88, 122, { etat: R.etat, h, alpha: a });
+      // les sous-unités libres (comme le document : 5 grandes ; 4 petites chez le sain, 2 chez le malade)
+      [[0, 0], [1, -8], [2, 4], [.3, 34], [1.4, 30]].forEach(([dx, dy], j) => grandeSU(x, X(136) + dx * 40 * fx, R.yc - 34 + dy + Math.sin(h * 1.3 + j * 1.7 + r) * 1.6, .4, a));
+      for (let j = 0; j < R.np; j++) petiteSU(x, X(136) + j * 36 * fx, R.yc + 54 + (j % 2) * 9 + Math.sin(h * 1.5 + j * 2.1 + r) * 1.6, .4, a);
+      Peint.ruban(x, () => { x.beginPath(); x.moveTo(X(330), yA); x.lineTo(X(706), yA); }, '#ea580c', 5, rampe(t, 8.8, .5));   // l'ARNm de l'hémoglobine
+      // l'assemblage : une grande et une petite se rejoignent sur l'ARNm ; sans petite, la grande reste seule au-dessus
+      for (let j = 0; j < 5; j++) {
+        const complet = j >= 5 - R.n, aj = rampe(t, 9.2 + .25 * j, .3), u = rampe(t, 9.4 + .25 * j, 1.2), bob = u >= 1 ? Math.sin(h * 1.6 + j * 1.3) * 1.2 : 0;
+        if (aj <= 0) continue;
+        if (complet) {
+          M.ribosome(x, entre(X(236), xrb(j), u), entre(yA - 44, yA, u) + bob, s, { grande: aj, petite: 0 });
+          M.ribosome(x, entre(X(236), xrb(j), u), entre(yA + 44, yA, u) + bob, s, { grande: 0, petite: aj });
+        } else M.ribosome(x, entre(X(236), xrb(j), u), entre(yA - 44, yA - 17, u) + (u >= 1 ? Math.sin(h * 2.2 + j * 2) * 2.6 : 0), s, { grande: aj * .6, petite: 0 });
       }
-      for (let j = 0; j < R.n; j++) M.ribosome(x, entre(560 + j * 34, 418 + j * 66, u), entre(R.y + 52, R.y + 18, u), .5, { grande: 0, petite: a });
-      // l’hémoglobine produite, après l’assemblage
-      const h = rampe(t, 12.0, 2.0), nh = Math.round(R.n * h);   // comme le document : 5 molécules chez le sain, 2 chez le malade
-      for (let j = 0; j < nh; j++) hemoglobine(x, 410 + (j % 8) * 40, R.y - 74 + Math.floor(j / 8) * 22 + (r ? 0 : 0), 1);
+      // une molécule d'hémoglobine par ribosome complet : elle quitte son ribosome et rejoint les autres
+      R.hb.forEach(([dx, dy], m) => {
+        const v = rampe(t, 12.0 + .35 * m, .9); if (v <= 0) return;
+        const j = 5 - R.n + m;
+        hemoglobine(x, entre(xrb(j), X(778) + dx * fx, v), entre(yA - 34, R.yc + dy, v) + (v >= 1 ? Math.sin(h * 1.2 + m * 1.9) * 1.5 : 0), 13, Math.min(1, v * 3));
+      });
+      // le sang : beaucoup de globules rouges chez le sain, peu chez le malade
+      const av = rampe(t, 13.6, .5);
+      if (av > 0) {
+        const yv = R.yc + 10, span = xv1 - xv0 + 30;
+        M.vaisseau(x, xv0, xv1, yv, 34, { alpha: av });
+        x.save(); x.beginPath(); x.rect(xv0, yv - 31, xv1 - xv0, 62); x.clip();
+        for (let i = 0; i < R.nh; i++) M.hematie(x, xv0 - 15 + ((h * (r ? 20 : 26) + i * span / R.nh + hasard(i, r) * 14) % span), yv + (hasard(i, 3 + r) - .5) * 34, 10.5, 0, hasard(i, 7) * 3, av);
+        x.restore();
+      }
     });
   });
-  P.forEach((R, r) => {
-    if (k.ecrit(c, 'p' + r, 8.2)) k.T(c, R.nom, 390, R.y + 54, { couleur: R.col, taille: 15 });
-    if (k.ecrit(c, 'arnm' + r, 8.6)) k.T(c, 'ARNm de l’hémoglobine', 740, R.y + 40, { couleur: 'orange', taille: 15, align: 'right' });
-    if (k.ecrit(c, 'h' + r, 14.0)) k.T(c, r ? 'faible quantité d’hémoglobine' : 'quantité normale d’hémoglobine', 740, R.y - 98, { couleur: r ? 'rouge' : 'vert', taille: 15, align: 'right', gras: true });
-    if (t >= 8.2) c.repere(r ? 'cellule_malade' : 'cellule_saine', 376, R.y - 96, 378, 164, R.nom);
+  BF_RANGS.forEach((R, r) => {
+    const yA = R.yc + 14;
+    if (k.ecrit(c, 'p' + r, 8.6)) k.T(c, R.nom + ' : cellule précurseur des globules rouges', X(108), R.yc - 72, { couleur: R.col, taille: 15 });
+    if (k.ecrit(c, 'arnm' + r, 9.0)) k.T(c, 'ARNm de l’hémoglobine', X(520), R.yc - 42, { couleur: 'orange', taille: 15, align: 'center' });
+    if (k.ecrit(c, 'f' + r, 12.0)) c.fleche(X(714), yA, X(748), yA, { couleur: 'blanc', largeur: 2.4 });
+    if (k.ecrit(c, 'h' + r, 14.0)) { k.T(c, R.q, X(884), R.yc + 84, { couleur: R.col, taille: 15, align: 'right', gras: true }); k.T(c, 'sang', (xv0 + xv1) / 2, R.yc - 34, { couleur: 'faible', taille: 15, align: 'center' }); }
+    if (t >= 8.6) c.repere(r ? 'cellule_malade' : 'cellule_saine', X(104), R.yc - 66, X(890) - X(104), 158, R.nom + ' : la cellule précurseur');
+    if (t >= 11.2) for (let m = 0; m < R.n; m++) c.repere((r ? 'ribomalade_' : 'ribosain_') + (m + 1), xrb(5 - R.n + m) - 27, yA - 36, 54, 62, 'un ribosome complet (' + (r ? 'malade' : 'sain') + ')');
   });
-  if (t >= 11.2) c.repere('ribosomes_malade', 400, P[1].y - 40, 330, 80, 'deux ribosomes seulement ; des grandes sous-unités restent seules');
-  if (t >= 14.0) c.repere('hemoglobine', 400, P[1].y - 110, 340, 40, 'peu d’hémoglobine chez le malade');
-  /* Compter les ribosomes complets (19 novembre 2026, règle 16) : ribosain_1..4, ribomalade_1..2, allumés un à un. */
-  if (t >= 11.2) P.forEach((R, r) => { for (let j = 0; j < R.n; j++) c.repere((r ? 'ribomalade_' : 'ribosain_') + (j + 1), 418 + j * 66 - 26, R.y - 16, 52, 60, 'un ribosome complet (' + (r ? 'malade' : 'sain') + ')'); });
+  const Ma = BF_RANGS[1];
+  if (t >= 11.2) { c.repere('ribosomes_malade', X(336), Ma.yc - 44, X(706) - X(336), 82, 'deux ribosomes seulement ; trois grandes sous-unités restent seules'); c.repere('grandes_seules', xrb(0) - 28, Ma.yc - 44, xrb(2) - xrb(0) + 56, 46, 'les trois grandes sous-unités sans petite'); }
+  if (t >= 13.4) c.repere('hemoglobine', X(756), Ma.yc - 40, X(888) - X(756), 132, 'peu d’hémoglobine chez le malade');
+  if (t >= 14.0) c.repere('sang_malade', xv0, Ma.yc - 26, xv1 - xv0, 72, 'peu de globules rouges dans le sang du malade');
 }
 function voitBlackfan(k) {
-  const t = k.t, m = ['Figure a : histogramme de la quantité (UA) des grandes (barres foncées) et petites (barres claires) sous-unités des ribosomes.'];
-  if (t >= 3.8) m.push('Individu sain : grandes 46 UA, petites 46 UA.');
-  if (t >= 6.6) m.push('Individu malade : grandes 46 UA, petites 23 UA (la moitié).');
-  if (t >= 8.2) m.push('Figure b : deux cellules précurseurs des globules rouges ; un ARNm de l’hémoglobine dans chacune.');
-  if (t >= 11.2) m.push('Les sous-unités s’assemblent sur l’ARNm : 5 ribosomes chez le sain ; chez le malade 2 ribosomes, trois grandes sous-unités restent seules (pâles).');
-  if (t >= 14.0) m.push('L’hémoglobine produite (molécules rouges) : quantité normale chez le sain, faible chez le malade.');
+  const t = k.t, m = [];
+  if (t < 8.3) {
+    m.push('Figure a, comme le sujet : histogramme « Quantité des sous-unités des ribosomes (UA) », axe de 0 à 50 gradué de 10 en 10 ; sous chaque barre, la sous-unité peinte (grande : barre pleine ; petite : barre hachurée). Les deux individus sont peints debout près de leurs barres (le sain droit, le malade pâle et voûté). À droite, un ribosome dont la grande et la petite sous-unité s’écartent et se rejoignent sur un ARNm.');
+    if (t >= 4.0) m.push('Individu sain : grandes 46 UA, petites 46 UA (un trait en pointillés jusqu’à l’axe).');
+    if (t >= 6.8) m.push('Individu malade : grandes 46 UA, petites 23 UA (trait en pointillés rouge à 23).');
+    return m;
+  }
+  m.push('Figure b : deux rangées, l’individu sain en haut, le malade en bas ; dans la cellule précurseur de chacun, les sous-unités libres (5 grandes ; 4 petites chez le sain, 2 chez le malade) et l’ARNm de l’hémoglobine.');
+  if (t >= 11.2) m.push('Les sous-unités se sont assemblées sur l’ARNm : 5 ribosomes complets chez le sain ; chez le malade 2 ribosomes complets, et trois grandes sous-unités restent seules (pâles, elles flottent au-dessus de l’ARNm).');
+  if (t >= 12.0) m.push('Chaque ribosome complet libère une molécule d’hémoglobine (rouge) : 5 chez le sain' + (t >= 13.4 ? ', 2 chez le malade.' : ' ; chez le malade, elles arrivent.'));
+  if (t >= 14.0) m.push('Écrit : « Quantité normale d’hémoglobine » (sain), « Quantité faible d’hémoglobine » (malade). À droite, le sang : beaucoup de globules rouges qui circulent chez le sain, peu chez le malade.');
   return m;
 }
 
@@ -452,11 +543,11 @@ window.Etapes.lancer({
       conclusion: 'Triplet 247 : GGC → AGC, GGC (Gly) → AGC (Ser).',
       texte: 'Document 3 (2020 N), brin non transcrit, triplets 243 à 251 : Ace-S ATC TTC GGG GGT GGC TTC TAC TCC GGG ; Ace-R ATC TTC GGG GGT AGC TTC TAC TCC GGG ; ARNm et acides aminés écrits seulement aux moments arnm et acides_amines.',
       explication: [{ repere: 'allele_s', texte: 'L’allèle de la souche sensible.' }, { repere: 'allele_r', texte: 'L’allèle de la souche résistante.' }, { repere: 'triplet_247', texte: 'Une seule différence : le triplet 247.' }, { repere: 'acides_amines', texte: 'Gly devient Ser.' }] },
-    blackfan: { titre: 'Sujet 2022 N : les ribosomes et l’hémoglobine', fin: 15, moments: MBF, comptes: ['ribosain', 'ribomalade'], autoDepart: false, encre: [14, 10, 752, 404], dessiner: dessinerBlackfan, voit: voitBlackfan,
-      motifs: { axes: 'question 1 : la figure a, les deux sous-unités', saine: 'individu sain : 46 et 46 UA', malade: 'individu malade : 46 et 23 UA', assemblage: 'question 1 (suite) : les sous-unités s’assemblent en ribosomes', hemoglobine: 'l’hémoglobine produite' },
+    blackfan: { titre: 'Sujet 2022 N : les ribosomes et l’hémoglobine', fin: 15, moments: MBF, comptes: ['ribosain', 'ribomalade'], autoDepart: false, encre: [0, 4, 760, 418], dessiner: dessinerBlackfan, voit: voitBlackfan,
+      motifs: { axes: 'question 1 : la figure a, les deux sous-unités du ribosome', saine: 'individu sain : 46 et 46 UA', malade: 'individu malade : 46 et 23 UA', assemblage: 'question 1 (suite) : les sous-unités s’assemblent en ribosomes', hemoglobine: 'l’hémoglobine produite, puis le sang' },
       conclusion: 'Moitié moins de petites sous-unités → moins de ribosomes → peu d’hémoglobine.',
-      texte: 'Anémie de Blackfan-Diamond (2022 N) : sous-unités des ribosomes, sain 46 / 46 UA, malade 46 / 23 UA ; assemblage : 5 ribosomes chez le sain, 2 chez le malade ; hémoglobine normale ou faible.',
-      explication: [{ repere: 'barres_sain', texte: 'Chez le sain, autant de petites que de grandes.' }, { repere: 'barres_malade', texte: 'Chez le malade, deux fois moins de petites.' }, { repere: 'ribosomes_malade', texte: 'Moins de ribosomes complets.' }, { repere: 'hemoglobine', texte: 'Moins d’hémoglobine.' }] },
+      texte: 'Anémie de Blackfan-Diamond (2022 N) : sous-unités des ribosomes, sain 46 / 46 UA, malade 46 / 23 UA ; assemblage : 5 ribosomes chez le sain, 2 chez le malade (3 grandes sous-unités restent seules) ; hémoglobine normale ou faible ; peu de globules rouges chez le malade.',
+      explication: [{ repere: 'ribosome', texte: 'Un ribosome : une grande et une petite sous-unité.' }, { repere: 'barres_sain', texte: 'Chez le sain, autant de petites que de grandes.' }, { repere: 'barres_malade', texte: 'Chez le malade, deux fois moins de petites.' }, { repere: 'ribosomes_malade', texte: 'Moins de ribosomes complets.' }, { repere: 'hemoglobine', texte: 'Moins d’hémoglobine.' }] },
   },
 });
 /* Le vivant bouge même scène figée (moustiques, molécules) : ces vues sont repeintes ~30 fois par seconde tant que la page est visible. */
