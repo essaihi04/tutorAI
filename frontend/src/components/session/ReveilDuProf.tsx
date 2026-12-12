@@ -30,7 +30,8 @@ export default function ReveilDuProf() {
       if (fini) return;
       const ecoule = (Date.now() - debut) / 1000;
       // prête : pas d’écran. « eteint » après le premier appel, ou erreur : pas de voix directe, on n’attend pas.
-      if (reponse === 'pret' || reponse === '' || ecoule > ABANDON_S || (reponse === 'eteint' && ecoule > 5)) {
+      // (12/12/2026) l'entrée ne réveille plus la carte (réveil au 1er son de l'IA) : « eteint » = pas d'attente.
+      if (reponse === 'pret' || reponse === '' || reponse === 'eteint' || ecoule > ABANDON_S) {
         fini = true;
         setEtat('fini');
         return;
