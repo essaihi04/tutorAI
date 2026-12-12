@@ -746,7 +746,9 @@
       return isFinite(pire) && cs.length === n - 1 ? { pire, pages: [0, ...cs] } : null;
     };
     const racine = document.documentElement.style, pt0 = parseFloat(racine.getPropertyValue('--pt')) || 16;
-    const NMAX = Math.min(2, coupes.length + 1);
+    // (12/12/2026, mesure des 194 énoncés : au téléphone, deux pages laissaient le texte à 10,5 px en médiane ;
+    // l'utilisateur : « oui, 3 sur téléphone ») petit écran : jusqu'à trois pages ; ordinateur : deux.
+    const NMAX = Math.min(innerWidth < 800 ? 3 : 2, coupes.length + 1);
     let pages = null;
     for (let c = 100; c >= 60 && !pages; c -= 5) {
       racine.setProperty('--pt', (pt0 * c / 100).toFixed(2) + 'px'); o.remesurer();
