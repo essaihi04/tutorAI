@@ -10,113 +10,291 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="exposants.js"></script>
 <script src="commun.js"></script>
 <script src="etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
 <script>
 /*
  * Le national joué pas à pas (cours « Expression de l’information génétique », 18 novembre 2026, 2ᵉ passe ; règles 33,
  * 35 et 41 du professeur, règle 14 de simulations-au-tableau). Les figures des sujets redessinées et animées avec leurs
  * valeurs (backend/data/exams/svt), une étape par moment ; ce qui répond à une consigne n’est pas écrit avant elle.
- *   ?vue=moustiques     (2020 N, documents 1 et 2) : l’acétylcholinestérase (AChE) hydrolyse l’acétylcholine ; le
- *                       carbamate occupe son site actif ; activité de l’AChE des souches S et R (97, 8, 0 % ; 32, 32, 28 %)
- *                       pour 0, 10⁻² et 1 mg/L ; mortalité des souches S et R en fonction de la concentration.
+ *   ?vue=ache           (2020 N, question 1, document 1) : un moustique Culex qui vole ; dans une synapse, l’AChE
+ *                       hydrolyse l’acétylcholine en choline + acétate (figure a) ; le carbamate occupe son site actif,
+ *                       l’acétylcholine n’est plus dégradée (figure b) ; le moustique tremble, tombe, meurt.
+ *   ?vue=moustiques     (2020 N, question 2, document 2) : deux cages de dix moustiques, souches S et R ; la concentration
+ *                       monte ; le tableau de la figure a se remplit (97, 8, 0 % ; 32, 32, 28 % pour 0, 10⁻², 1 mg/L) ;
+ *                       les S tombent entre 0,1 et 1 mg/L, les R entre 2·10² et 10³ mg/L : les droites de la figure b.
+ *   ?vue=hypothese      (2020 N, question 2, suite) : S et R à 1 mg/L côte à côte ; le site actif modifié de l’AChE de R
+ *                       seulement au moment « site_modifie » (après la réponse de l’élève).
  *   ?vue=moustiques_seq (2020 N, document 3) : triplets 243 à 251 des allèles Ace-S et Ace-R (brin non transcrit) ;
  *                       la différence au triplet 247 ; l’ARNm et les acides aminés seulement aux moments « arnm » et
  *                       « acides_amines » (après la réponse de l’élève).
  *   ?vue=blackfan       (2022 N, document 1) : grandes et petites sous-unités des ribosomes (46 / 46 UA chez le sain,
  *                       46 / 23 UA chez le malade), puis l’assemblage des ribosomes et l’hémoglobine produite.
  */
-const { rampe, entre, Peint } = window.Etapes;
+const { rampe, entre, lisse, Peint } = window.Etapes;
 const M = window.Molecules;
 const TAU = Math.PI * 2;
 const hasard = (i, j = 0) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-/* ════════ 2020 N : les moustiques (documents 1 et 2) ════════ */
-const MMO = { enzyme: 3.0, carbamate: 5.6, activite: 9.0, mortalite_s: 11.6, mortalite_r: 14.2 };
-function ache(x, cx, cy, a = 1) {   // l’enzyme : une protéine globuleuse violette, son site actif en creux en haut
-  if (a <= 0) return;
-  x.save(); x.globalAlpha *= a;
-  const g = x.createRadialGradient(cx - 18, cy - 14, 4, cx, cy, 60); g.addColorStop(0, '#ddd6fe'); g.addColorStop(.55, '#7c3aed'); g.addColorStop(1, '#3b0f7a');
-  x.fillStyle = g; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 8; x.shadowOffsetY = 3;
-  x.beginPath(); x.moveTo(cx - 56, cy - 6);
-  x.bezierCurveTo(cx - 60, cy - 40, cx - 30, cy - 46, cx - 16, cy - 34); x.quadraticCurveTo(cx, cy - 6, cx + 16, cy - 34);   // le creux du site actif
-  x.bezierCurveTo(cx + 30, cy - 46, cx + 60, cy - 40, cx + 56, cy - 6); x.bezierCurveTo(cx + 52, cy + 36, cx - 52, cy + 36, cx - 56, cy - 6); x.fill();
+/* ════════ 2020 N : les moustiques (11 décembre 2026, « voir l’insecte, améliorer le rendu, je veux qu’il bouge, bien
+ * expliquer ce sujet avec plus de réalisme ») ════════
+ * Trois vues, une par consigne. Le moustique, l’enzyme et ses molécules viennent du lexique commun (Lexique.moustique,
+ * enzymeAChE, acetylcholine, carbamate). Le vivant bouge tout le temps (horloge du navigateur : ailes, vol, molécules),
+ * même scène figée ; ce qui ARRIVE (fixation, hydrolyse, mort, valeurs, courbes) suit le temps de la scène, donc la voix.
+ * Le cadre prend la largeur du tableau (LARG : 760 à 1596) : les colonnes se placent en proportion. */
+const LX = window.Lexique, horloge = () => performance.now() / 1000;
+const LARG = () => (window.__etapes ? window.__etapes.scene.L : 760);
+const plein = (c, L) => { if (window.__etapes && window.__etapes.scene.mesurant) { c.point(2, 2, 0); c.point(L - 2, 418, 0); } };
+const POL = () => (window.Tableau.POLICE || LX.POLICE);
+const TX = 20;   // taille des écritures : 15 px à l’écran sur un téléphone en paysage, davantage sur ordinateur
+const pointille = (x, x1, y1, x2, y2, col, a = 1) => { x.save(); x.globalAlpha *= a; x.strokeStyle = col; x.lineWidth = 1.4; x.setLineDash([5, 5]); x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); x.restore(); };
+/** Un nuage d’insecticide : fines gouttelettes rosées qui dérivent dans le rectangle (force 0..1). */
+function brume(x, x0, y0, w, h, force, hh, n = 26, g = 0) {
+  if (force <= 0) return;
+  x.save(); x.fillStyle = `rgba(248,113,113,${.03 + .07 * force})`; x.beginPath(); x.roundRect(x0, y0, w, h, 10); x.fill();
+  for (let i = 0; i < n; i++) {
+    const px = x0 + 6 + ((hasard(i + g, 5) * (w - 12) + hh * (8 + 10 * hasard(i + g, 6))) % (w - 12)), py = y0 + 6 + ((hasard(i + g, 7) * (h - 12) + hh * (3 + 5 * hasard(i + g, 8))) % (h - 12));
+    x.globalAlpha = (.25 + .5 * hasard(i + g, 9)) * force; x.fillStyle = '#fca5a5'; x.beginPath(); x.arc(px, py, 1.3 + 1.4 * hasard(i + g, 10), 0, TAU); x.fill();
+  }
   x.restore();
 }
-function moustique(x, cx, cy, s = 1) {   // Culex, peint simplement : corps brun, ailes translucides, pattes fines
-  x.save(); x.translate(cx, cy); x.scale(s, s);
-  x.strokeStyle = '#3f2a1d'; x.lineWidth = 1.2; x.lineCap = 'round';
-  for (const [dx, dy] of [[-8, 14], [0, 16], [8, 14]]) { x.beginPath(); x.moveTo(dx * .3, 2); x.quadraticCurveTo(dx, 6, dx * 1.8, dy); x.moveTo(dx * .3, 2); x.quadraticCurveTo(-dx, 6, -dx * 1.8, dy); x.stroke(); }
-  x.fillStyle = 'rgba(220,235,255,.45)'; x.strokeStyle = 'rgba(200,220,240,.7)';
-  x.beginPath(); x.ellipse(-10, -8, 14, 5, -.5, 0, TAU); x.fill(); x.stroke(); x.beginPath(); x.ellipse(10, -8, 14, 5, .5, 0, TAU); x.fill(); x.stroke();
-  const g = x.createLinearGradient(-20, 0, 24, 0); g.addColorStop(0, '#6b4a2f'); g.addColorStop(1, '#2d1d12');
-  x.fillStyle = g; x.beginPath(); x.ellipse(8, 0, 16, 3.6, 0, 0, TAU); x.fill();
-  x.beginPath(); x.arc(-10, 0, 4.2, 0, TAU); x.fill();
-  x.strokeStyle = '#2d1d12'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-14, 0); x.lineTo(-26, 3); x.stroke();   // la trompe
-  x.restore();
-}
-const CONC = ['0', '10⁻²', '1'], ACT = { S: [97, 8, 0], R: [32, 32, 28] };
-const LX = c => 400 + (Math.log10(c) + 1) / 5 * 330, LY = p => 340 - p / 100 * 220;
-function dessinerMoustiques(c, k) {
-  const t = k.t;
-  // document 1 : l’AChE hydrolyse l’acétylcholine, puis le carbamate occupe le site actif
+
+/* ──── Question 1 (document 1) : le mode d’action de l’AChE, puis l’effet du carbamate ──── */
+function dessinerAche(c, k) {
+  const t = k.t, hh = horloge(), L = LARG(), wM = Math.round(L * .3), wF = (L - wM) / 2, xa = wM + wF * .5, xb = wM + wF * 1.5, yE = 296, ke = 1.12;
+  plein(c, L);
+  const chute = rampe(t, 12.6, 1.2), mort = chute >= 1;
   c.direct(() => {
-    const x = c.ctx, cx = 170, cy = 128;
-    ache(x, cx, cy, rampe(t, .2, .6));
-    if (t >= .8 && t < 4.0) {
-      const u = Math.min(1, (t - .8) / 1.4), v = rampe(t, 2.3, .9);
-      if (v <= 0) M.sphere(x, entre(cx - 110, cx, u), entre(cy - 70, cy - 30, u), 10, '#38bdf8');
-      else { M.sphere(x, cx - 60 * v, cy - 30 - 40 * v, 7, '#22d3ee'); M.sphere(x, cx + 60 * v, cy - 30 - 40 * v, 7, '#fde047'); }
+    const x = c.ctx;
+    // la synapse : un milieu rosé derrière les deux figures ; la loupe part du moustique
+    M.milieu(x, wM + 4, 46, L - wM - 12, 366, 'cytoplasme', rampe(t, .9, .6));
+    // le moustique : il vole sur place ; l’insecticide arrive, il tremble, tombe sur le dos
+    const xm = wM * .5 + (mort ? 0 : 7 * Math.sin(hh * .9)), yv = 196 + (mort ? 0 : 9 * Math.sin(hh * 1.7)), ym = entre(yv, 318, chute * chute);
+    pointille(x, xm + 14, ym - 6, wM + 4, 200, 'rgba(226,232,240,.6)', rampe(t, .9, .6) * (1 - chute));
+    brume(x, 8, 46, wM - 12, 366, rampe(t, 8.4, 1.2) * .9, hh, 30);
+    LX.moustique(x, xm, ym, { echelle: wM / 140, h: hh, etat: mort ? 'mort' : 'vol', chute, tremble: rampe(t, 11.2, 1.2), alpha: rampe(t, .2, .5) });
+    // figure a : l’acétylcholine se fixe sur le site actif ; l’enzyme la coupe en choline + acétate et se libère
+    const fa = rampe(t, 1.0, .6) * (1 - .5 * rampe(t, 8.2, .6)), E = LX.enzymeAChE(x, xa, yE, { echelle: ke, alpha: fa });
+    const haut = [xa, 124], PC = [xa - 64, 150], PA = [xa + 64, 150];
+    if (t >= 2.0 && t < 5.0) { const u = lisse((t - 3.4) / 1.2); LX.acetylcholine(x, entre(haut[0], E.site[0], u), entre(haut[1], E.site[1], u), { alpha: rampe(t, 2.0, .4) }); }
+    if (t >= 5.0) { const u = lisse((t - 5.0) / 1.2); LX.choline(x, entre(E.site[0], PC[0], u), entre(E.site[1] - 15, PC[1], u), { alpha: fa }); LX.acetate(x, entre(E.site[0], PA[0], u), entre(E.site[1], PA[1], u), { alpha: fa }); }
+    if (t >= 6.4 && t < 8.2) {   // l’enzyme libérée recommence, tant qu’il n’y a pas d’insecticide
+      const p = (hh % 2.8) / 2.8;
+      if (p < .5) { const u = lisse(p / .42); LX.acetylcholine(x, entre(haut[0], E.site[0], u), entre(haut[1], E.site[1], u)); }
+      else { const u = lisse((p - .5) / .5); LX.choline(x, entre(E.site[0], PC[0], u), entre(E.site[1] - 15, PC[1], u), { alpha: 1 - u * .9 }); LX.acetate(x, entre(E.site[0], PA[0], u), entre(E.site[1], PA[1], u), { alpha: 1 - u * .9 }); }
     }
-    if (t >= 4.0) {
-      const u = Math.min(1, (t - 4.0) / 1.2);
-      M.sphere(x, entre(cx + 110, cx, u), entre(cy - 70, cy - 28, u), 10, '#ef4444');      // le carbamate entre et reste
-      M.sphere(x, cx - 92, cy - 64, 10, '#38bdf8', rampe(t, 4.6, .5));                    // l’acétylcholine reste dehors
+    // figure b : le carbamate se loge dans le site actif et y reste ; l’acétylcholine n’est plus coupée, elle s’accumule
+    const fb = rampe(t, 8.4, .6), Eb = LX.enzymeAChE(x, xb, yE, { echelle: ke, alpha: fb });
+    if (t >= 8.8) { const u = lisse((t - 9.4) / 1.0); LX.carbamate(x, entre(xb, Eb.site[0], u), entre(124, Eb.site[1], u), { alpha: rampe(t, 8.8, .4) }); }
+    [[-78, 176, -1], [80, 168, 1], [56, 226, 1], [-58, 232, -1]].forEach(([dx, y1, sg], i) => {
+      const q = 10.7 + i * .35, u = lisse((t - q) / .9); if (t < q) return;
+      // elle descend vers le site occupé, rebondit, puis flotte à côté
+      const vers = u < .5 ? u / .5 : 1 - (u - .5) / .5, bx = xb + dx + 3 * Math.sin(hh * 1.3 + i * 2), by = y1 + 3 * Math.cos(hh * 1.1 + i);
+      LX.acetylcholine(x, entre(bx, Eb.site[0] + sg * 14, vers * .8), entre(by, Eb.site[1] - 22, vers * .8), { angle: Math.PI / 2 + .5 * Math.sin(hh * .8 + i * 1.9) });
+    });
+  });
+  if (k.ecrit(c, 'nom', .3)) k.T(c, 'Culex pipiens', wM * .5, 30, { couleur: 'jaune', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'fig_a', 1.0)) { k.T(c, 'Figure a', xa, 30, { couleur: 'jaune', taille: TX, align: 'center' }); k.T(c, 'synapse', wM + 16, 402, { couleur: 'faible', taille: 17 }); }
+  if (k.ecrit(c, 'nom_ache', 1.1)) k.T(c, 'enzyme AChE', xa, 366, { couleur: 'violet', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'site', 1.3)) { k.T(c, 'site actif', xa - wF * .5 + 14, 232, { couleur: 'blanc', taille: TX }); c.fleche(xa - wF * .5 + 60, 240, xa - 16, 262, { couleur: 'blanc', largeur: 1.5 }); }
+  if (t < 5.2 && k.ecrit(c, 'ach', 2.2)) k.T(c, 'acétylcholine', xa, 92, { couleur: 'cyan', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'produits', 5.6)) { k.T(c, 'choline', xa - 64, 118, { couleur: 'cyan', taille: TX, align: 'center' }); k.T(c, '+', xa, 156, { couleur: 'blanc', taille: TX, align: 'center' }); k.T(c, 'acétate', xa + 64, 118, { couleur: 'jaune', taille: TX, align: 'center' }); }
+  if (k.ecrit(c, 'fig_b', 8.4)) k.T(c, 'Figure b', xb, 30, { couleur: 'jaune', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'insecticide', 8.6)) k.T(c, 'insecticide', wM * .5, 62, { couleur: 'rouge', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'carba', 9.0)) k.T(c, 'carbamate', xb, 92, { couleur: 'rouge', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'occupe', 10.5)) k.T(c, 'site actif occupé', xb, 366, { couleur: 'rouge', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'accumule', 12.0)) k.T(c, 'acétylcholine non dégradée', xb, 126, { couleur: 'cyan', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'mort', 13.8)) k.T(c, 'paralysie, puis mort', wM * .5, 402, { couleur: 'blanc', taille: TX, align: 'center' });
+  if (t >= .3) c.repere('moustique', 10, mort ? 286 : 110, wM - 20, mort ? 96 : 190, 'le moustique Culex pipiens');
+  if (t >= 1.0) c.repere('figure_a', wM + 8, 50, wF - 8, 358, 'la figure a : la réaction de l’acétylcholinestérase');
+  if (t >= 1.1) c.repere('enzyme', xa - 70, yE - 54, 140, 100, 'l’enzyme acétylcholinestérase (AChE)');
+  if (t >= 1.3) c.repere('site_actif', xa - 26, yE - 56, 52, 44, 'le site actif de l’enzyme');
+  if (t >= 2.2 && t < 5.2) c.repere('acetylcholine', xa - 70, 70, 140, 76, 'l’acétylcholine');
+  if (t >= 5.6) c.repere('produits', xa - 108, 98, 216, 72, 'les produits : la choline et l’acétate');
+  if (t >= 8.4) c.repere('figure_b', xb - wF * .5 + 4, 50, wF - 12, 358, 'la figure b : l’action du carbamate');
+  if (t >= 10.4) c.repere('carbamate', xb - 28, yE - 58, 56, 48, 'le carbamate dans le site actif');
+  if (t >= 12.0) c.repere('accumulation', xb - 110, 140, 220, 112, 'l’acétylcholine non dégradée s’accumule');
+}
+function voitAche(k) {
+  const t = k.t, m = ['À gauche, un moustique Culex pipiens peint ' + (t >= 13.8 ? 'tombé sur le dos, mort.' : t >= 11.2 ? 'qui tremble dans le nuage d’insecticide.' : 'qui vole, ailes battantes.')];
+  if (t >= 1.5) m.push('Figure a, dans une synapse : l’enzyme AChE (violette), son site actif en creux en haut.');
+  if (t >= 2.2 && t < 5.0) m.push(t < 4.6 ? 'Une acétylcholine (bille cyan liée à une bille jaune) arrive au-dessus du site actif.' : 'L’acétylcholine est fixée sur le site actif.');
+  if (t >= 5.6) m.push('L’acétylcholine est coupée (hydrolyse) : choline (cyan) + acétate (jaune) ; le site actif est de nouveau libre' + (t < 8.2 ? ', l’enzyme recommence.' : '.'));
+  if (t >= 9.0) m.push(t >= 10.5 ? 'Figure b : le carbamate (bille rouge) est logé dans le site actif : « site actif occupé ».' : 'Figure b : le carbamate (bille rouge) descend vers le site actif.');
+  if (t >= 12.0) m.push('Les acétylcholines rebondissent sur le site occupé et restent entières autour de l’enzyme : « acétylcholine non dégradée ».');
+  if (t >= 13.8) m.push('Sous le moustique : « paralysie, puis mort ».');
+  return m;
+}
+
+/* ──── Question 2 (document 2) : une seule expérience, la concentration monte ; le tableau (figure a) et les
+ * courbes (figure b) se remplissent avec ce qu’on voit dans les deux cages ──── */
+const ACT = { S: [97, 8, 0], R: [32, 32, 28] }, CONC = ['0', '10⁻²', '1'];
+const ORDRE = [3, 7, 0, 9, 5, 1, 8, 4, 2, 6];   // l’ordre dans lequel les dix moustiques d’une cage tombent
+const T_MORT = { S: ORDRE.map(o => 9.6 + 3 * (o + .5) / 10 - .4), R: ORDRE.map(o => 16.6 + 2.6 * (o + .5) / 10 - .4) };
+const LOGC = t => (t < 8.0 ? null : t < 9.6 ? -1 : t < 12.6 ? -1 + (t - 9.6) / 3 : t < 15.2 ? 0 : t < 16.6 ? 2.34 * (t - 15.2) / 1.4 : t < 19.2 ? 2.34 + .74 * (t - 16.6) / 2.6 : 3.08);
+const DOSES = [[1.0, 'sans insecticide : 0 mg/L'], [5.2, 'insecticide : 10⁻² mg/L'], [8.0, 'insecticide : 0,1 mg/L'], [9.6, 'insecticide : de 0,1 à 1 mg/L'], [12.6, 'insecticide : 1 mg/L'], [15.2, 'insecticide : de 1 à 10³ mg/L'], [19.2, 'insecticide : 10³ mg/L']];
+const mortsA = (s, t) => T_MORT[s].filter(q => t >= q + .8).length;
+function cage(x, x0, y0, w, h, a) {   // une cage de verre : parois claires, reflets, sol
+  x.save(); x.globalAlpha *= a;
+  const g = x.createLinearGradient(x0, y0, x0 + w, y0 + h); g.addColorStop(0, 'rgba(186,230,253,.13)'); g.addColorStop(.5, 'rgba(186,230,253,.04)'); g.addColorStop(1, 'rgba(186,230,253,.1)');
+  x.fillStyle = g; x.beginPath(); x.roundRect(x0, y0, w, h, 10); x.fill();
+  x.strokeStyle = 'rgba(224,242,254,.7)'; x.lineWidth = 1.6; x.stroke();
+  x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0 + 8, y0 + h - 16); x.lineTo(x0 + 8, y0 + 40); x.stroke();
+  x.fillStyle = 'rgba(148,163,184,.35)'; x.fillRect(x0 + 4, y0 + h - 5, w - 8, 3);
+  x.restore();
+}
+function essaim(x, s, x0, y0, w, h, t, hh, a) {   // dix moustiques : ils volent ; à leur instant, ils tremblent, tombent, restent sur le dos
+  const sol = y0 + h - 4, g = s === 'S' ? 0 : 20, P = [];
+  for (let j = 0; j < 10; j++) {
+    const w1 = .28 + hasard(j + g, 1) * .34, w2 = .5 + hasard(j + g, 2) * .5, p1 = hasard(j + g, 3) * TAU, p2 = hasard(j + g, 4) * TAU;
+    const fx = x0 + 44 + (w - 88) * (.5 + .5 * Math.sin(hh * w1 + p1)), fy = y0 + 66 + (h - 104) * (.5 + .5 * Math.sin(hh * w2 + p2));
+    const q = T_MORT[s][j], u = rampe(t, q, .8), sx = x0 + 40 + j * (w - 80) / 9, sy = sol - 12 - (j % 2) * 14, vivant = u <= 0;
+    P.push([sx, sy, u >= 1]);
+    LX.moustique(x, entre(fx, sx, u), entre(fy, sy, u * u), { echelle: entre(.5, .42, u), h: hh + j * .37, etat: u >= 1 ? 'mort' : 'vol', chute: u, tremble: u < 1 ? rampe(t, q - .5, .4) : 0,
+      miroir: vivant ? Math.cos(hh * w1 + p1) > 0 : hasard(j + g, 11) > .5, detail: false, alpha: a });
+  }
+  return P;
+}
+function jauge(x, gx, gy, v, a) {   // l’activité de l’enzyme : une petite AChE et sa barre violette
+  x.save(); x.globalAlpha *= a;
+  LX.enzymeAChE(x, gx + 12, gy + 2, { echelle: .24 });
+  x.fillStyle = 'rgba(255,255,255,.16)'; x.beginPath(); x.roundRect(gx + 32, gy - 7, 84, 13, 6); x.fill();
+  if (v > 0) { const g = x.createLinearGradient(gx + 32, 0, gx + 116, 0); g.addColorStop(0, '#a78bfa'); g.addColorStop(1, '#7c3aed'); x.fillStyle = g; x.beginPath(); x.roundRect(gx + 32, gy - 7, Math.max(5, 84 * v / 100), 13, 6); x.fill(); }
+  x.strokeStyle = 'rgba(237,233,254,.6)'; x.lineWidth = 1; x.beginPath(); x.roundRect(gx + 32, gy - 7, 84, 13, 6); x.stroke();
+  x.restore();
+}
+function dessinerMoustiques(c, k) {
+  const t = k.t, hh = horloge(), L = LARG();
+  plein(c, L);
+  const wc = Math.max(310, Math.min(440, L * .42)), x0 = 12, CG = { S: [44, 142], R: [236, 142] };
+  const xr = x0 + wc + 30, wr = L - xr - 12, cw0 = Math.min(214, wr * .5), cw = (wr - cw0) / 3, TY = [46, 80, 114, 148];
+  const colX = i => xr + cw0 + cw * (i + .5);
+  const gx0 = xr + 48, gx1 = L - 46, gy0 = 352, gy100 = 218, GX = lc => gx0 + (lc + 1) / 5 * (gx1 - gx0), GY = p => gy0 - p / 100 * (gy0 - gy100);
+  const lc = LOGC(t), aS = t < 5.2 ? 97 : t < 9.6 ? entre(97, 8, rampe(t, 5.2, .8)) : entre(8, 0, rampe(t, 9.6, 3)), aR = entre(32, 28, rampe(t, 9.6, 3));
+  const force = t < 5.2 ? 0 : t < 8.0 ? .25 : lc == null ? .25 : Math.min(1, .4 + .15 * (lc + 1));
+  const VOLS = [[3.6, 0], [6.2, 1], [13.2, 2]];   // début du vol des deux nombres vers la colonne i du tableau
+  const slots = { S: [], R: [] };
+  c.direct(() => {
+    const x = c.ctx, a = rampe(t, .3, .6);
+    for (const s of ['S', 'R']) {
+      const [y0, h] = CG[s];
+      cage(x, x0, y0, wc, h, a); brume(x, x0 + 3, y0 + 3, wc - 6, h - 9, force * rampe(t, 5.2, .8), hh, 22, s === 'S' ? 0 : 40);
+      slots[s] = essaim(x, s, x0, y0, wc, h, t, hh, a);
+      jauge(x, x0 + wc - 128, y0 + 20, s === 'S' ? aS : aR, rampe(t, 2.4, .5));
     }
+    // les nombres mesurés volent de la jauge vers leur case du tableau
+    VOLS.forEach(([q, i]) => { const u = (t - q) / .6; if (u <= 0 || u >= 1) return; ['S', 'R'].forEach((s, j) => {
+      const ta = Math.max(TX, 15 / (c.echelle || 1)); x.save(); x.font = `700 ${ta}px ${POL()}`; x.textAlign = 'center'; x.fillStyle = j ? '#f9a8d4' : '#f8fafc'; x.shadowColor = 'rgba(253,224,71,.9)'; x.shadowBlur = 10;
+      x.fillText(String(ACT[s][i]), entre(x0 + wc - 60, colX(i), lisse(u)), entre(CG[s][0] + 26, TY[j + 1] + 24, lisse(u)) - Math.sin(u * Math.PI) * 16); x.restore(); }); });
+    // figure b : le repère de la concentration du moment, puis les deux droites tracées pendant que les moustiques tombent
+    if (lc != null && t < 19.6) pointille(x, GX(lc), gy0, GX(lc), gy100 - 6, 'rgba(253,224,71,.8)');
+    const droite = (l0, l1, col) => { if (lc == null || lc <= l0) return; const l = Math.min(lc, l1); x.save(); x.strokeStyle = col; x.lineWidth = 3.2; x.lineCap = 'round'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 4; x.beginPath(); x.moveTo(GX(l0), GY(0)); x.lineTo(GX(l), GY(100 * (l - l0) / (l1 - l0))); x.stroke(); x.restore(); };
+    droite(-.96, 0, '#f8fafc'); droite(2.34, 3.08, '#f9a8d4');
   });
-  if (k.ecrit(c, 'nom_ache', .6)) k.T(c, 'acétylcholinestérase (AChE)', 170, 190, { couleur: 'violet', taille: 15, align: 'center' });
-  if (k.ecrit(c, 'hydrolyse', 2.4)) { k.T(c, 'acétylcholine', 60, 44, { couleur: 'cyan', taille: 15, align: 'center' }); k.T(c, 'choline + acétate', 170, 32, { couleur: 'jaune', taille: 15, align: 'center' }); }
-  if (k.ecrit(c, 'carba', 4.8)) { k.T(c, 'carbamate', 286, 44, { couleur: 'rouge', taille: 15, align: 'center' }); k.T(c, 'site actif occupé : plus d’hydrolyse', 170, 212, { couleur: 'rouge', taille: 15, align: 'center' }); }
-  c.repere('enzyme', 108, 80, 124, 84, 'l’acétylcholinestérase et son site actif');
-  if (t >= 4.8) c.repere('site_actif', 140, 84, 60, 40, 'le carbamate dans le site actif');
-  // figure a : activité de l’AChE, une concentration après l’autre
-  const BX = [70, 170, 270];
-  if (k.ecrit(c, 'axe_a', 6.0)) {
-    c.ligne(30, 390, 320, 390, { couleur: 'faible', largeur: 1.4, duree: .2 });
-    k.T(c, 'activité de l’AChE (%)', 30, 248, { couleur: 'blanc', taille: 15 });
-    CONC.forEach((s, i) => k.T(c, s + ' mg/L', BX[i] + 22, 410, { couleur: 'faible', taille: 15, align: 'center' }));
-    k.T(c, 'S', 300, 266, { couleur: 'blanc', taille: 15, gras: true }); k.T(c, 'R', 300, 286, { couleur: 'rose', taille: 15, gras: true });
+  // les cages : souche, dose, compte des morts
+  if (k.ecrit(c, 'souches', .6)) { k.T(c, 'souche S', x0 + 14, CG.S[0] + 28, { couleur: 'blanc', taille: TX, gras: true }); k.T(c, 'souche R', x0 + 14, CG.R[0] + 28, { couleur: 'rose', taille: TX, gras: true }); }
+  DOSES.forEach(([q, s], i) => { const fin = i + 1 < DOSES.length ? DOSES[i + 1][0] : 1e9; if (t >= q && t < fin && k.ecrit(c, 'dose' + i, q)) k.T(c, s, x0, 30, { couleur: 'jaune', taille: TX }); });
+  for (const s of ['S', 'R']) {
+    const n = mortsA(s, t), q0 = s === 'S' ? 8.0 : 15.2, y = CG[s][0] + CG[s][1] + 26;
+    if (t >= q0 && k.ecrit(c, 'morts' + s + n, n ? T_MORT[s].slice().sort((a, b) => a - b)[n - 1] + .8 : q0))
+      k.T(c, n === 10 ? 'morts : 10 sur 10, soit 100 %' : `morts : ${n} sur 10`, x0, y, { couleur: n === 10 ? 'vert' : s === 'S' ? 'blanc' : 'rose', taille: TX, duree: .15 });
   }
-  CONC.forEach((_, i) => {
-    const q = 6.4 + i * .8, u = rampe(t, q, .7);
-    if (u > 0) c.direct(() => { const x = c.ctx; [['S', '#f8fafc', 0], ['R', '#f9a8d4', 24]].forEach(([s, col, dx]) => { const h = ACT[s][i] * 1.1 * u; x.globalAlpha = .8; x.fillStyle = col; x.fillRect(BX[i] + dx, 390 - h, 20, h); x.globalAlpha = 1; }); });
-    if (k.ecrit(c, 'va' + i, q + .7)) ['S', 'R'].forEach((s, j) => k.T(c, String(ACT[s][i]), BX[i] + 10 + 24 * j, 384 - ACT[s][i] * 1.1, { couleur: j ? 'rose' : 'blanc', taille: 15, align: 'center', gras: true }));
-  });
-  if (t >= 6.0) c.repere('activite', 24, 236, 300, 184, 'l’activité de l’AChE des souches S et R');
-  // figure b : la mortalité en fonction de la concentration (échelle logarithmique)
-  if (k.ecrit(c, 'axe_b', 9.2)) {
-    c.fleche(LX(.1), LY(0), LX(.1), LY(100) - 18, { couleur: 'faible', largeur: 1.5 }); c.fleche(LX(.1), LY(0), LX(1e4) + 12, LY(0), { couleur: 'faible', largeur: 1.5 });
-    ['0,1', '1', '10', '10²', '10³', '10⁴'].forEach((s, i) => k.T(c, s, LX(10 ** (i - 1)), LY(0) + 20, { couleur: 'faible', taille: 15, align: 'center' }));
-    k.T(c, 'concentration en insecticide (mg/L)', LX(10), LY(0) + 44, { couleur: 'faible', taille: 15, align: 'center' });
-    [0, 50, 100].forEach(p => k.T(c, String(p), LX(.1) - 8, LY(p) + 5, { couleur: 'faible', taille: 15, align: 'right' }));
-    k.T(c, 'mortalité (%)', LX(.1) - 10, LY(100) - 26, { couleur: 'blanc', taille: 15 });
+  // figure a : le tableau du sujet, vide, puis rempli colonne par colonne avec ce qui vient d’être mesuré
+  if (k.ecrit(c, 'tab', 2.2)) {
+    k.T(c, 'Figure a : activité de l’AChE (%)', xr, 30, { couleur: 'jaune', taille: TX });
+    TY.forEach(y => c.ligne(xr, y, xr + wr, y, { couleur: 'faible', largeur: 1.3, duree: .15 }));
+    [xr, xr + cw0, xr + cw0 + cw, xr + cw0 + 2 * cw, xr + wr].forEach(xx => c.ligne(xx, TY[0], xx, TY[3], { couleur: 'faible', largeur: 1.3, duree: .15 }));
+    k.T(c, 'insecticide (mg/L)', xr + 8, TY[0] + 24, { couleur: 'blanc', taille: 18 });
+    k.T(c, 'souche S', xr + 8, TY[1] + 24, { couleur: 'blanc', taille: TX, gras: true }); k.T(c, 'souche R', xr + 8, TY[2] + 24, { couleur: 'rose', taille: TX, gras: true });
+    CONC.forEach((s, i) => k.T(c, s, colX(i), TY[0] + 24, { couleur: 'blanc', taille: TX, align: 'center' }));
   }
-  const trace = (c0, c1, a, d, col) => { const u = rampe(t, a, d); if (u <= 0) return; c.direct(() => { const x = c.ctx; x.strokeStyle = col; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(LX(c0), LY(0)); const lc = Math.log10(c0) + u * (Math.log10(c1) - Math.log10(c0)); x.lineTo(LX(10 ** lc), LY(100 * u)); x.stroke(); }); };
-  trace(.1, 1, 9.8, 1.4, '#f8fafc'); trace(200, 1200, 12.4, 1.4, '#f9a8d4');
-  if (k.ecrit(c, 'nom_s', 11.2)) k.T(c, 'souche S', LX(1) + 10, LY(80), { couleur: 'blanc', taille: 15, gras: true });
-  if (k.ecrit(c, 'nom_r', 13.8)) k.T(c, 'souche R', LX(1200) + 8, LY(60), { couleur: 'rose', taille: 15, gras: true });
-  if (t >= 9.8) c.repere('courbe_s', LX(.1) - 6, LY(100) - 6, LX(1) - LX(.1) + 70, 232, 'la mortalité de la souche S');
-  if (t >= 12.4) c.repere('courbe_r', LX(200) - 6, LY(100) - 6, LX(1200) - LX(200) + 80, 232, 'la mortalité de la souche R');
-  c.direct(() => moustique(c.ctx, 680, 52, 1.3));
-  if (k.ecrit(c, 'titre', .2)) k.T(c, 'Culex : souches S (sensibles) et R (résistantes)', 470, 44, { couleur: 'jaune', taille: 15, align: 'center' });
+  VOLS.forEach(([q, i]) => { if (k.ecrit(c, 'col' + i, q + .6)) ['S', 'R'].forEach((s, j) => k.T(c, String(ACT[s][i]), colX(i), TY[j + 1] + 24, { couleur: j ? 'rose' : 'blanc', taille: TX, align: 'center', gras: true, duree: .1 })); });
+  // figure b : les axes du sujet (échelle logarithmique de 0,1 à 10⁴ mg/L)
+  if (k.ecrit(c, 'axes', 8.0)) {
+    k.T(c, 'Figure b : mortalité (%)', xr, 190, { couleur: 'jaune', taille: TX });
+    c.fleche(gx0, gy0, gx0, gy100 - 14, { couleur: 'faible', largeur: 1.5 }); c.fleche(gx0, gy0, gx1 + 14, gy0, { couleur: 'faible', largeur: 1.5 });
+    ['0,1', '1', '10', '10²', '10³', '10⁴'].forEach((s, i) => { c.ligne(GX(i - 1), gy0, GX(i - 1), gy0 - 5, { couleur: 'faible', largeur: 1.2, duree: .05 }); k.T(c, s, GX(i - 1), gy0 + 24, { couleur: 'blanc', taille: 18, align: 'center' }); });
+    [0, 50, 100].forEach(p => k.T(c, String(p), gx0 - 8, GY(p) + 6, { couleur: 'blanc', taille: 18, align: 'right' }));
+    k.T(c, 'concentration en insecticide (mg/L)', (gx0 + gx1) / 2, gy0 + 52, { couleur: 'faible', taille: 17, align: 'center' });
+  }
+  if (k.ecrit(c, 'nom_s', 12.6)) k.T(c, 'S', GX(0) + 10, GY(100) + 18, { couleur: 'blanc', taille: TX, gras: true });
+  if (k.ecrit(c, 'nom_r', 19.2)) k.T(c, 'R', GX(2.34) - 6, GY(50), { couleur: 'rose', taille: TX, gras: true, align: 'right' });
+  // les repères du tuteur
+  if (t >= .6) { c.repere('cage_s', x0 - 2, CG.S[0] - 2, wc + 4, CG.S[1] + 4, 'la cage de la souche S (sensible)'); c.repere('cage_r', x0 - 2, CG.R[0] - 2, wc + 4, CG.R[1] + 4, 'la cage de la souche R (résistante)'); }
+  if (t >= 1.0) c.repere('concentration', x0 - 2, 10, wc * .9, 28, 'la concentration en insecticide');
+  if (t >= 2.4) { c.repere('jauge_s', x0 + wc - 134, CG.S[0] + 6, 126, 28, 'l’activité de l’AChE de la souche S'); c.repere('jauge_r', x0 + wc - 134, CG.R[0] + 6, 126, 28, 'l’activité de l’AChE de la souche R'); }
+  if (t >= 2.2) {
+    c.repere('tableau', xr - 4, TY[0] - 4, wr + 8, TY[3] - TY[0] + 8, 'la figure a : l’activité de l’AChE des deux souches');
+    c.repere('ligne_s', xr - 2, TY[1] + 2, wr + 4, 30, 'l’activité de l’AChE de la souche S : 97, 8, 0 %');
+    c.repere('ligne_r', xr - 2, TY[2] + 2, wr + 4, 30, 'l’activité de l’AChE de la souche R : 32, 32, 28 %');
+  }
+  VOLS.forEach(([q, i]) => { if (t >= q + .6) c.repere('colonne_' + i, xr + cw0 + cw * i + 2, TY[0] + 2, cw - 4, TY[3] - TY[0] - 4, `à ${CONC[i]} mg/L : S ${ACT.S[i]} %, R ${ACT.R[i]} %`); });
+  if (t >= 8.0) c.repere('graphe', gx0 - 44, gy100 - 20, gx1 - gx0 + 64, gy0 - gy100 + 80, 'la figure b : la mortalité en fonction de la concentration');
+  if (t >= 9.6) c.repere('courbe_s', GX(-1) - 8, gy100 - 8, GX(0) - GX(-1) + 34, gy0 - gy100 + 16, 'la mortalité de la souche S : 100 % à 1 mg/L');
+  if (t >= 16.6) c.repere('courbe_r', GX(2.34) - 26, gy100 - 8, GX(3.08) - GX(2.34) + 40, gy0 - gy100 + 16, 'la mortalité de la souche R : seulement à partir de 2·10² mg/L');
+  /* Compter en allumant (règle 16) : mortS_1…10 et mortR_1…10, un moustique mort après l’autre. */
+  for (const s of ['S', 'R']) slots[s].forEach(([sx, sy, m], j) => { if (m) c.repere('mort' + s + '_' + (j + 1), sx - 14, sy - 12, 28, 22, 'un moustique mort de la souche ' + s); });
 }
 function voitMoustiques(k) {
-  const t = k.t, m = ['Document 1 : l’acétylcholinestérase (AChE, violette) ; l’acétylcholine (bleue) entre dans son site actif et est coupée en choline + acétate.'];
-  if (t >= 4.8) m.push('Le carbamate (rouge) occupe le site actif : l’acétylcholine reste dehors, « plus d’hydrolyse ».');
-  CONC.forEach((s, i) => { if (t >= 7.1 + i * .8) m.push(`Activité de l’AChE à ${s} mg/L : souche S ${ACT.S[i]} %, souche R ${ACT.R[i]} %.`); });
-  if (t >= 11.2) m.push('Mortalité de la souche S : de 0 % à 0,1 mg/L à 100 % à 1 mg/L.');
-  if (t >= 13.8) m.push('Mortalité de la souche R : nulle jusqu’à 2·10² mg/L environ, 100 % vers 10³ mg/L.');
+  const t = k.t, d = DOSES.filter(([q]) => t >= q).pop(), nS = mortsA('S', t), nR = mortsA('R', t);
+  const m = ['Deux cages de verre, dix moustiques Culex peints dans chacune : souche S en haut, souche R en bas.' + (d ? ' Au-dessus : « ' + d[1] + ' ».' : '')];
+  m.push(`Souche S : ${10 - nS} moustiques volent, ${nS} sont morts sur le dos au fond de la cage. Souche R : ${10 - nR} volent, ${nR} sont morts.`);
+  if (t >= 2.2) m.push('Figure a (tableau du sujet), activité de l’AChE en % : ' + ([[4.2, 0], [6.8, 1], [13.8, 2]].filter(([q]) => t >= q).map(([, i]) => `à ${CONC[i]} mg/L, S ${ACT.S[i]} et R ${ACT.R[i]}`).join(' ; ') || 'cases encore vides') + '.');
+  if (t >= 8.0) m.push('Figure b : axes mortalité (%) en fonction de la concentration (0,1 à 10⁴ mg/L, échelle logarithmique).');
+  if (t >= 12.6) m.push('Droite blanche S : de 0 % à 0,1 mg/L à 100 % à 1 mg/L.'); else if (t >= 9.6) m.push('La droite blanche de S monte pendant que les moustiques S tombent.');
+  if (t >= 19.2) m.push('Droite rose R : 0 % jusqu’à 2·10² mg/L environ, 100 % vers 10³ mg/L.'); else if (t >= 16.6) m.push('La droite rose de R monte pendant que les moustiques R tombent.');
+  return m;
+}
+
+/* ──── Question 2 (suite) : pourquoi R résiste ? Les deux souches à 1 mg/L, côte à côte. Le site actif modifié
+ * (moment site_modifie) n’apparaît qu’à la démonstration, après la réponse de l’élève. ──── */
+function dessinerHypothese(c, k) {
+  const t = k.t, hh = horloge(), L = LARG(), H2 = L / 2, ke = 1.05, yE = 262;
+  plein(c, L);
+  const xmS = L * .13, xeS = L * .355, xmR = L * .63, xeR = L * .855, mo = rampe(t, 8.2, 1.0);
+  c.direct(() => {
+    const x = c.ctx, aS = rampe(t, .3, .6), aR = rampe(t, 3.0, .6);
+    pointille(x, H2, 20, H2, 400, 'rgba(226,232,240,.35)', aR);
+    // souche S : le moustique est mort ; le carbamate occupe le site actif, l’acétylcholine reste entière
+    brume(x, 8, 50, H2 - 16, 310, .55 * aS, hh, 24);
+    LX.moustique(x, xmS, 318, { echelle: Math.min(1.5, L / 620), etat: 'mort', h: 0, alpha: aS });
+    const ES = LX.enzymeAChE(x, xeS, yE, { echelle: ke, alpha: aS });
+    LX.carbamate(x, ES.site[0], ES.site[1], { alpha: rampe(t, .9, .5) });
+    [[-66, 150, 0], [62, 166, 1]].forEach(([dx, y, i]) => LX.acetylcholine(x, xeS + dx + 3 * Math.sin(hh * 1.2 + i * 2), y + 3 * Math.cos(hh + i), { alpha: rampe(t, 1.3, .5), angle: Math.PI / 2 + .4 * Math.sin(hh * .7 + i) }));
+    // souche R : même dose, le moustique vole ; l’enzyme coupe encore l’acétylcholine, le carbamate ne reste pas
+    brume(x, H2 + 8, 50, H2 - 16, 310, .55 * aR, hh, 24, 60);
+    LX.moustique(x, xmR + 8 * Math.sin(hh * .8), 200 + 12 * Math.sin(hh * 1.5), { echelle: Math.min(1.5, L / 620), etat: 'vol', h: hh, alpha: aR });
+    const ER = LX.enzymeAChE(x, xeR, yE, { echelle: ke, alpha: aR, modifie: mo });
+    if (t >= 3.8) {
+      const p = (hh % 3.2) / 3.2, haut = [xeR, 132], PC = [xeR - 62, 158], PA = [xeR + 62, 158];
+      if (p < .5) { const u = lisse(p / .42); LX.acetylcholine(x, entre(haut[0], ER.site[0] - 4 * mo, u), entre(haut[1], ER.site[1] - 2 * mo, u), { echelle: .95 }); }
+      else { const u = lisse((p - .5) / .5); LX.choline(x, entre(ER.site[0], PC[0], u), entre(ER.site[1] - 15, PC[1], u), { alpha: 1 - u * .9 }); LX.acetate(x, entre(ER.site[0], PA[0], u), entre(ER.site[1], PA[1], u), { alpha: 1 - u * .9 }); }
+      // deux carbamates s’approchent du site et repartent
+      [0, 1].forEach(i => { const q = ((hh + i * 1.9) % 3.8) / 3.8, v = Math.sin(q * Math.PI), sg = i ? 1 : -1; LX.carbamate(x, entre(xeR + sg * 92, ER.site[0] + sg * 20, v), entre(214, ER.site[1] - 20, v), { echelle: .9 }); });
+    }
+  });
+  if (k.ecrit(c, 'titre_s', .4)) k.T(c, 'souche S, à 1 mg/L', H2 * .5, 32, { couleur: 'blanc', taille: TX, align: 'center', gras: true });
+  if (k.ecrit(c, 'occupe', 1.2)) k.T(c, 'site actif occupé', xeS, yE + 68, { couleur: 'rouge', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'act_s', 1.8)) k.T(c, 'activité de l’AChE : 0 %', H2 * .5, 400, { couleur: 'blanc', taille: TX, align: 'center' });
+  if (k.ecrit(c, 'titre_r', 3.0)) k.T(c, 'souche R, à 1 mg/L', H2 * 1.5, 32, { couleur: 'rose', taille: TX, align: 'center', gras: true });
+  if (k.ecrit(c, 'act_r', 4.6)) k.T(c, 'activité de l’AChE : 28 %', H2 * 1.5, 400, { couleur: 'rose', taille: TX, align: 'center' });
+  if (t < 8.2 && k.ecrit(c, 'question', 6.2)) k.T(c, '?', xeR, 108, { couleur: 'jaune', taille: 40, align: 'center', gras: true });
+  if (k.ecrit(c, 'modifie', 9.0)) k.T(c, 'site actif modifié', xeR, yE + 68, { couleur: 'vert', taille: TX, align: 'center', gras: true });
+  if (t >= .4) { c.repere('souche_s', 8, 46, H2 - 16, 362, 'la souche S à 1 mg/L : moustique mort, AChE bloquée'); c.repere('moustique_s', xmS - 76, 270, 152, 84, 'le moustique de la souche S, mort'); }
+  if (t >= .9) c.repere('ache_s', xeS - 66, yE - 52, 132, 96, 'l’AChE de la souche S : le carbamate occupe son site actif');
+  if (t >= 3.0) { c.repere('souche_r', H2 + 8, 46, H2 - 16, 362, 'la souche R à 1 mg/L : moustique vivant, AChE active'); c.repere('moustique_r', xmR - 84, 140, 168, 124, 'le moustique de la souche R, vivant'); }
+  if (t >= 3.8) c.repere('ache_r', xeR - 66, yE - 52, 132, 96, 'l’AChE de la souche R : elle reste active');
+  if (t >= 6.2) c.repere('site_r', xeR - 26, yE - 54, 52, 44, 'le site actif de l’AChE de la souche R');
+  if (t >= 9.0) c.repere('site_modifie', xeR - 30, yE - 58, 60, 50, 'le site actif modifié : le carbamate ne s’y fixe plus');
+}
+function voitHypothese(k) {
+  const t = k.t, m = ['À gauche, souche S à 1 mg/L : moustique mort sur le dos ; le carbamate (rouge) dans le site actif de l’AChE, l’acétylcholine reste entière ; activité 0 %.'];
+  if (t >= 3.0) m.push('À droite, souche R à la même dose : le moustique vole' + (t >= 3.8 ? ' ; son AChE coupe encore l’acétylcholine, les carbamates s’approchent du site et repartent' : '') + (t >= 4.6 ? ' ; activité 28 %.' : '.'));
+  if (t >= 6.2 && t < 8.2) m.push('Un grand « ? » au-dessus de l’AChE de la souche R.');
+  if (t >= 9.0) m.push('Une bosse rose est apparue dans le site actif de l’AChE de R : « site actif modifié ».'); else m.push('Le site actif de l’AChE de R n’est pas encore montré modifié.');
   return m;
 }
 
@@ -251,11 +429,24 @@ function voitBlackfan(k) {
 window.Etapes.lancer({
   id: 'genetique_national_pas', titre: 'Le national joué pas à pas', graine: 67,
   vues: {
-    moustiques: { titre: 'Sujet 2020 N : des moustiques résistants', fin: 14.4, moments: MMO, autoDepart: false, encre: [14, 10, 750, 414], dessiner: dessinerMoustiques, voit: voitMoustiques,
-      motifs: { enzyme: 'question 1 : l’AChE hydrolyse l’acétylcholine', carbamate: 'le carbamate occupe le site actif', activite: 'question 2 : l’activité de l’AChE des souches S et R', mortalite_s: 'la mortalité de la souche S', mortalite_r: 'la mortalité de la souche R' },
-      conclusion: 'Les documents 1 et 2 sont au tableau : à toi de lire la relation.',
-      texte: 'Sujet 2020 N : l’AChE hydrolyse l’acétylcholine ; le carbamate occupe son site actif. Activité de l’AChE (%) pour 0, 10⁻², 1 mg/L : souche S 97, 8, 0 ; souche R 32, 32, 28. Mortalité : S de 0 à 100 % entre 0,1 et 1 mg/L ; R de 0 à 100 % entre 2·10² et 10³ mg/L environ.',
-      explication: [{ repere: 'enzyme', texte: 'L’AChE coupe l’acétylcholine.' }, { repere: 'site_actif', texte: 'Le carbamate bloque le site actif.' }, { repere: 'activite', texte: 'L’activité de l’AChE selon la concentration.' }, { repere: 'courbe_s', texte: 'La souche S meurt dès 1 mg/L.' }, { repere: 'courbe_r', texte: 'Question 2 : la souche R ne meurt qu’à partir de 2·10² mg/L.' }] },
+    ache: { titre: 'Sujet 2020 N, question 1 : l’AChE et le carbamate', fin: 14.6, autoDepart: false, dessiner: dessinerAche, voit: voitAche,
+      moments: { moustique: .9, synapse: 1.8, acetylcholine: 3.2, fixation: 4.8, hydrolyse: 6.6, insecticide: 9.0, carbamate: 10.6, blocage: 12.4, mort: 14.2 },
+      motifs: { moustique: 'le moustique Culex pipiens', synapse: 'dans une synapse du moustique, l’enzyme AChE', acetylcholine: 'l’acétylcholine arrive', fixation: 'elle se fixe sur le site actif', hydrolyse: 'hydrolyse : choline + acétate, le site est libéré', insecticide: 'l’insecticide : le carbamate', carbamate: 'le carbamate occupe le site actif', blocage: 'l’acétylcholine n’est plus dégradée', mort: 'le système nerveux se dérègle : le moustique meurt' },
+      conclusion: 'Site actif occupé par le carbamate : l’acétylcholine n’est plus dégradée.',
+      texte: 'Sujet 2020 N, document 1 : l’acétylcholine se fixe sur le site actif de l’acétylcholinestérase (AChE), qui l’hydrolyse en choline + acétate et redevient libre (figure a) ; le carbamate occupe le site actif, l’enzyme ne dégrade plus l’acétylcholine (figure b) : le système nerveux du moustique se dérègle, il meurt.',
+      explication: [{ repere: 'moustique', texte: 'Le moustique Culex pipiens.' }, { repere: 'site_actif', texte: 'L’acétylcholine se fixe sur le site actif.' }, { repere: 'produits', texte: 'L’hydrolyse libère la choline et l’acétate.' }, { repere: 'carbamate', texte: 'Le carbamate occupe le site actif.' }, { repere: 'accumulation', texte: 'L’acétylcholine n’est plus dégradée.' }] },
+    moustiques: { titre: 'Sujet 2020 N, question 2 : l’activité de l’AChE et la mortalité', fin: 20, autoDepart: false, comptes: ['mortS', 'mortR'], dessiner: dessinerMoustiques, voit: voitMoustiques,
+      moments: { cages: 1.6, tableau: 3.2, sans_insecticide: 4.8, faible_dose: 7.4, axes: 9.2, mortalite_s: 13.0, un_mg: 14.4, mortalite_r: 19.7 },
+      motifs: { cages: 'deux cages : souche S et souche R', tableau: 'la figure a : le tableau du sujet', sans_insecticide: 'sans insecticide : 97 % et 32 %', faible_dose: 'à 10⁻² mg/L : 8 % et 32 %', axes: 'la figure b : les axes', mortalite_s: 'de 0,1 à 1 mg/L : la souche S meurt', un_mg: 'à 1 mg/L : 0 % et 28 %', mortalite_r: 'la souche R ne meurt que vers 10³ mg/L' },
+      conclusion: 'À toi de lire la relation entre l’activité de l’AChE et la mortalité.',
+      texte: 'Sujet 2020 N, document 2. Figure a, activité de l’AChE (%) pour 0, 10⁻², 1 mg/L d’insecticide : souche S 97, 8, 0 ; souche R 32, 32, 28. Figure b, mortalité : S de 0 à 100 % entre 0,1 et 1 mg/L ; R de 0 à 100 % entre 2·10² et 10³ mg/L environ. Dix moustiques par cage tombent quand la concentration monte.',
+      explication: [{ repere: 'cage_s', texte: 'Les moustiques sensibles.' }, { repere: 'cage_r', texte: 'Les moustiques résistants.' }, { repere: 'ligne_s', texte: 'Chez S, l’activité de l’AChE s’effondre.' }, { repere: 'ligne_r', texte: 'Chez R, elle reste presque stable.' }, { repere: 'courbe_s', texte: 'La souche S meurt dès 1 mg/L.' }, { repere: 'courbe_r', texte: 'La souche R ne meurt qu’à partir de 2·10² mg/L.' }] },
+    hypothese: { titre: 'Sujet 2020 N, question 2 (suite) : pourquoi R résiste ?', fin: 10, autoDepart: false, dessiner: dessinerHypothese, voit: voitHypothese,
+      moments: { souche_s: 2.6, souche_r: 5.4, question: 7.0, site_modifie: 9.8 },
+      motifs: { souche_s: 'souche S à 1 mg/L : AChE bloquée, moustique mort', souche_r: 'souche R à 1 mg/L : AChE active, moustique vivant', question: 'l’AChE de R serait-elle différente ?', site_modifie: 'hypothèse : le site actif de l’AChE de R serait modifié' },
+      conclusion: 'Hypothèse : une mutation du gène de l’AChE modifierait son site actif.',
+      texte: 'Sujet 2020 N, question 2 (suite). À 1 mg/L : souche S, carbamate dans le site actif, activité 0 %, moustique mort ; souche R, activité 28 %, moustique vivant. Hypothèse (moment site_modifie, après la réponse) : le site actif de l’AChE de R serait modifié, le carbamate ne s’y fixerait plus.',
+      explication: [{ repere: 'ache_s', texte: 'Chez S, le carbamate bloque le site actif.' }, { repere: 'ache_r', texte: 'Chez R, l’enzyme reste active.' }, { repere: 'site_r', texte: 'Son site actif serait-il différent ?' }] },
     moustiques_seq: { titre: 'Sujet 2020 N : les allèles Ace-S et Ace-R', fin: 11.4, moments: MSQ, comptes: ['num', 'tripletS', 'tripletR'], autoDepart: false, encre: [10, 10, 750, 400], dessiner: dessinerSequences, voit: voitSequences,
       motifs: { triplets: 'les numéros des triplets, 243 à 251', allele_s: 'l’allèle Ace-S', allele_r: 'l’allèle Ace-R', difference: 'question 3 : la différence, triplet 247', arnm: 'les ARNm', acides_amines: 'les acides aminés : Gly chez S, Ser chez R' },
       conclusion: 'Triplet 247 : GGC → AGC, GGC (Gly) → AGC (Ser).',
@@ -268,6 +459,9 @@ window.Etapes.lancer({
       explication: [{ repere: 'barres_sain', texte: 'Chez le sain, autant de petites que de grandes.' }, { repere: 'barres_malade', texte: 'Chez le malade, deux fois moins de petites.' }, { repere: 'ribosomes_malade', texte: 'Moins de ribosomes complets.' }, { repere: 'hemoglobine', texte: 'Moins d’hémoglobine.' }] },
   },
 });
+/* Le vivant bouge même scène figée (moustiques, molécules) : ces vues sont repeintes ~30 fois par seconde tant que la page est visible. */
+const VIVANTES = new Set(['ache', 'moustiques', 'hypothese']);
+setInterval(() => { const E = window.__etapes; if (E && VIVANTES.has(E.S.vue) && !document.hidden) E.scene.sale = true; }, 33);
 </script>
 <script src="/media/simulations/professor-locate.js" defer></script>
 </body></html>
