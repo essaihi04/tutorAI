@@ -106,3 +106,11 @@ def test_une_fiche_incomplete_est_refusee(tmp_path):
     mauvais.write_text(json.dumps({"matieres": {"Physique-Chimie": {"termes_hors_programme": [{"terme": "x"}], "chapitres": {}}}}), encoding="utf-8")
     with pytest.raises(ValueError):
         charger(mauvais)
+
+
+def test_l_octet_et_la_classification_sont_hors_cadre_mais_pas_la_lecture_du_tableau():
+    """(12/12/2026) Ni « règle de l'octet » ni « classification périodique » dans le cadre de référence PC (2015) :
+    notions du tronc commun. Lire Z et le symbole dans l'extrait du tableau du sujet reste une méthode du bac."""
+    assert [d.terme[:18] for d in detecter("l'atome suit la règle de l'octet", "Physique", "dipole_RC")] == ["règle de l'octet, "]
+    assert detecter("la famille chimique du sodium dans la classification périodique", "Physique", None)
+    assert detecter("on lit Z = 86 dans le tableau périodique : le noyau fils est le radon", "Physique", None) == []
