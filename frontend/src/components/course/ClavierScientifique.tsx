@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { frequentsDe, libelleDe, ongletsDe, paveDe, texteDe, touchesDe, touchesQuestion, type MatiereClavier, type NomOnglet, type Touche } from './clavierTouches';
 import { agirDansLeChamp, insererAuCurseur, type ActionClavier } from './clavierChamp';
 import { estTactile } from './clavierVue';
@@ -14,53 +14,12 @@ import { estTactile } from './clavierVue';
  *  - appui long : les variantes d'une touche (λ → λ₀, λ₁…) ; gabarits : la fraction, la racine, ln(), les crochets
  *    posent leur forme et le curseur dedans ;
  *  - ◀ ▶ ⌫ : déplacer le curseur et effacer sans le clavier du téléphone.
- *  - (11/12/2026, user) le pavé des chiffres À CÔTÉ des touches (bouton « 0-9 » pour le ranger) ; un petit ÉCRAN en haut
- *    du clavier montre en direct ce que l'élève écrit, curseur compris : la réponse reste visible quel que soit l'écran ;
- *    sur téléphone, le clavier ouvert remplace celui du téléphone (« abc » y revient pour écrire des lettres).
+ *  - (11/12/2026, user) le pavé des chiffres À CÔTÉ des touches (bouton « 0-9 » pour le ranger) ; l'écriture se voit
+ *    SEULEMENT dans le champ de réponse du sujet (pas de second écran dans le clavier, user 12/12/2026) : le champ reste
+ *    visible pendant la saisie (`clavierVue.ts`) ; sur téléphone, le clavier ouvert remplace celui du téléphone
+ *    (« abc » y revient pour écrire des lettres).
  * Les touches et leurs sources : `clavierTouches.ts`. Touches de 44 px (36 px sur téléphone en paysage), texte ≥ 15 px.
  */
-
-/** L'écran du clavier : la ligne que l'élève écrit, avec le curseur, toujours visible (comme l'écran d'une calculatrice). */
-export function EcranSaisie({ lire, valeur }: {
-  /** le champ où l'élève écrit (lu hors du rendu : son curseur) */
-  lire: () => Champ | null; valeur: string }) {
-  const [place, setPlace] = useState<number | null>(null);
-  const boite = useRef<HTMLDivElement>(null);
-  const trait = useRef<HTMLSpanElement>(null);
-  const lireRef = useRef(lire);
-  useEffect(() => { lireRef.current = lire; });
-  // le curseur bouge sans que le texte change (◀ ▶, un toucher dans le champ)
-  useEffect(() => {
-    const suivre = () => setPlace(lireRef.current()?.selectionStart ?? null);
-    suivre();
-    document.addEventListener('selectionchange', suivre);
-    document.addEventListener('keyup', suivre);
-    document.addEventListener('pointerup', suivre);
-    return () => { document.removeEventListener('selectionchange', suivre); document.removeEventListener('keyup', suivre); document.removeEventListener('pointerup', suivre); };
-  }, []);
-  // après une frappe ou une touche, le curseur est posé à l'image suivante
-  useEffect(() => {
-    const image = requestAnimationFrame(() => requestAnimationFrame(() => setPlace(lireRef.current()?.selectionStart ?? null)));
-    return () => cancelAnimationFrame(image);
-  }, [valeur]);
-  const c = Math.min(valeur.length, place ?? valeur.length);
-  // la ligne du curseur seulement
-  const debut = valeur.lastIndexOf('\n', c - 1) + 1;
-  const finLigne = valeur.indexOf('\n', c);
-  const avant = valeur.slice(debut, c), apres = valeur.slice(c, finLigne < 0 ? valeur.length : finLigne);
-  // le curseur reste dans l'écran : la ligne défile seule
-  useLayoutEffect(() => {
-    const b = boite.current, t = trait.current;
-    if (b && t) b.scrollLeft = Math.max(0, t.offsetLeft - b.clientWidth + 28);
-  });
-  return (
-    <div ref={boite} data-ecran-saisie aria-label="Ce que tu écris" dir="ltr"
-      className="relative h-[38px] min-w-0 flex-1 overflow-hidden whitespace-pre rounded-lg border border-cyan-200/40 bg-black/50 px-2 text-[17px] leading-[36px] text-white court:h-[36px] court:leading-[34px]">
-      {!valeur && <span className="text-[15px] text-white/45">Ta réponse s’écrit ici</span>}
-      <span>{avant}</span><span ref={trait} aria-hidden className="inline-block h-[22px] w-[2px] translate-y-[4px] bg-amber-300" /><span className="text-white/80">{apres}</span>
-    </div>
-  );
-}
 
 type Champ = HTMLInputElement | HTMLTextAreaElement;
 
@@ -166,6 +125,8 @@ export function Touches({ matiere = '', chapitre = '', pistes = [], question = '
   };
   return (
     <>
+      {/* la rangée fixe et les onglets restent en haut quand la grille défile */}
+      <div className="sticky -top-2 z-10 -mt-2 bg-[#0b1912] pb-0.5 pt-2">
       <div className="mb-1.5 flex gap-1 overflow-hidden border-b border-white/10 pb-1.5" aria-label="Les plus utilisés">
         {frequents.map(t => {
           const l = libelleDe(t).trim(), x = texteDe(t);
@@ -185,7 +146,8 @@ export function Touches({ matiere = '', chapitre = '', pistes = [], question = '
         <button type="button" onClick={basculerPave} onMouseDown={e => e.preventDefault()} aria-pressed={paveOuvert} data-pave-bouton title="Les chiffres à côté des touches" style={{ touchAction: 'manipulation' }}
           className={`ml-auto min-h-[40px] rounded-lg border px-2 text-[15px] court:min-h-[36px] ${paveOuvert ? 'border-cyan-200/60 bg-cyan-200/20 text-cyan-50' : 'border-white/20 bg-white/10 hover:bg-white/20'}`}>0-9</button>
       </div>
-      {actuel === '★' && <p className="mb-1 text-[15px] leading-tight text-amber-100/75 court:hidden">Pour cette question — attention, il y a des pièges</p>}
+      </div>
+      {actuel === '★' && <p className="mb-1 text-[15px] leading-tight text-amber-100/75 max-sm:hidden court:hidden">Pour cette question — attention, il y a des pièges</p>}
       {variantes && (
         <div className="mb-1.5 flex flex-wrap items-center gap-1 rounded-lg border border-amber-200/40 bg-amber-200/10 p-1">
           {variantes.v.map(v => (
@@ -205,7 +167,7 @@ export function Touches({ matiere = '', chapitre = '', pistes = [], question = '
           })}
         </div>
         {paveOuvert && (
-          <div className="sticky top-0 grid w-[172px] shrink-0 grid-cols-4 gap-1 rounded-lg border border-cyan-200/25 bg-cyan-200/[0.05] p-1 court:w-[160px]" data-pave aria-label="Chiffres">
+          <div className="sticky top-[92px] grid w-[172px] shrink-0 grid-cols-4 gap-1 rounded-lg border border-cyan-200/25 bg-cyan-200/[0.05] p-1 court:w-[170px]" data-pave aria-label="Chiffres">
             {pave.map((t, i) => bouton(t, i, 'pave',
               'relative min-h-[42px] rounded-lg border border-white/15 bg-white/[0.10] px-1 text-[18px] font-semibold leading-none hover:bg-white/20 active:bg-amber-200/30 disabled:opacity-40 court:min-h-[36px]',
               libelleDe(t) === 'espace' ? { gridColumn: 'span 2', fontSize: 15, fontWeight: 400 } : undefined))}
@@ -234,11 +196,10 @@ export default function ClavierScientifique({ cible, valeur, onChange, onFermer,
       // un appui sur le clavier ne doit jamais faire perdre le curseur du champ
       onMouseDown={e => e.preventDefault()}>
       <div className="mb-1 flex items-center justify-end gap-1">
-        <EcranSaisie lire={() => cible.current} valeur={valeur} />
         <TouchesAction onAction={a => agirDansLeChamp(cible.current, valeur, a, onChange)} onLettres={estTactile() && onFermer ? () => { onFermer(); const c = cible.current; if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); } } : undefined} />
         {onFermer && <button type="button" onClick={onFermer} aria-label="Fermer le clavier" className="ml-auto min-h-[36px] min-w-[36px] rounded-lg text-xl text-white/60 hover:bg-white/10">×</button>}
       </div>
-      <div className="max-h-[38vh] overflow-y-auto pr-1">
+      <div className="max-h-[52vh] overflow-y-auto p-2 court:max-h-[62vh]">
         <Touches matiere={matiere} chapitre={chapitre} pistes={pistes} question={question} enonce={question} onTaper={t => insererAuCurseur(cible.current, valeur, t, onChange)} />
       </div>
     </div>

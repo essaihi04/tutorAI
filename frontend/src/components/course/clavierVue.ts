@@ -15,10 +15,10 @@ export function montrerLeChamp(champ: Champ | null) {
   let bas = window.innerHeight;
   const panneau = document.querySelector<HTMLElement>('aside[aria-label="Clavier scientifique"]');
   if (panneau) { const p = panneau.getBoundingClientRect(); if (p.width > window.innerWidth * 0.8) bas = Math.min(bas, p.top); }
-  const place = bas - 16;
+  // le bas du champ (là où l'on écrit) se cale juste au-dessus du clavier ; sorti par le haut, il redescend
   let delta = 0;
-  if (r.bottom > bas - 8) delta = r.height <= place ? r.bottom - (bas - 8) : r.top - 8;
-  else if (r.top < 8) delta = r.top - 8;
+  if (r.bottom > bas - 8) delta = r.bottom - (bas - 8);
+  else if (r.top < 8) delta = Math.max(r.top - 8, r.bottom - (bas - 8));
   if (Math.abs(delta) < 2) return;
   let e: HTMLElement | null = champ.parentElement;
   while (e) {

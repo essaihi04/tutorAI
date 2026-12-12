@@ -3,7 +3,7 @@ import { Loader2, Camera, Type, Check, X, Sparkles, PenLine, ImageIcon, PenTool,
 import DrawingCanvas from './DrawingCanvas';
 import LatexRenderer from './LatexRenderer';
 import { extractTextFromImage } from '../../services/api';
-import { EcranSaisie, Touches, TouchesAction } from '../course/ClavierScientifique';
+import { Touches, TouchesAction } from '../course/ClavierScientifique';
 import { estTactile, modeDeSaisie, reprendreLeCurseur } from '../course/clavierVue';
 import { agirDansLeChamp, insererAuCurseur } from '../course/clavierChamp';
 import { matiereDuClavier } from '../course/clavierTouches';
@@ -551,25 +551,9 @@ export default function AnswerInput({
         )}
       </div>
 
-      {/* Math symbol panel */}
-      {inputMode === 'text' && showMathPanel && (
-        <div className="border-b border-slate-100 bg-[#0b1912] p-2 text-white" onMouseDown={e => e.preventDefault()}
-          style={{ fontFamily: 'system-ui, "Segoe UI Symbol", "Cambria Math", sans-serif' }}>
-          {/* l'écran : ce que l'élève écrit, en direct (le champ est plus bas, parfois hors de l'écran) */}
-          <div className="mb-1 flex items-center justify-end gap-1">
-            <EcranSaisie lire={() => textareaRef.current} valeur={value} />
-            <TouchesAction onAction={act => agirDansLeChamp(textareaRef.current, value, act, onChange)}
-              onLettres={estTactile() ? () => { setShowMathPanel(false); const c = textareaRef.current; if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); } } : undefined} />
-          </div>
-          <div className="max-h-[38vh] overflow-y-auto pr-1 court:max-h-[52vh]">
-            <Touches matiere={matiereClavier} question={questionContent} enonce={questionContent} onTaper={insertSymbol} />
-          </div>
-        </div>
-      )}
-
       {/* Text input */}
       {inputMode === 'text' && (
-        <div className="p-4">
+        <div className={showMathPanel ? 'px-4 pt-3 pb-1' : 'p-4'}>
           <textarea
             ref={textareaRef}
             value={value}
@@ -577,9 +561,9 @@ export default function AnswerInput({
             inputMode={modeSaisie}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            placeholder={needsMath ? 'Écrivez votre réponse… Utilisez les symboles ci-dessus pour les formules' : placeholder}
-            rows={6}
-            className="w-full min-h-[160px] bg-white text-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-[14px] leading-[1.7] resize-y focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-400 transition-all"
+            placeholder={needsMath ? 'Écrivez votre réponse… Utilisez « ⌨ Symboles » pour les formules' : placeholder}
+            rows={showMathPanel ? 3 : 6}
+            className={`w-full ${showMathPanel ? 'min-h-[84px]' : 'min-h-[160px]'} bg-white text-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-[16px] leading-[1.7] resize-y focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-400 transition-all`}
           />
           {/* Char counter + encouragement */}
           <div className="mt-2 flex items-center justify-between gap-3 text-xs">
@@ -600,6 +584,21 @@ export default function AnswerInput({
                 </span>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Le clavier de symboles, SOUS le champ (12/12/2026, user : l'élève voit la question et ce qu'il écrit ; le clavier
+          ne pousse plus le champ hors de l'écran) */}
+      {inputMode === 'text' && showMathPanel && (
+        <div className="border-t border-slate-100 bg-[#0b1912] p-2 text-white" onMouseDown={e => e.preventDefault()}
+          style={{ fontFamily: 'system-ui, "Segoe UI Symbol", "Cambria Math", sans-serif' }}>
+          <div className="mb-1 flex items-center justify-end gap-1">
+            <TouchesAction onAction={act => agirDansLeChamp(textareaRef.current, value, act, onChange)}
+              onLettres={estTactile() ? () => { setShowMathPanel(false); const c = textareaRef.current; if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); } } : undefined} />
+          </div>
+          <div className="max-h-[52vh] overflow-y-auto p-2 court:max-h-[62vh]">
+            <Touches matiere={matiereClavier} question={questionContent} enonce={questionContent} onTaper={insertSymbol} />
           </div>
         </div>
       )}

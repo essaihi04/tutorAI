@@ -20,8 +20,8 @@ import FiguresCahier from '../components/course/FigureCahier';
 import { Formule } from '../components/course/Formule';
 import ChampReponse, { BoutonPhoto } from '../components/course/SaisieReponse';
 import ClavierFlottant from '../components/course/ClavierFlottant';
-import { clavier, hauteurClavierTelephone, largeurClavier, useClavier, useEcranCourt } from '../components/course/clavierFlottantEtat';
-import { EcranSaisie, Touches, TouchesAction } from '../components/course/ClavierScientifique';
+import { clavier, hauteurClavierTelephone, largeurClavier, useClavier, useEcranCourt, useEcranEtroit } from '../components/course/clavierFlottantEtat';
+import { Touches, TouchesAction } from '../components/course/ClavierScientifique';
 import { agirDansLeChamp, insererAuCurseur } from '../components/course/clavierChamp';
 import { estTactile, modeDeSaisie, reprendreLeCurseur } from '../components/course/clavierVue';
 import { matiereDuClavier } from '../components/course/clavierTouches';
@@ -123,7 +123,9 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   const clavierOuvert = useClavier().ouvert && !ouvert;
   // (11/12/2026) téléphone en paysage, clavier ouvert : la question, le champ et le clavier seuls à l'écran, sans défiler
   const court = useEcranCourt();
-  const compact = court && clavierOuvert;
+  // (12/12/2026) téléphone debout aussi : le clavier prend le bas de l'écran, la question et le champ tiennent au-dessus
+  const etroit = useEcranEtroit();
+  const compact = (court || etroit) && clavierOuvert;
 
   useEffect(() => {
     setEx(null); setErreur(''); setErreurReseau(false);
@@ -419,7 +421,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
               {/* La réponse, sur les lignes de la copie */}
               {!etat.correction && etat.juste !== true && (
                 <div className={compact ? 'mt-1' : 'mt-3'}>
-                  <ChampReponse key={cle(q.id)} papier actif={!ouvert} disabled={etat.verdict === 'lecture'} onEnvoyer={t => void repondre(t)} libelle="Vérifier" lignes={compact ? 2 : q.reponse.type === 'valeur' ? 4 : 7} clavierAuto
+                  <ChampReponse key={cle(q.id)} papier actif={!ouvert} disabled={etat.verdict === 'lecture'} onEnvoyer={t => void repondre(t)} libelle="Vérifier" lignes={compact ? (etroit ? 3 : 2) : q.reponse.type === 'valeur' ? 4 : 7} clavierAuto
                     placeholder={q.reponse.type === 'valeur' ? `${q.reponse.grandeur || 'résultat'} = … ${q.reponse.unite || ''}` : 'Ta réponse, rédigée et justifiée…'}
                     contexte={{ deck_id: ex.id, title: ex.titre, enonce: q.texte, matiere: ex.matiere, chapitre: ex.chapitre }}
                     suggestions={{ deck_id: ex.id, slide_id: `${mode}_${q.id}`, enonce: q.texte, clavier: q.clavier }} />
@@ -566,17 +568,17 @@ function Feuille({ ex, enonce, mode, onFermer }: { ex: Exercice; enonce: EnonceE
                 className="w-full resize-y bg-transparent text-[20px] leading-8 text-slate-800 outline-none placeholder:text-slate-400" />
             </div>))}
         </div>
-        <div className="border-t border-slate-200 bg-slate-900 p-2 text-white" onMouseDown={e => e.preventDefault()}>
+        <div className="border-t border-slate-200 bg-[#0b1912] p-2 text-white" onMouseDown={e => e.preventDefault()}>
           <div className="mb-1 flex items-center gap-2">
             {clavierVu
-              ? <><EcranSaisie lire={() => zones.current[actif] || null} valeur={txt[actif] || ''} />
+              ? <><p className="flex-1 text-[15px] text-white/70">Question {actif}</p>
                 <TouchesAction onAction={a => agirDansLeChamp(zones.current[actif] || null, txt[actif] || '', a, poser)}
                   onLettres={estTactile() ? () => { setClavierVu(false); const z = zones.current[actif]; if (z) { z.blur(); window.setTimeout(() => z.focus(), 60); } } : undefined} /></>
               : <p className="flex-1 text-[15px] text-white/70">Symboles utiles (question {actif}) :</p>}
             <button onClick={() => setClavierVu(v => !v)} className="min-h-[36px] shrink-0 rounded bg-white/15 px-2 text-[15px] hover:bg-white/25">{clavierVu ? 'Ranger' : '⌨ Tout le clavier'}</button></div>
           {!clavierVu && <div className="mb-1 flex flex-wrap gap-1">{[...(qa?.clavier?.aides || [])].filter(s => pisteSansReponse(s, matiereClavierDe(ex))).map(s => (
             <button key={s} onClick={() => inserer(s)} className="min-h-[36px] rounded bg-white/15 px-2 text-[15px] hover:bg-white/25">{s}</button>))}</div>}
-          {clavierVu && <div className="max-h-[38vh] overflow-y-auto court:max-h-[50vh]"><Touches matiere={matiereClavierDe(ex)} chapitre={ex.chapitre || ex.cours} question={actif} enonce={qa?.texte || ''}
+          {clavierVu && <div className="max-h-[52vh] overflow-y-auto p-2 court:max-h-[62vh]"><Touches matiere={matiereClavierDe(ex)} chapitre={ex.chapitre || ex.cours} question={actif} enonce={qa?.texte || ''}
             pistes={[...(qa?.clavier?.aides || []), ...(qa?.clavier?.pieges || [])].sort()} onTaper={inserer} /></div>}
         </div>
       </div>
