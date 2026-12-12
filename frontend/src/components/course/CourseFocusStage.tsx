@@ -2902,12 +2902,12 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
             <button onClick={jaiCompris} disabled={etapeSuite.quoi === 'rien'}
               className="h-9 court:h-8 px-3 whitespace-nowrap rounded-full text-sm court:text-xs font-semibold text-emerald-100 bg-emerald-600/30 border border-emerald-300/40 hover:bg-emerald-500/40 disabled:opacity-40 shadow-lg shadow-black/40 transition"
               title="J'ai compris : on vérifie d'une question puis on avance" aria-label="J'ai compris">
-              ✅<span className="hidden xl:inline"> J'ai compris</span>
+              <span data-emoji-vrai>✅</span><span className="hidden xl:inline"> J'ai compris</span>
             </button>
             <button onClick={reexpliquer} disabled={libre.phase === 'envoi' || libre.enregistre || !!libre.transcrit}
               className="h-9 court:h-8 px-3 whitespace-nowrap rounded-full text-sm court:text-xs font-semibold text-amber-100 bg-amber-600/25 border border-amber-300/40 hover:bg-amber-500/35 disabled:opacity-40 shadow-lg shadow-black/40 transition"
               title="Réexplique : le professeur reprend la même partie, autrement" aria-label="Réexplique">
-              🔁<span className="hidden xl:inline"> Réexplique</span>
+              <span data-emoji-vrai>🔁</span><span className="hidden xl:inline"> Réexplique</span>
             </button>
           </div>
           {/* le micro et la saisie, comme `VoiceInput` compact et transparent de la salle du mode libre */}
@@ -3862,7 +3862,8 @@ function Bulle({ icone, texte, compte, actif, pulse, disabled, onClick }: { icon
     <button onClick={onClick} disabled={disabled} title={texte} aria-label={texte} aria-pressed={actif}
       className={`relative h-9 w-9 court:h-8 court:w-8 shrink-0 rounded-full text-sm flex items-center justify-center border transition disabled:opacity-30 ${actif
         ? 'bg-amber-200 text-black border-amber-100' : 'text-white/85 hover:text-white bg-black/35 border-white/15 hover:bg-white/10'} ${pulse ? 'animate-pulse ring-2 ring-amber-200/60' : ''}`}>
-      {icone}
+      {/* un émoji garde ses couleurs sur le tableau clair ; un signe écrit (⌨) reste de l'encre */}
+      {/\p{Emoji_Presentation}|\uFE0F/u.test(icone) ? <span data-emoji-vrai>{icone}</span> : icone}
       {!!compte && (
         <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-300 text-[#0f2219] text-[10px] font-bold flex items-center justify-center">{compte > 9 ? '9+' : compte}</span>
       )}

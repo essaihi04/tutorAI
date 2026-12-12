@@ -318,6 +318,11 @@ html[data-tableau='clair'] { --tableau-fond: #000000; --tableau-carreau: #27304b
 }
 html[data-tableau='clair'] [data-tableau-surface]:not([data-tableau-surface] *) { filter: url(#encre); }
 html[data-tableau='clair'] [data-tableau-surface] :is(img, video, canvas, model-viewer, [data-couleurs-vraies]):not([data-couleurs-vraies] *) { filter: url(#encre-retour); }
+/* Les émojis gardent leurs teintes (services/emojisDuTableau.ts les entoure). Pas #encre-retour : leurs jaunes et
+   rouges vifs sortent de ce que #encre sait rendre et ressortaient blancs ; ce retournement simple, plus saturé, donne
+   le rendu le plus proche (essais du 12/12/2026). */
+html[data-tableau='clair'] [data-tableau-surface] [data-emoji-vrai]:not([data-couleurs-vraies] *, [data-emoji-vrai] *) { filter: invert(1) hue-rotate(180deg) saturate(2); }
+span[data-emoji-vrai] { display: inline-block; }
 /* L'écriture : un trait un peu plus plein, comme une craie qui appuie (sombre) ou un stylo (clair). */
 [data-tableau-surface] { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; -webkit-text-stroke: 0.2px currentColor; }
 /* En clair, pas de trait ajouté : l'encre foncée sur le papier est déjà nette, et le trait empâtait les petits textes

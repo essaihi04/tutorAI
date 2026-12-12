@@ -4,6 +4,7 @@
  * rappels) : `data-tableau` est posé sur <html>, et `index.css` fait suivre toutes les couleurs.
  */
 import { useSyncExternalStore } from 'react';
+import { garderLesEmojis } from './emojisDuTableau';
 
 export type ModeTableau = 'sombre' | 'clair';
 const CLE = 'moalim.tableau';
@@ -40,6 +41,7 @@ function poserLesFiltres() {
 let ecoute = false;
 export function appliquerTableau(mode: ModeTableau = modeTableau()) {
   poserLesFiltres();
+  if (mode === 'clair') garderLesEmojis();
   document.documentElement.dataset.tableau = mode;
   prevenirLesFigures(mode);
   if (!ecoute) {
