@@ -83,7 +83,10 @@
       if (!st.on || brut) return texteAvant.call(this, s, x, y, o);
       const z = zoneDe(x, y), [X, Y] = map(z, x, y), o2 = { ...o, taille: (o.taille ?? 18) * z.kt };
       if (o.max) o2.max = o.max * z.ax;
-      return texteAvant.call(this, s, X, Y, o2);
+      // (11 décembre 2026) Une ligne à fraction « ⟦a|b⟧ » : le kit rappelle craie.texte pour chaque étage ; sans ce
+      // verrou, ces morceaux étaient remappés une deuxième fois et s'écrivaient hors du panneau (énergie, vue calcul).
+      const avant = brut; brut = true;
+      try { return texteAvant.call(this, s, X, Y, o2); } finally { brut = avant; }
     };
     craie.point = function (x, y, r = 4, c) {
       if (!st.on || brut) return P.point.call(this, x, y, r, c);

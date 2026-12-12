@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Formule } from '../../components/course/Formule';
 import ChampReponse from '../../components/course/SaisieReponse';
-import ClavierFlottant, { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from '../../components/course/ClavierFlottant';
+import ClavierFlottant from '../../components/course/ClavierFlottant';
+import { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from '../../components/course/clavierFlottantEtat';
 import { lireNombre } from '../../components/exercice/juger';
 import { pts } from '../../components/exercice/types';
 import { decouperParQuestions } from '../../components/exercice/decouper';

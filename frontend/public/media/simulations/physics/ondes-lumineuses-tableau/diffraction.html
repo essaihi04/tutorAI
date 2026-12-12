@@ -406,6 +406,9 @@ function dessinerEcran(c) {
   // Repères de la figure (toujours pointables).
   if (vert) { c.repere('tache_centrale', CX - 14, CY - Lpx / 2, 28, Math.max(10, Lpx), 'la tache centrale'); c.repere('extinction', CX - 12, CY + Lpx / 2 - 8, 24, 16, 'une extinction (tache sombre)'); }
   else { c.repere('tache_centrale', CX - Lpx / 2, CY - 14, Math.max(10, Lpx), 28, 'la tache centrale'); c.repere('extinction', CX + Lpx / 2 - 8, CY - 12, 16, 24, 'une extinction (tache sombre)'); }
+  // les taches secondaires, de part et d'autre de la tache centrale (11/12/2026 : la voix les nomme, la baguette les montre)
+  if (vert) c.repere('taches_secondaires', CX - 14, CY + Lpx / 2 + 2, 28, Math.max(16, 1.6 * Lpx), 'les taches secondaires');
+  else c.repere('taches_secondaires', CX + Lpx / 2 + 2, CY - 14, Math.max(16, 1.6 * Lpx), 28, 'les taches secondaires');
   if (!vert) c.repere('L', CX - Lpx / 2, CY - 62, Math.max(12, Lpx), 30, `L = ${fr(v.L * 100, 2)} cm`);
   else c.repere('L', CX + 30, CY - Lpx / 2, 70, Math.max(12, Lpx), `L = ${fr(v.L * 100, 2)} cm`);
   if (S.avant && !vert) c.direct(() => {

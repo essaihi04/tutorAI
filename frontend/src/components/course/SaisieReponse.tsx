@@ -1,7 +1,8 @@
 import { fetchEleve } from '../../services/api';
-import { useCallback, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
-import { clavier, useChampClavier, useClavier, type CleSuggestions } from './ClavierFlottant';
+import { formulesAuto, matiereDuClavier, miseEnFormeChimie, miseEnFormeChimieTout } from './clavierTouches';
+import { clavier, useChampClavier, useClavier, type CleSuggestions } from './clavierFlottantEtat';
 import { BoutonTelephone, useChampTelephone } from './photoTelephone';
 import { microAutorise } from '../../services/premium';
 import BadgePremium from './BadgePremium';
@@ -171,12 +172,34 @@ export default function ChampReponse({ onEnvoyer, disabled, contexte, placeholde
   const [erreur, setErreur] = useState<string | undefined>();
   const champ = useRef<HTMLTextAreaElement>(null);
   const toucher = useChampClavier(champ, texte, setTexte, { auto: clavierAuto && !disabled, actif: avecFlottant && actif && !disabled, suggestions });
+  // (11/12/2026) la matière et le chapitre : ceux du clavier flottant, sinon ceux de la question (clavier sous le champ)
+  const chapitre = avecFlottant ? flottant.chapitre : contexte.chapitre || contexte.deck_id || '';
+  const matiere = avecFlottant ? flottant.matiere : matiereDuClavier(chapitre, contexte.matiere || '');
+  const auto = formulesAuto(matiere);
+  const curseurVoulu = useRef<number | null>(null);
+  /** chimie et SVT : H3O+ devient H₃O⁺ dès qu'on tape l'espace (ou « , ; = → ») qui suit la formule */
+  const taperTexte = (v: string, curseur: number | null) => {
+    if (!auto || curseur === null || v.length !== texte.length + 1) { setTexte(v); return; }
+    const r = miseEnFormeChimie(v, curseur);
+    if (r.valeur !== v) curseurVoulu.current = r.curseur;
+    setTexte(r.valeur);
+  };
+  // le curseur reste où l'élève écrit, AVANT la frappe suivante (une frappe rapide ne doit pas arriver ailleurs)
+  useLayoutEffect(() => {
+    const c = curseurVoulu.current;
+    if (c === null) return;
+    curseurVoulu.current = null;
+    try { champ.current?.setSelectionRange(c, c); } catch { /* champ sans sélection */ }
+  }, [texte]);
   const ajouter = useCallback((t: string) => {
     setTexte(x => [x.trim(), t].filter(Boolean).join(x.trim() ? '\n' : ''));
     setAVerifier(true);
     requestAnimationFrame(() => champ.current?.focus());
   }, []);
-  const envoyer = () => { const t = texte.trim(); if (t && !disabled) { setClavier(false); if (avecFlottant) clavier.fermer(); onEnvoyer(t); } };
+  const envoyer = () => {
+    const t = (auto ? miseEnFormeChimieTout(texte) : texte).trim();
+    if (t && !disabled) { if (t !== texte.trim()) setTexte(t); setClavier(false); if (avecFlottant) clavier.fermer(); onEnvoyer(t); }
+  };
   // liens libres (24/11/2026) : le téléphone relié écrit dans ce champ en direct, et peut rendre la réponse
   useChampTelephone({ enonce: contexte.enonce || contexte.title || '', texte,
     remplacer: t => { setTexte(t); setAVerifier(!!t.trim()); },
@@ -184,7 +207,7 @@ export default function ChampReponse({ onEnvoyer, disabled, contexte, placeholde
   return (
     <div className="mt-2" style={{ fontFamily: 'system-ui, sans-serif' }}>
       <div className="flex gap-2">
-        <textarea ref={champ} value={texte} onChange={e => setTexte(e.target.value)} onFocus={toucher} disabled={disabled} placeholder={placeholder} rows={lignes ?? 2} dir="auto"
+        <textarea ref={champ} value={texte} onChange={e => taperTexte(e.target.value, e.target.selectionStart)} onFocus={toucher} disabled={disabled} placeholder={placeholder} rows={lignes ?? 2} dir="auto"
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !lignes) { e.preventDefault(); envoyer(); } }}
           className={papier
             ? 'min-w-0 flex-1 resize-y border-0 bg-transparent px-1 text-[21px] text-black outline-none placeholder:text-slate-400'
@@ -203,7 +226,8 @@ export default function ChampReponse({ onEnvoyer, disabled, contexte, placeholde
           {texte.trim() && <button type="button" onClick={() => { setTexte(''); setAVerifier(false); }} className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 hover:bg-rose-500/30">✕ Effacer</button>}
         </div>
       )}
-      {clavierDessous && !avecFlottant && !disabled && <ClavierScientifique cible={champ} valeur={texte} onChange={setTexte} onFermer={() => setClavier(false)} />}
+      {clavierDessous && !avecFlottant && !disabled && <ClavierScientifique cible={champ} valeur={texte} onChange={setTexte} onFermer={() => setClavier(false)}
+        matiere={matiere} chapitre={chapitre} question={contexte.enonce} pistes={[...(suggestions?.clavier?.aides || []), ...(suggestions?.clavier?.pieges || [])].sort()} />}
       {aVerifier && !disabled && <p className={`mt-1 text-xs ${papier ? 'text-sky-800' : 'text-sky-200/80'}`}>Relis ce qui a été lu ou entendu ; corrige si besoin, puis {libelle}.</p>}
       {erreur && <p className={`mt-1 text-xs ${papier ? 'text-rose-700' : 'text-rose-200'}`}>{erreur}</p>}
     </div>

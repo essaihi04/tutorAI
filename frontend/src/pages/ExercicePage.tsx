@@ -19,8 +19,11 @@ import type { CourseDeck, CourseSlide } from '../components/course/types';
 import FiguresCahier from '../components/course/FigureCahier';
 import { Formule } from '../components/course/Formule';
 import ChampReponse, { BoutonPhoto } from '../components/course/SaisieReponse';
-import ClavierFlottant, { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from '../components/course/ClavierFlottant';
-import { Touches, type MatiereClavier } from '../components/course/ClavierScientifique';
+import ClavierFlottant from '../components/course/ClavierFlottant';
+import { clavier, hauteurClavierTelephone, largeurClavier, useClavier, useEcranCourt } from '../components/course/clavierFlottantEtat';
+import { Touches } from '../components/course/ClavierScientifique';
+import { matiereDuClavier } from '../components/course/clavierTouches';
+import { pisteSansReponse } from '../components/course/clavierTouches';
 import { inscrireVoix, taireTout } from '../components/course/voixUnique';
 import { CLE_PROGRES, lireProgresLocal, pointsDe, pts, type EnonceExercice, type Exercice, type QuestionExercice } from '../components/exercice/types';
 import { jugerValeur } from '../components/exercice/juger';
@@ -31,7 +34,8 @@ const CRAIE = "'Patrick Hand', 'Caveat', cursive";
 /** le sujet imprimé de l'examen (22 novembre 2026 : feuille blanche, écriture noire) */
 const SUJET = "'Times New Roman', Georgia, serif";
 const NIVEAU: Record<string, string> = { facile: 'Facile', moyen: 'Moyen', difficile: 'Supérieur' };
-const MATIERE_CLAVIER: Record<Exercice['matiere'], MatiereClavier> = { physique: 'physique-chimie', mathematiques: 'maths', svt: 'svt' };
+/** la matière du clavier : d'après le cours de l'exercice (phys_ch9 à ch13 = chimie) */
+const matiereClavierDe = (ex: Exercice) => matiereDuClavier(ex.cours || ex.chapitre, ex.matiere === 'mathematiques' ? 'maths' : ex.matiere);
 const NOM_MATIERE: Record<Exercice['matiere'], string> = { physique: 'Physique-chimie', mathematiques: 'Mathématiques', svt: 'SVT' };
 
 let voixCourante: HTMLAudioElement | null = null;
@@ -115,6 +119,9 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   const NUIT: React.CSSProperties | undefined = sombre ? { filter: 'invert(0.9) hue-rotate(180deg)' } : undefined;
   // le clavier ouvert prend sa place à droite (en bas sur téléphone) : il ne cache jamais le champ à remplir
   const clavierOuvert = useClavier().ouvert && !ouvert;
+  // (11/12/2026) téléphone en paysage, clavier ouvert : la question, le champ et le clavier seuls à l'écran, sans défiler
+  const court = useEcranCourt();
+  const compact = court && clavierOuvert;
 
   useEffect(() => {
     setEx(null); setErreur(''); setErreurReseau(false);
@@ -130,7 +137,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
           : "L'exercice n'a pas pu se charger.");
       });
   }, [exerciceId, essai]);
-  useEffect(() => { if (ex) clavier.matiere(MATIERE_CLAVIER[ex.matiere]); }, [ex]);
+  useEffect(() => { if (ex) clavier.matiere(matiereClavierDe(ex), ex.chapitre || ex.cours); }, [ex]);
   // (08/12/2026, l'utilisateur) : un exercice déjà fait se rouvre avec les réponses de l'élève et leur correction
   useEffect(() => {
     if (!ex || !jeton()) return;
@@ -154,7 +161,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
         });
       }).catch(() => { /* hors ligne : la page repart vide */ });
     return () => { annule = true; };
-  }, [ex]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ex]);
   useEffect(() => () => jouer(undefined), []);
 
   const enonce: EnonceExercice | null = ex ? (mode === 'exercice' ? ex.enonce : ex.similaire.enonce) : null;
@@ -317,7 +324,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   return (
     <div className={`flex h-[100dvh] w-screen flex-col text-black ${sombre ? 'bg-[#1c1c22]' : 'bg-[#d6d6d0]'}`} style={{ fontFamily: 'system-ui, sans-serif' }}>
       {/* En-tête */}
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-400 bg-white px-3 py-2" style={NUIT}>
+      <header className={`${compact ? 'hidden' : 'flex'} shrink-0 flex-wrap items-center gap-2 border-b border-slate-400 bg-white px-3 py-2`} style={NUIT}>
         <button onClick={quitter} className={BTN}>{onFermer ? '← Retour au tuteur' : '← Exercices'}</button>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{mode === 'similaire' ? ex.similaire.titre : ex.titre}</h1>
         {mode === 'similaire' && <span className="rounded border border-violet-700 px-2 py-0.5 text-sm text-violet-800">Exercice semblable : le tuteur corrige seulement</span>}
@@ -330,10 +337,10 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
           <span style={sombre ? { filter: 'invert(1) hue-rotate(180deg)' } : undefined}>{sombre ? '☀️' : '🌙'}</span> {sombre ? 'Clair' : 'Sombre'}</button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 transition-[padding] lg:flex-row lg:overflow-hidden"
+      <div className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto transition-[padding] lg:flex-row lg:overflow-hidden ${compact ? 'p-1' : 'p-3'}`}
         style={{ paddingRight: largeurClavier(clavierOuvert) || undefined, paddingBottom: hauteurClavierTelephone(clavierOuvert) || undefined, ...NUIT }}>
         {/* Le sujet : feuille blanche, écriture noire, comme à l'examen */}
-        <section className="shrink-0 bg-white p-4 text-black shadow-md ring-1 ring-black/10 sm:p-6 lg:w-[48%] lg:overflow-y-auto" style={{ fontFamily: SUJET }}>
+        <section className={`${compact ? 'hidden' : ''} shrink-0 bg-white p-4 text-black shadow-md ring-1 ring-black/10 sm:p-6 lg:w-[48%] lg:overflow-y-auto`} style={{ fontFamily: SUJET }}>
           <table className="mb-3 w-full border-collapse text-[15px]" style={{ fontFamily: 'system-ui, sans-serif' }}>
             <tbody><tr>
               <td className="border border-black px-2 py-1 font-semibold">{NOM_MATIERE[ex.matiere]}</td>
@@ -373,28 +380,29 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
 
         {/* La feuille de réponses : cadre, marge du barème, lignes */}
         <section className="flex min-h-0 flex-1 flex-col bg-white text-black shadow-md ring-1 ring-black/10 lg:overflow-y-auto">
-          <table className="w-full shrink-0 border-collapse text-[15px]">
+          <table className={`${compact ? 'hidden' : ''} w-full shrink-0 border-collapse text-[15px]`}>
             <tbody><tr>
               <td className="border-2 border-black px-3 py-2 font-bold">Question {q.id}</td>
               <td className="w-32 border-2 border-black px-2 py-2 text-center">Barème : <b>{pts(ptsQ)}</b></td>
               <td className="w-32 border-2 border-black px-2 py-2 text-center">Note : <b className={noteQ === null ? '' : noteQ > 0 ? 'text-emerald-700' : 'text-rose-700'}>{noteQ === null ? '……' : pts(noteQ)}</b></td>
             </tr></tbody>
           </table>
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-300 px-3 py-1.5 text-sm text-slate-600">
+          <div className={`flex flex-wrap items-center gap-1.5 border-b border-slate-300 px-3 text-sm text-slate-600 ${compact ? 'py-0.5' : 'py-1.5'}`}>
             {enonce.questions.map((x, i) => <button key={x.id} onClick={() => setQi(i)} className={`h-6 min-w-6 rounded border px-1 text-xs ${i === qi ? 'border-black bg-black text-white' : etats[cle(x.id)]?.juste ? 'border-emerald-700 text-emerald-700' : etats[cle(x.id)]?.juste === false ? 'border-rose-700 text-rose-700' : 'border-slate-400'}`} aria-label={`Question ${x.id}`}>{x.id}</button>)}
             <span className="ml-1">Question {qi + 1} / {enonce.questions.length}</span>
           </div>
 
           <div className="flex min-h-0 flex-1">
             {/* la marge, comme sur la copie d'examen : le barème de la question, puis la note */}
-            <div className="w-14 shrink-0 border-r-2 border-rose-400 pt-3 text-center sm:w-16">
+            <div className={`${compact ? 'hidden' : ''} w-14 shrink-0 border-r-2 border-rose-400 pt-3 text-center sm:w-16`}>
               <span className="inline-block rounded border border-black px-1 text-[13px] font-semibold">{pts(ptsQ)}</span>
               {noteQ !== null && <p className={`mt-2 text-lg font-bold ${noteQ > 0 ? 'text-emerald-700' : 'text-rose-700'}`} style={{ fontFamily: CRAIE }}>{pts(noteQ)}</p>}
             </div>
 
-            <div className="min-w-0 flex-1 p-3 sm:p-4">
-              <p className="text-[18px] font-semibold" style={{ fontFamily: SUJET }}><span>{q.id}.</span> <Formule t={q.texte} /></p>
-              {q.texte_audio && <button onClick={() => jouer(q.texte_audio)} className={`mt-1 ${BTN}`}>🔊 La question</button>}
+            <div className={`min-w-0 flex-1 ${compact ? 'px-2 py-1' : 'p-3 sm:p-4'}`}>
+              <p data-question-ecrite className={`${compact ? 'text-[16px] leading-snug' : 'text-[18px]'} font-semibold`} style={{ fontFamily: SUJET }}><span>{q.id}.</span> <Formule t={q.texte} />
+                {compact && <button onClick={() => clavier.fermer()} className="ml-2 rounded border border-slate-400 px-2 align-middle text-[15px] font-normal text-slate-700" style={{ fontFamily: 'system-ui, sans-serif' }}>📄 Énoncé</button>}</p>
+              {q.texte_audio && !compact && <button onClick={() => jouer(q.texte_audio)} className={`mt-1 ${BTN}`}>🔊 La question</button>}
 
               {/* Les aides du tuteur, une à une */}
               {mode === 'exercice' && nbAides > 0 && (
@@ -408,8 +416,8 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
 
               {/* La réponse, sur les lignes de la copie */}
               {!etat.correction && etat.juste !== true && (
-                <div className="mt-3">
-                  <ChampReponse key={cle(q.id)} papier actif={!ouvert} disabled={etat.verdict === 'lecture'} onEnvoyer={t => void repondre(t)} libelle="Vérifier" lignes={q.reponse.type === 'valeur' ? 4 : 7}
+                <div className={compact ? 'mt-1' : 'mt-3'}>
+                  <ChampReponse key={cle(q.id)} papier actif={!ouvert} disabled={etat.verdict === 'lecture'} onEnvoyer={t => void repondre(t)} libelle="Vérifier" lignes={compact ? 2 : q.reponse.type === 'valeur' ? 4 : 7} clavierAuto
                     placeholder={q.reponse.type === 'valeur' ? `${q.reponse.grandeur || 'résultat'} = … ${q.reponse.unite || ''}` : 'Ta réponse, rédigée et justifiée…'}
                     contexte={{ deck_id: ex.id, title: ex.titre, enonce: q.texte, matiere: ex.matiere, chapitre: ex.chapitre }}
                     suggestions={{ deck_id: ex.id, slide_id: `${mode}_${q.id}`, enonce: q.texte, clavier: q.clavier }} />
@@ -560,9 +568,10 @@ function Feuille({ ex, enonce, mode, onFermer }: { ex: Exercice; enonce: EnonceE
         <div className="border-t border-slate-200 bg-slate-900 p-2 text-white">
           <div className="mb-1 flex items-center gap-2"><p className="flex-1 text-xs text-white/60">Symboles utiles (question {actif}) :</p>
             <button onClick={() => setClavierVu(v => !v)} className="rounded bg-white/15 px-2 py-0.5 text-xs hover:bg-white/25">{clavierVu ? 'Ranger le clavier' : '⌨ Tout le clavier'}</button></div>
-          <div className="mb-1 flex flex-wrap gap-1">{[...(qa?.clavier?.aides || [])].map(s => (
+          <div className="mb-1 flex flex-wrap gap-1">{[...(qa?.clavier?.aides || [])].filter(s => pisteSansReponse(s, matiereClavierDe(ex))).map(s => (
             <button key={s} onClick={() => inserer(s)} className="rounded bg-white/15 px-2 py-0.5 text-sm hover:bg-white/25">{s}</button>))}</div>
-          {clavierVu && <div className="max-h-[38vh] overflow-y-auto"><Touches matiere={MATIERE_CLAVIER[ex.matiere]} onTaper={inserer} /></div>}
+          {clavierVu && <div className="max-h-[38vh] overflow-y-auto"><Touches matiere={matiereClavierDe(ex)} chapitre={ex.chapitre || ex.cours} question={actif}
+            pistes={[...(qa?.clavier?.aides || []), ...(qa?.clavier?.pieges || [])].sort()} onTaper={inserer} /></div>}
         </div>
       </div>
     </div>

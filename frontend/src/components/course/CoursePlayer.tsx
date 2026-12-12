@@ -8,8 +8,9 @@ import { useMemoireDuCours } from './memoire/useMemoireDuCours';
 import { MINUTES_PAR_BLOC } from './memoire/CycleBloc';
 import { saveCourseProgress, fetchEleve } from '../../services/api';
 import { slideVersScript } from './slideVersScript';
-import ClavierFlottant, { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from './ClavierFlottant';
-import { matiereDuClavier } from './ClavierScientifique';
+import ClavierFlottant from './ClavierFlottant';
+import { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from './clavierFlottantEtat';
+import { matiereDuClavier } from './clavierTouches';
 import { enteteDuCahier } from './cahier';
 import { demarrerSurTelephone, relacherEcran } from './pleinEcran';
 import { diagnosticsDuRappel, diapoSuivante, type EtatGarde } from './parcours';
@@ -762,6 +763,6 @@ export default function CoursePlayer(props: CoursePlayerProps) {
 
 /** La matière du cours donnée au clavier scientifique (`phys_`/`chem_`/`svt_`/`math_` ou le champ `subject`). */
 function MatiereDuClavier({ id, subject }: { id: string; subject?: string }) {
-  useEffect(() => { clavier.matiere(matiereDuClavier(id, subject)); }, [id, subject]);
+  useEffect(() => { clavier.matiere(matiereDuClavier(id, subject), id); }, [id, subject]);
   return null;
 }

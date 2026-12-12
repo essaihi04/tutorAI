@@ -77,7 +77,9 @@ function dessiner(c, D) {
   const E = etat(D);
   D.scene.cadre(31);
   const zf = D.commence('frigo') ? 1 - R.doux(Math.min(1, D.p('frigo') * 1.6)) : 1, K = 1 + (ZOOM - 1) * zf, OX = ZX * zf, OY = ZY * zf;
-  const rep = (id, x, y, w, h, nom) => c.repere(id, OX + x * K, OY + y * K, w * K, h * K, nom);
+  // (11/12/2026, élève testeur flèche) c.repere lit déjà la transformation du contexte (translate + scale ci-dessous) :
+  // la recompter ici décalait chaque repère (le chronomètre pointé dans le vide au-dessus du verre chaud).
+  const rep = (id, x, y, w, h, nom) => c.repere(id, x, y, w, h, nom);
   c.ctx.save(); c.ctx.translate(OX, OY); c.ctx.scale(K, K);
   // ── 1. Les deux verres, sur la table ──────────────────────────────────────────────────────────────────────────
   c.direct(() => {
