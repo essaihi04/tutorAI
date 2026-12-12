@@ -40,7 +40,7 @@ def _sante(monkeypatch, reponses):
 
 def _reveiller(p):
     async def go():
-        p.besoin_de_voix("ouverture de séance")
+        p.besoin_de_voix("parole")
         assert p.etat == "demarrage"
         await p._modal._tache
     asyncio.run(go())
@@ -108,7 +108,7 @@ def test_modal_en_panne_kaggle_prend_la_main(tmp_path, modal, monkeypatch):
     p = PiloteKaggle(tmp_path / "etat.json")
 
     async def go():
-        p.besoin_de_voix("ouverture de séance")
+        p.besoin_de_voix("parole")
         await p._modal._tache
         await asyncio.sleep(0)
         if p._tache:
@@ -172,7 +172,7 @@ def test_attente_bornee_si_modal_tarde(tmp_path, modal, monkeypatch):
 
 
 def test_une_page_ne_reveille_jamais_la_carte(tmp_path, modal, monkeypatch):
-    """(11/12/2026) La carte louée se réveille au son (voix, micro, séance) ; une page ouverte ne la réveille jamais."""
+    """(11-12/12/2026) La carte louée se réveille au son (voix de l'IA, micro) ; ni une page ni l'ouverture d'un cours."""
     _sante(monkeypatch, [True] * 10)
     p = PiloteKaggle(tmp_path / "etat.json")
 
@@ -190,6 +190,5 @@ def test_une_page_ne_reveille_jamais_la_carte(tmp_path, modal, monkeypatch):
         await p._modal._tache
         p._modal.etat = "eteint"
         p.besoin_de_voix("ouverture de séance")
-        assert p._modal.etat == "demarrage"      # l'entrée en séance aussi
-        await p._modal._tache
+        assert p._modal.etat == "eteint"         # (12/12) ouvrir un cours ou le mode libre : rien, réveil au 1er son IA
     asyncio.run(go())

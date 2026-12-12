@@ -544,11 +544,14 @@ class PiloteKaggle:
             # (11/12/2026, l'utilisateur : « réveillée à l'utilisation du son ; sans son, éteinte après 5 min ».)
             # Une page ouverte (accueil, cours public des ondes, labo…) ne réveille JAMAIS la carte louée : la page
             # publique des ondes envoyait « éveil » toutes les 4 min et la rallumait sans fin. Seuls la voix du prof
-            # (parole), le micro (stt), l'entrée dans une séance et la bascule après un échec la réveillent.
+            # (parole), le micro (stt) et la bascule après un échec la réveillent.
+            # (12/12/2026, l'utilisateur : « au 1er son IA ».) L'ouverture d'un cours ou du mode libre ne la réveille
+            # plus non plus : chaque ouverture coûtait ~5 min de carte louée alors que l'élève n'entendait souvent que
+            # les pistes enregistrées. La 1re voix de l'IA attend le réveil (~20-60 s), le site garde ses voix de secours.
             if self._modal.etat == "pret":
                 if raison in ("parole", "stt"):
                     self._modal.activite()
-            elif raison != "page":
+            elif raison in ("parole", "stt", "bascule"):
                 self._modal.reveiller()
             return
         if not kaggle_actif():
