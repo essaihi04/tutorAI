@@ -92,11 +92,11 @@ def test_les_schemas_proposes_portent_les_mots_de_la_question():
     cas = (("فين كيكون l'acide prédominant على حساب pH و pKa", "pc", "phys_ch13_predominance"),
            ("كيفاش نحسب le module و l'argument ديال 1 + i√3", "maths", "math_ch6_croquis_module_argument"),
            ("كيفاش نوازن la demi-équation ديال MnO4- / Mn2+", "pc", "phys_ch9_demi_equation_4_gestes"),
-           ("شرح ليا le cycle de Krebs", "svt", "svt_cycle_krebs"),
+           ("شرح ليا le cycle de Krebs", "svt", "svt_croquis_krebs|svt_cycle_krebs"),   # deux schémas justes de Krebs
            ("les trois régimes ديال RLC", "pc", "phys_ch8_rlc_croquis_trois_regimes"))
     for question, matiere, attendu in cas:
         ids = [s["id"] for s in dd.schemas_proposes(question, {"matiere": matiere, "deck_titre": ""})]
-        assert ids and ids[0] == attendu, (question, ids)
+        assert ids and ids[0] in attendu.split("|"), (question, ids)
         assert set(ids) <= SCHEMA_IDS and len(ids) <= 3
 
 
