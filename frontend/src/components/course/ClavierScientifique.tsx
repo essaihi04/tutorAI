@@ -127,7 +127,7 @@ export function Touches({ matiere = '', chapitre = '', pistes = [], question = '
     <>
       {/* la rangée fixe et les onglets restent en haut quand la grille défile */}
       <div className="sticky -top-2 z-10 -mt-2 bg-[#0b1912] pb-0.5 pt-2">
-      <div className="mb-1.5 flex gap-1 overflow-hidden border-b border-white/10 pb-1.5" aria-label="Les plus utilisés">
+      <div className="mb-1.5 flex gap-1 overflow-hidden border-b border-white/10 pb-1.5 court:mb-1 court:pb-1" aria-label="Les plus utilisés">
         {frequents.map(t => {
           const l = libelleDe(t).trim(), x = texteDe(t);
           return (
@@ -137,7 +137,7 @@ export function Touches({ matiere = '', chapitre = '', pistes = [], question = '
           );
         })}
       </div>
-      <div className="mb-1.5 flex flex-wrap items-center gap-1" role="tablist">
+      <div className="mb-1.5 flex flex-wrap items-center gap-1 court:mb-0.5" role="tablist">
         {onglets.map(o => (
           <button key={o} type="button" onClick={() => setOnglet(o)} onMouseDown={e => e.preventDefault()} role="tab" aria-selected={actuel === o} data-onglet={o}
             title={TITRES[o]} style={{ touchAction: 'manipulation' }}

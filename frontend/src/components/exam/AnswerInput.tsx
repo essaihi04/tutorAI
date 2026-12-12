@@ -506,7 +506,7 @@ export default function AnswerInput({
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
       {/* Mode tabs — pill-style with per-mode color accent */}
-      <div className="flex items-center gap-1.5 px-3 py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2.5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80">
         {modes.map((m) => {
           const active = inputMode === m.key;
           return (
@@ -531,13 +531,15 @@ export default function AnswerInput({
           <button
             onClick={() => setShowMathPanel((p) => !p)}
             title="Symboles mathématiques"
-            className={`ml-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            data-bouton-symboles
+            aria-pressed={showMathPanel}
+            // (12/12/2026) bien visible, aussi sur téléphone : il était gris, en 12 px
+            className={`ml-auto flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[15px] font-bold transition-all ${
               showMathPanel
                 ? 'bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-violet-600 hover:bg-violet-50'
+                : 'border border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100'
             }`}
           >
-            <Calculator className="w-3.5 h-3.5" />
             <span>⌨ Symboles</span>
           </button>
         )}
@@ -553,7 +555,7 @@ export default function AnswerInput({
 
       {/* Text input */}
       {inputMode === 'text' && (
-        <div className={showMathPanel ? 'px-4 pt-3 pb-1' : 'p-4'}>
+        <div className={showMathPanel ? 'px-4 pt-3 pb-1 court:pl-2 court:pr-[calc(min(372px,51.5vw)+8px)]' : 'p-4'}>
           <textarea
             ref={textareaRef}
             value={value}
@@ -588,16 +590,18 @@ export default function AnswerInput({
         </div>
       )}
 
+      {/* Téléphone couché : le clavier se pose à droite de l'écran, le champ reste à gauche (la hauteur manque pour les empiler). */}
       {/* Le clavier de symboles, SOUS le champ (12/12/2026, user : l'élève voit la question et ce qu'il écrit ; le clavier
           ne pousse plus le champ hors de l'écran) */}
       {inputMode === 'text' && showMathPanel && (
-        <div className="border-t border-slate-100 bg-[#0b1912] p-2 text-white" onMouseDown={e => e.preventDefault()}
+        <div data-clavier-examen className="border-t border-slate-100 bg-[#0b1912] p-2 text-white court:fixed court:inset-y-0 court:right-0 court:z-[120] court:flex court:w-[min(372px,51.5vw)] court:flex-col court:overflow-hidden court:rounded-l-2xl court:border-l court:border-amber-200/30 court:p-1.5" onMouseDown={e => e.preventDefault()}
           style={{ fontFamily: 'system-ui, "Segoe UI Symbol", "Cambria Math", sans-serif' }}>
           <div className="mb-1 flex items-center justify-end gap-1">
             <TouchesAction onAction={act => agirDansLeChamp(textareaRef.current, value, act, onChange)}
               onLettres={estTactile() ? () => { setShowMathPanel(false); const c = textareaRef.current; if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); } } : undefined} />
+            <button type="button" onClick={() => setShowMathPanel(false)} aria-label="Fermer le clavier" className="min-h-[36px] min-w-[36px] rounded-lg text-xl text-white/60 hover:bg-white/10">×</button>
           </div>
-          <div className="max-h-[52vh] overflow-y-auto p-2 court:max-h-[62vh]">
+          <div className="max-h-[52vh] overflow-y-auto p-2 court:max-h-none court:min-h-0 court:flex-1 court:p-1">
             <Touches matiere={matiereClavier} question={questionContent} enonce={questionContent} onTaper={insertSymbol} />
           </div>
         </div>
