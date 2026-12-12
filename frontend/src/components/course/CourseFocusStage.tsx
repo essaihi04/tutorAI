@@ -1,4 +1,5 @@
 import { fetchEleve } from '../../services/api';
+import BoutonTableau from '../BoutonTableau';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import AIAvatar, { usePlaceTuteurCours, type LabControlCommand } from '../session/AIAvatar';
 import { observeAvatarMedia } from '../../services/avatarAudio';
@@ -2275,7 +2276,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   useTailleQuiTient(formulesRef, `${slide.id}:${centre.length}:${visuel ? 1 : 0}:${obs ? 1 : 0}`);
 
   return (
-    <div data-scene-cours className="relative h-full w-full flex flex-col text-white" style={{ background: '#12241c' }}>
+    <div data-scene-cours data-tableau-surface className="relative h-full w-full flex flex-col text-white" style={{ background: '#12241c' }}>
       <style>{ANIMATIONS}</style>
       {piste?.url && (
         <audio
@@ -2714,6 +2715,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
           </Bulle>
         )}
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <BoutonTableau />
           <BoutonPleinEcran />
           {deckControls}
           {/* Le seul bouton qui fait avancer le cours : mis en avant quand l'étape est finie ; il clignote à la relance. */}

@@ -162,6 +162,12 @@
     <link rel="stylesheet" href="/chargement-prof.css" />
   </head>
   <body>
+    <!-- Filtres du tableau clair (voir index.css) : #encre retourne la luminosité, #encre-retour rend leurs couleurs aux photos -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+      <filter id="encre" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.9458 -1.6961 -0.1712 0 0.9922  -0.4900 -0.1985 -0.1664 0 0.9804  -0.4342 -1.4606 1.3026 0 0.9451  0 0 0 1 0"/></filter>
+      <filter id="encre-retour" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.2806 -1.3760 -0.1389 0 1.2019  -0.3975 -0.6477 -0.1350 0 1.1570  -0.3522 -1.1849 0.5700 0 0.9724  0 0 0 1 0"/></filter>
+    </defs></svg>
+    <script>try{document.documentElement.dataset.tableau=localStorage.getItem('moalim.tableau')==='clair'?'clair':'sombre'}catch(e){}</script>
     <div id="root"><div class="cp" role="status"><div class="cp__scene"><div class="cp__tableau" aria-hidden="true"><svg viewBox="0 0 200 120"><path class="cp__craie cp__craie--axes" d="M22 98 H182 M34 108 V16"/><path class="cp__craie cp__craie--courbe" d="M34 70 C52 20 70 20 88 62 S124 104 142 62 S166 30 178 44"/><path class="cp__craie cp__craie--tri" d="M120 30 L160 30 L160 8 Z"/><text class="cp__mot" x="46" y="30">f(x)</text></svg></div><img class="cp__prof" src="/media/avatar/moalim-professeur.png" alt="" width="92" height="133"/></div><div class="cp__sol" aria-hidden="true"></div><p class="cp__texte">Le prof prépare le tableau…</p><div class="cp__points" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
     <script type="module" src="/src/main.tsx"></script>
 

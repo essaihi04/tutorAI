@@ -299,3 +299,24 @@ body {
   .route-marche .route-jambe-a, .route-marche .route-jambe-b, .route-marche .route-bras-a, .route-marche .route-bras-b,
   .route-marche .route-corps, .route-ligne-anim, .route-drapeau { animation: none; }
 }
+
+/* ── Le tableau au choix de l'élève (12/12/2026) ─────────────────────────────────────────────────────────────
+   Sombre : le tableau vert de la classe, avec les carreaux du cahier. Clair : papier crème à carreaux, encre.
+   Toute surface marquée `data-tableau-surface` suit. En clair, un filtre de couleur (#encre, dans index.html)
+   retourne la luminosité de tout ce qui est écrit : les craies claires deviennent des encres foncées, le blanc
+   devient bleu marine, et les teintes sont gardées. Photos, vidéos et 3D reprennent leurs vraies couleurs ;
+   les figures animées (iframes) passent à l'encre elles aussi, et leurs photos sont rétablies de l'intérieur
+   (professor-locate.js reçoit le mode par message). */
+:root { --tableau-fond: #12241c; --tableau-carreau: rgba(255, 255, 255, 0.05); }
+html[data-tableau='clair'] { --tableau-fond: #000000; --tableau-carreau: #242f42; }
+[data-tableau-surface] {
+  background-color: var(--tableau-fond) !important;
+  background-image: linear-gradient(var(--tableau-carreau) 1px, transparent 1px), linear-gradient(90deg, var(--tableau-carreau) 1px, transparent 1px) !important;
+  background-size: 26px 26px !important;
+  background-repeat: repeat !important;
+}
+html[data-tableau='clair'] [data-tableau-surface]:not([data-tableau-surface] *) { filter: url(#encre); }
+html[data-tableau='clair'] [data-tableau-surface] :is(img, video, canvas, model-viewer, [data-couleurs-vraies]):not([data-couleurs-vraies] *) { filter: url(#encre-retour); }
+/* L'écriture : un trait un peu plus plein, comme une craie qui appuie (sombre) ou un stylo (clair). */
+[data-tableau-surface] { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; -webkit-text-stroke: 0.2px currentColor; }
+html[data-tableau='clair'] [data-tableau-surface] { -webkit-text-stroke: 0.35px currentColor; }

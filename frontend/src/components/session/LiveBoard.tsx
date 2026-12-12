@@ -1660,6 +1660,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
           ? 'fixed inset-0 z-[100] flex flex-col overflow-hidden'
           : 'w-full h-full flex flex-col rounded-2xl overflow-hidden shadow-lg relative'
       }
+      data-tableau-surface
       style={{ background: '#12241c' }}
       onMouseMove={focus ? pokeControls : undefined}
       onPointerDown={focus ? pokeControls : undefined}

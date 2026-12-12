@@ -1,4 +1,5 @@
 import { observeAvatarMedia, observeAvatarSource } from '../services/avatarAudio';
+import BoutonTableau from '../components/BoutonTableau';
 import ChargementProf from '../components/ChargementProf';
 import { choisirReaction, prechargerReactions } from '../services/reactionVoice';
 import { useEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
@@ -2963,7 +2964,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   return (
     // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
-    <div className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
+    <div data-tableau-surface={mode === 'libre' ? '' : undefined} className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
       {/* (11/12/2026) entrée du mode libre : la carte de la voix se réveille ; écran d'attente seulement si elle dort */}
       {salleLibre && <ReveilDuProf />}
       {exerciceBanque && (
@@ -3268,6 +3269,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               )}
             </div>
 
+            <BoutonTableau />
+
             {/* Chat toggle */}
             <button
               onClick={() => setShowChat(!showChat)}
@@ -3370,6 +3373,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
       {/* Main content area */}
       <div
+        data-tableau-surface={salleLibre ? '' : undefined}
         className={`flex-1 flex overflow-hidden relative min-h-0 ${salleLibre ? 'bg-[#12241c]' : ''}`}
         {...(salleLibre ? { 'data-lecteur-cours': '' } : {})}
       >
