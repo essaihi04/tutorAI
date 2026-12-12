@@ -25,30 +25,30 @@ export default function FinDeSeance({ coursId, seance, seances, debutMs, raison 
   const pause = () => { void noter({ evenement: 'pause', cours_id: coursId, seance_id: s?.id, seance_index: seance, action: raison }); onPause(); };
 
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-5 rounded-2xl border border-white/15 bg-[#14201a]/95 p-6 text-center text-white">
+    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-5 rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-6 text-center text-white">
       <p className="text-4xl">{raison === 'fin' ? '🌿' : '☕'}</p>
-      <p className="max-w-xl text-3xl leading-snug" style={{ fontFamily: CRAIE, color: '#fef3c7' }}>
+      <p className="max-w-xl text-3xl leading-snug" style={{ fontFamily: CRAIE, color: '#fde047' }}>
         {raison === 'fin'
           ? `Séance ${seance + 1} terminée${dureeMin ? ` en ${dureeMin} min` : ''} : beau travail, ce que tu as écrit et retrouvé va rester.`
           : 'On s’arrête là pour l’instant : ton cerveau a besoin de ranger ce qu’il a appris.'}
       </p>
-      <div className="max-w-md rounded-xl bg-white/[0.06] px-4 py-3 text-sm text-white/70" style={{ fontFamily: 'system-ui, sans-serif' }}>
+      <div className="max-w-md rounded-xl bg-white/15 px-4 py-3 text-sm text-white/95" style={{ fontFamily: 'system-ui, sans-serif' }}>
         {suivante || raison === 'saturation' ? (
           <>
-            <p className="text-white/50">Ensuite</p>
-            <p className="mt-1 text-white/85">
+            <p className="font-semibold uppercase tracking-wide text-cyan-200">Ensuite</p>
+            <p className="mt-1 font-semibold text-white">
               {raison === 'saturation' ? `La suite de la séance ${seance + 1}${s?.titre ? ` — ${s.titre}` : ''}` : `Séance ${seance + 2}/${seances.length}${suivante?.titre ? ` — ${suivante.titre}` : ''}`}
             </p>
-            <p className="mt-1 text-white/50">Tu reprendras exactement ici. Tes rappels t’attendent sur l’accueil.</p>
+            <p className="mt-1 text-white/85">Tu reprendras exactement ici. Tes rappels t’attendent sur l’accueil.</p>
           </>
-        ) : <p className="text-white/85">C’était la dernière séance du chapitre. Les rappels des prochains jours, sur l’accueil, garderont tout ça en mémoire.</p>}
+        ) : <p className="text-white">C’était la dernière séance du chapitre. Les rappels des prochains jours, sur l’accueil, garderont tout ça en mémoire.</p>}
       </div>
       <button type="button" autoFocus onClick={pause}
         className="rounded-full bg-cyan-400/90 px-8 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-cyan-300" style={{ fontFamily: 'system-ui, sans-serif' }}>
         ☕ Faire la pause
       </button>
       {onContinuer && suivante && raison === 'fin' && (
-        <button type="button" onClick={onContinuer} className="text-xs text-white/40 underline underline-offset-4 hover:text-white/70" style={{ fontFamily: 'system-ui, sans-serif' }}>
+        <button type="button" onClick={onContinuer} className="text-xs text-white/85 underline underline-offset-4 hover:text-white" style={{ fontFamily: 'system-ui, sans-serif' }}>
           Je continue quand même
         </button>
       )}

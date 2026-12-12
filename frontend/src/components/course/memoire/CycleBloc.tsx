@@ -40,7 +40,7 @@ export function OuEnEstOn({ seance, nbSeances, bloc, nbBlocs, etape }: { seance:
   // une seule étape : pas de fil « Cahier · Retrouver · Exercice » à montrer
   const fil = ORDRE.length > 1;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }}>
+    <div className="flex flex-wrap items-center gap-2 text-xs text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>
       <span className="rounded-full bg-white/10 px-2.5 py-1">Séance {seance + 1}/{nbSeances}</span>
       <span className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1">
         Bloc {bloc + 1}/{nbBlocs}
@@ -50,12 +50,12 @@ export function OuEnEstOn({ seance, nbSeances, bloc, nbBlocs, etape }: { seance:
       </span>
       {etape && fil && (
         <span className="flex gap-1">{ORDRE.map(e => (
-          <span key={e} className={`rounded-full px-2 py-0.5 ${e === etape ? 'bg-cyan-400/25 text-cyan-100' : ORDRE.indexOf(e) < ORDRE.indexOf(etape as EtapeBloc) ? 'text-emerald-200/70' : 'text-white/35'}`}>
+          <span key={e} className={`rounded-full px-2 py-0.5 ${e === etape ? 'bg-cyan-400/25 text-cyan-100' : ORDRE.indexOf(e) < ORDRE.indexOf(etape as EtapeBloc) ? 'text-emerald-200' : 'text-white/35'}`}>
             {e === 'cahier' ? '✍️ Cahier' : e === 'retrouver' ? '🧠 Retrouver' : '✏️ Exercice'}
           </span>
         ))}</span>
       )}
-      <span className="ml-auto text-white/45">encore ~{reste} min</span>
+      <span className="ml-auto text-white/85">encore ~{reste} min</span>
     </div>
   );
 }
@@ -98,19 +98,19 @@ export function TableauCahier({ bloc, onEcrit, entetes, relecture }: { bloc: Blo
   };
   const figuresVues = partie.figures.map(i => figures[i]);
   const tete = vue === 0 && plan.length > 0 ? plan.find(e => e?.cours)?.cours : undefined;
-  const fleche = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-base text-white/80 hover:bg-white/20 disabled:cursor-default disabled:opacity-25 disabled:hover:bg-white/10 court:h-7 court:w-7 court:text-xs';
+  const fleche = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-base text-white/95 hover:bg-white/20 disabled:cursor-default disabled:opacity-25 disabled:hover:bg-white/10 court:h-7 court:w-7 court:text-xs';
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 court:gap-1.5">
       {/* « C'est écrit » sur la ligne du titre : la hauteur gagnée va au texte du cahier */}
       <div className="flex shrink-0 items-end gap-3 court:items-center court:gap-2">
         <div className="min-w-0 flex-1">
-          <p className={`text-xs uppercase tracking-wide court:hidden ${relecture ? 'text-amber-200/70' : 'text-white/45'}`} style={{ fontFamily: 'system-ui, sans-serif' }}>{relecture ? 'Relecture : un bloc déjà vu' : 'Le cours s’arrête : recopie dans ton cahier'}</p>
-          {bloc.titre && <h3 className="mt-1 text-2xl underline decoration-amber-200/40 underline-offset-4 court:mt-0 court:truncate court:text-lg" style={{ fontFamily: CRAIE, color: '#fef3c7' }}><Formule t={bloc.titre} /></h3>}
+          <p className={`text-xs uppercase tracking-wide court:hidden ${relecture ? 'text-amber-200' : 'text-white/45'}`} style={{ fontFamily: 'system-ui, sans-serif' }}>{relecture ? 'Relecture : un bloc déjà vu' : 'Le cours s’arrête : recopie dans ton cahier'}</p>
+          {bloc.titre && <h3 className="mt-1 text-2xl underline decoration-amber-200/40 underline-offset-4 court:mt-0 court:truncate court:text-lg" style={{ fontFamily: CRAIE, color: '#fde047' }}><Formule t={bloc.titre} /></h3>}
         </div>
         {n > 1 && (
           <div data-parties-cahier className="flex shrink-0 items-center gap-1.5 court:gap-1" style={{ fontFamily: 'system-ui, sans-serif' }}>
             <button type="button" className={fleche} disabled={vue === 0} onClick={() => setVue(v => Math.max(0, v - 1))} aria-label="Partie précédente" title="Partie précédente">◀</button>
-            <span className="flex flex-col items-center px-1 text-xs text-white/65">
+            <span className="flex flex-col items-center px-1 text-xs text-white/95">
               <span className="whitespace-nowrap">Partie {vue + 1}/{n}</span>
               {/* une marque par partie atteinte (écrite : vert ; montrée : cyan) — rien pour celles à venir */}
               <span className="mt-1 flex gap-0.5 court:hidden">{Array.from({ length: aEcrire + 1 }, (_, i) => (
@@ -160,7 +160,7 @@ export function TableauCahier({ bloc, onEcrit, entetes, relecture }: { bloc: Blo
             {/* la mise en page du cahier : titre au milieu, définitions encadrées, tableaux, charte de couleurs (24/11/2026) */}
             <LignesCahier textes={partie.lignes.map(i => lignes[i].texte)} />
           </>
-        ) : <p className="text-lg text-white/60">Écris avec tes mots ce que tu viens de comprendre.</p>}
+        ) : <p className="text-lg text-white/85">Écris avec tes mots ce que tu viens de comprendre.</p>}
         </SansDefilement>
         {figuresVues.length > 0 && <FiguresCahier figures={figuresVues} remplir className="h-[42%] shrink-0 md:h-auto md:w-[38%] court:h-auto court:w-[38%]" />}
       </div>
@@ -251,12 +251,12 @@ export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titre
   const blocSuivant = () => setRelu(r => (r === null || r >= precedents.length - 1 ? null : r + 1));
 
   if (!etape) return null;
-  const navBlocs = 'shrink-0 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs text-white/75 hover:bg-white/20 disabled:cursor-default disabled:opacity-30 court:px-2 court:py-0.5';
+  const navBlocs = 'shrink-0 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs text-white/95 hover:bg-white/20 disabled:cursor-default disabled:opacity-30 court:px-2 court:py-0.5';
   return (
-    <div data-fenetre-cycle className="relative flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-[#14201a]/95 p-4 text-white md:p-5 court:gap-1.5 court:p-2">
+    <div data-fenetre-cycle className="relative flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-4 text-white md:p-5 court:gap-1.5 court:p-2">
       {onFermer && (
         <button type="button" onClick={() => { taire(); onFermer(); }} title="Fermer et revenir au cours" aria-label="Fermer"
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/70 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/95 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
       )}
       <div className={`flex items-center gap-2 ${onFermer ? 'pr-10' : ''}`}>
         {etape === 'cahier' && precedents.length > 0 && (
@@ -267,7 +267,7 @@ export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titre
         )}
         <div className="min-w-0 flex-1">
           {lu
-            ? <p className="text-xs text-amber-200/80" style={{ fontFamily: 'system-ui, sans-serif' }}>Relecture · Séance {lu.seance + 1}/{place.nbSeances} · Bloc {lu.index + 1}</p>
+            ? <p className="text-xs text-amber-200" style={{ fontFamily: 'system-ui, sans-serif' }}>Relecture · Séance {lu.seance + 1}/{place.nbSeances} · Bloc {lu.index + 1}</p>
             : <OuEnEstOn seance={place.seance} nbSeances={place.nbSeances} bloc={place.bloc} nbBlocs={place.nbBlocs} etape={etape} />}
         </div>
       </div>
@@ -318,7 +318,7 @@ function ExerciceDuBloc({ exercice, competenceId, titre, deckId, onDire, onJouer
   return (
     <>
       {exercice.statements?.length ? (
-        <p className="text-sm text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }} dir="auto">
+        <p className="text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }} dir="auto">
           <Formule t={exercice.prompt} /> <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-xs">{k + 1}/{parties.length}</span>
         </p>
       ) : null}

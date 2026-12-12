@@ -92,28 +92,28 @@ export default function EvaluationDeLaManip({ evaluation, onRevenir, onRefaireDe
     ? 'C’est presque ça : revois ce qu’il faut retenir.' : 'Revoyons-la ensemble : refais la démonstration, puis réessaie.';
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#14201a]/95 p-5 text-white md:p-7 court:gap-2 court:p-3"
+    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-5 text-white md:p-7 court:gap-2 court:p-3"
       data-evaluation-labo={evaluation.manip}>
       <button type="button" onClick={() => { taire(); onRevenir(); }} title="Revenir à la manip" aria-label="Revenir à la manip"
-        className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/70 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
-      <div className="flex flex-wrap items-center gap-2 pr-10 text-xs text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }}>
+        className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/95 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
+      <div className="flex flex-wrap items-center gap-2 pr-10 text-xs text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>
         <span className="rounded-full bg-emerald-300/15 px-2.5 py-1 text-emerald-100">🧪 Évaluation de la manip</span>
         <span className="rounded-full bg-white/10 px-2.5 py-1">{termine ? qs.length : i + 1}/{qs.length}</span>
         <span className="flex gap-0.5">{qs.map((_, k) => <span key={k} className={`h-1.5 w-4 rounded-full ${k < i ? 'bg-emerald-300/70' : k === i ? 'bg-cyan-300' : 'bg-white/20'}`} />)}</span>
       </div>
       {!termine && (
         <>
-          <p className="text-sm text-white/55" style={{ fontFamily: 'system-ui, sans-serif' }}>{evaluation.titre}</p>
+          <p className="text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>{evaluation.titre}</p>
           <QuestionMemoire key={r.id} mode="evaluation" question={r} titre={evaluation.titre} reponses={r.reponses} onJouer={jouerReaction}
             onResultat={resultat} onSuite={() => setI(k => k + 1)} libelleSuite={i + 1 < qs.length ? 'Suite →' : 'Voir le bilan →'} />
         </>
       )}
       {termine && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#fef3c7' }}>
+          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#fde047' }}>
             {bilan.premier === bilan.total ? 'Tout juste du premier coup 👏' : `${bilan.premier} sur ${bilan.total} justes du premier coup`}
           </p>
-          <p className="max-w-md text-sm text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }}>{texteBilan}</p>
+          <p className="max-w-md text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>{texteBilan}</p>
           <div className="flex flex-wrap items-center justify-center gap-2" style={{ fontFamily: 'system-ui, sans-serif' }}>
             {niveau !== 'bon' && (
               <button type="button" onClick={() => { taire(); onRefaireDemo(); }}

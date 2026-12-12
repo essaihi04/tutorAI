@@ -35,7 +35,7 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
   // rien à rappeler : on passe tout de suite au cours
   useEffect(() => { if (rappels && !rappels.questions.length && !fini.current) { fini.current = true; onFini(); } }, [rappels]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!rappels) return <p className="p-6 text-white/50" style={{ fontFamily: 'system-ui, sans-serif' }}>Un instant…</p>;
+  if (!rappels) return <p className="p-6 text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>Un instant…</p>;
   const qs = rappels.questions;
   if (!qs.length) return null;
   const termine = i >= qs.length;
@@ -59,36 +59,36 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#14201a]/95 p-5 text-white md:p-7 court:gap-2 court:p-3">
+    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-5 text-white md:p-7 court:gap-2 court:p-3">
       {onFermer && !termine && (
         <button type="button" onClick={() => onFermer({ ...rappels, questions: qs.filter((_, k) => !faites.current.has(k)) })}
           title="Plus tard : ces questions restent à faire" aria-label="Fermer"
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/70 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/95 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
       )}
-      <div className={`flex flex-wrap items-center gap-2 text-xs text-white/60 ${onFermer ? 'pr-10' : ''}`} style={{ fontFamily: 'system-ui, sans-serif' }}>
+      <div className={`flex flex-wrap items-center gap-2 text-xs text-white/85 ${onFermer ? 'pr-10' : ''}`} style={{ fontFamily: 'system-ui, sans-serif' }}>
         <span className="rounded-full bg-amber-300/15 px-2.5 py-1 text-amber-100">🔁 Rappel de {rappels.nom_matiere}</span>
         <span className="rounded-full bg-white/10 px-2.5 py-1">{termine ? qs.length : i + 1}/{qs.length}</span>
         <span className="flex gap-0.5">{qs.map((_, k) => <span key={k} className={`h-1.5 w-4 rounded-full ${k < i ? 'bg-emerald-300/70' : k === i ? 'bg-cyan-300' : 'bg-white/20'}`} />)}</span>
-        <span className="ml-auto text-white/45">~{rappels.minutes} min</span>
+        <span className="ml-auto text-white/85">~{rappels.minutes} min</span>
       </div>
       {!termine && (
         <>
-          <p className="text-sm text-white/55" style={{ fontFamily: 'system-ui, sans-serif' }}>
-            {r.cours_titre} · <span className="text-white/75">{r.competence}</span>
+          <p className="text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>
+            {r.cours_titre} · <span className="text-white/95">{r.competence}</span>
           </p>
           <QuestionMemoire key={`${r.cours_id}:${r.competence_id}`} mode="rappel" question={r.question} titre={r.cours_titre} deckId={r.cours_id}
             onDire={onDire} onJouer={onJouer} reponses={r.question.reponses} onResultat={resultat}
             suggestions={{ deck_id: r.cours_id, slide_id: r.competence_id, cle: r.question.id }} onSuite={() => { setMot(''); setI(k => k + 1); }}
             libelleSuite={i + 1 < qs.length ? 'Suite →' : 'Voir le bilan →'} />
-          {mot && <p className="text-sm text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }}>{mot}</p>}
+          {mot && <p className="text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>{mot}</p>}
         </>
       )}
       {termine && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#fef3c7' }}>
+          <p className="text-3xl" style={{ fontFamily: CRAIE, color: '#fde047' }}>
             {bilan.premier === bilan.total ? 'Tout est resté en mémoire 👏' : `${bilan.premier} sur ${bilan.total} retrouvés du premier coup`}
           </p>
-          <p className="max-w-md text-sm text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }}>
+          <p className="max-w-md text-sm text-white/85" style={{ fontFamily: 'system-ui, sans-serif' }}>
             {bilan.premier === bilan.total ? 'Ces notions reviendront plus tard, plus espacées.' : 'Les autres reviennent bientôt : c’est en les retrouvant plusieurs fois qu’elles restent.'}
           </p>
           <button type="button" autoFocus onClick={() => { if (!fini.current) { fini.current = true; onFini(); } }}

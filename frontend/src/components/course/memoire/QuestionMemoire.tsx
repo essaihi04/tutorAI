@@ -164,12 +164,12 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
 
   return (
     <div className="flex flex-col gap-3" style={{ fontFamily: 'system-ui, sans-serif' }}>
-      <p className="text-xs uppercase tracking-wide text-white/45">{ton}</p>
+      <p className="text-xs uppercase tracking-wide text-white/85">{ton}</p>
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 text-xl leading-snug md:text-2xl" style={{ fontFamily: CRAIE, color: '#fef3c7' }} dir="auto"><Formule t={question.prompt} /></p>
         {!fini && (
           <button type="button" onClick={() => lireEnonce(question)} title="Réécouter l’énoncé" aria-label="Réécouter l’énoncé"
-            className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-sm text-white/70 hover:bg-white/20">🔊</button>
+            className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-sm text-white/95 hover:bg-white/20">🔊</button>
         )}
       </div>
       {/* (20 novembre 2026) question de traduction : l'extrait du tableau du code génétique, sous l'énoncé */}
@@ -180,7 +180,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
       )}
       {passee && !fini ? (
         <div className="flex flex-col gap-3">
-          <p className="rounded-lg bg-white/5 px-3 py-2 text-sm text-white/60">⏭ Question passée : elle reviendra plus tard.</p>
+          <p className="rounded-lg bg-white/5 px-3 py-2 text-sm text-white/85">⏭ Question passée : elle reviendra plus tard.</p>
           {mode !== 'rappel' && question.attendu && (
             <div className="rounded-lg border border-amber-200/30 bg-amber-200/5 px-3 py-2">
               <p className="text-xs text-amber-100/70">Ce qu’il fallait retrouver :</p>
@@ -201,7 +201,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
             return (
               <button key={i} type="button" disabled={!!fini || attente || exclus.includes(i)}
                 onClick={() => void repondre(c, bonne === undefined ? null : bonne === i, i)}
-                className={`rounded-xl border px-4 py-2.5 text-left text-base transition ${montree ? 'border-emerald-300/70 bg-emerald-400/15 text-emerald-50' : exclus.includes(i) ? 'border-white/10 bg-white/5 text-white/30 line-through decoration-white/20' : 'border-white/20 bg-white/[0.06] hover:bg-white/[0.12]'} disabled:cursor-default`}
+                className={`rounded-xl border px-4 py-2.5 text-left text-base transition ${montree ? 'border-emerald-300/70 bg-emerald-400/15 text-emerald-50' : exclus.includes(i) ? 'border-white/10 bg-white/5 text-white/85 line-through decoration-white/20' : 'border-white/20 bg-white/[0.06] hover:bg-white/[0.12]'} disabled:cursor-default`}
                 style={{ fontFamily: CRAIE }} dir="auto">
                 <Formule t={c} />
               </button>
@@ -224,10 +224,10 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
           <p className="text-lg" style={{ fontFamily: CRAIE, color: '#fef3c7' }} dir="auto"><Formule t={question.attendu} /></p>
         </div>
       )}
-      {fini && question.explanation && <p className="text-sm text-white/70" dir="auto"><Formule t={question.explanation} /></p>}
+      {fini && question.explanation && <p className="text-sm text-white/95" dir="auto"><Formule t={question.explanation} /></p>}
       {!fini && !passee && !attente && (
         // discret : l'élève peut ne pas répondre ; noté passé (ni juste ni erreur), il peut y revenir avant de continuer
-        <button type="button" onClick={passer} className="self-start text-sm text-white/40 underline-offset-4 hover:text-white/80 hover:underline">Passer ⏭</button>
+        <button type="button" onClick={passer} className="self-start text-sm text-white/85 underline-offset-4 hover:text-white hover:underline">Passer ⏭</button>
       )}
       {fini && demo && demoOuverte === 'non' && !fini.passee && (
         <button type="button" onClick={() => setDemoOuverte('revoir')} className="self-start rounded-full bg-white/10 px-4 py-1.5 text-sm hover:bg-white/20">✍️ Revoir la démonstration</button>
