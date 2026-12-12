@@ -32,10 +32,10 @@ const DIX_N: Touche = { l: '×10ⁿ', t: '×10', titre: 'puissance de 10 : touch
 
 const UN_DEUX_TROIS: Record<'physique' | 'chimie' | 'maths' | 'svt', Touche[]> = {
   // ½ : énergies (½·C·u², ½·L·i²) ; ₘ ₚ ₑ ₓ ₛ : Uₘ, mₚ, mₑ… des sujets de physique
-  physique: [...EXPOSANTS, ...INDICES, DIX_N, '·', '×', '≈', FRACTION, RACINE, '½', 'ₘ', 'ₐ', 'ₜ', 'ₚ', 'ₑ', { l: 'ₓ', t: 'ₓ', v: ['ₛ', 'ₙ', 'ₒ'] }],
+  physique: [...EXPOSANTS, ...INDICES, DIX_N, '·', '×', '≈', FRACTION, RACINE, '½', 'ₘ', 'ₐ', 'ₜ', 'ₚ', 'ₑ', { l: 'ₓ', t: 'ₓ', v: ['ₛ', 'ₙ', 'ₒ'] }, { l: 'ᴬ', t: 'ᴬ', titre: 'nombre de masse (ᴬX)', v: ['ᴬ_Z X', 'ᶻ'] }],
   chimie: [...EXPOSANTS, ...INDICES, DIX_N, '·', '×', '≈', FRACTION, '<', '>', '≤', '≥', 'ₑ', 'ₐ', '½'],
   // ⁿ ₙ ₙ₊₁ : les suites ; ˣ : eˣ, 10ˣ ; ⁿ√ : racine n-ième (limites et continuité)
-  maths: [...EXPOSANTS, ...INDICES, 'ⁿ', 'ₙ', { l: 'ₙ₊₁', t: 'ₙ₊₁' }, 'ˣ', FRACTION, RACINE, { l: 'ⁿ√', t: `ⁿ√(${CURSEUR})`, v: ['∛'] }, { l: '|x|', t: `|${CURSEUR}|`, titre: 'valeur absolue, module' }, '≤', '≥', '×', '·'],
+  maths: [...EXPOSANTS, ...INDICES, 'ⁿ', 'ₙ', { l: 'ₙ₊₁', t: 'ₙ₊₁' }, 'ˣ', FRACTION, RACINE, { l: 'ⁿ√', t: `ⁿ√(${CURSEUR})`, v: ['∛'] }, { l: '|x|', t: `|${CURSEUR}|`, titre: 'valeur absolue, module' }, '≤', '≥', '×', '·', '½', { l: '√ seul', t: '√', titre: 'le signe racine seul' }, { l: 'xⁿ', t: `^(${CURSEUR})`, titre: 'puissance : x^(…) ; x^2 puis espace donne x²' }],
   svt: [...EXPOSANTS, ...INDICES, DIX_N, '·', '×', '≈', '%', FRACTION, '½', '¼', '¾', '≤', '≥', '→'],
 };
 
@@ -54,8 +54,9 @@ const CHIMIE: Touche[] = [{ l: '→', t: ' → ', v: [' ⇌ '] }, { l: '⇌', t:
   'pH', 'pKa', 'Ka', 'Ke', 'Qr', 'Qr,éq', 'K', 'xₘₐₓ', 'x_f', 'τ', 'σ', 'λ', 'Δ', { l: 'log', t: `log(${CURSEUR})` }];
 
 const MATHS: Touche[] = ['ℝ', 'ℕ', 'ℤ', 'ℚ', 'ℂ', '∈', '∉', '⊂', '∪', '∩', '∅', '∀', '∃', { l: '⇒', t: ' ⇒ ' }, { l: '⇔', t: ' ⇔ ' },
-  { l: 'lim', t: 'lim ', v: ['lim x→+∞ ', 'lim x→−∞ ', 'lim x→0⁺ '] }, { l: 'x→', t: 'x→' }, { l: '∞', t: '∞', v: ['+∞', '−∞'] }, '+∞', '−∞', '→', '↦', '±', { l: 'ln', t: `ln(${CURSEUR})`, v: [`ln|${CURSEUR}|`] }, { l: 'eˣ', t: 'e^(▮)', v: ['eˣ'] },
-  { l: '′', t: '′', v: ['″'] }, { l: 'f′(x)', t: 'f′(x)' }, '∫', '∘', 'i', { l: 'x̄', t: '\u0304', titre: 'barre (conjugué) sur la lettre qui précède' }, { l: 'arg', t: `arg(${CURSEUR})` }, { l: '[2π]', t: ' [2π]' }, '≡', { l: 'v⃗', t: '⃗', titre: 'flèche de vecteur sur la lettre qui précède' }, { l: ']a;b[', t: `]${CURSEUR} ; [` }];
+  { l: 'lim', t: 'lim ', v: ['lim x→+∞ ', 'lim x→−∞ ', 'lim x→0⁺ ', 'lim x→0⁻ ', 'lim n→+∞ '] }, { l: 'lim +∞', t: 'lim x→+∞ ', titre: 'limite en +∞' }, { l: 'lim −∞', t: 'lim x→−∞ ', titre: 'limite en −∞' }, { l: 'x→', t: 'x→' }, { l: '∞', t: '∞', v: ['+∞', '−∞'] }, '+∞', '−∞', '→', '↦', '±', { l: 'ln', t: `ln(${CURSEUR})`, v: [`ln|${CURSEUR}|`] }, { l: 'eˣ', t: 'e^(▮)', v: ['eˣ'] },
+  { l: '′', t: '′', v: ['″'] }, { l: 'f′(x)', t: 'f′(x)' }, '∫', '∘', 'i', { l: 'z̄', t: 'z̄', titre: 'conjugué de z', v: ['ā', 'b̄', 'z̄₁', 'z̄₂', '\u0304'] }, { l: 'x̄', t: '\u0304', titre: 'barre (conjugué) sur la lettre qui précède' }, { l: '|z|', t: `|${CURSEUR}|`, titre: 'module, valeur absolue' }, { l: 'arg', t: `arg(${CURSEUR})` }, { l: '[2π]', t: ' [2π]' }, '≡', { l: 'v⃗', t: '⃗', titre: 'flèche de vecteur sur la lettre qui précède' }, { l: ']a;b[', t: `]${CURSEUR} ; [`, titre: 'intervalle ouvert', v: [`[${CURSEUR} ; ]`, `[${CURSEUR} ; [`, `]${CURSEUR} ; ]`, ']−∞ ; ', ' ; +∞['] }, { l: '[a;b]', t: `[${CURSEUR} ; ]`, titre: 'intervalle fermé' },
+  { l: 'e^(iθ)', t: `e^(i${CURSEUR})`, titre: 'forme exponentielle', v: ['e^(iθ)', 'e^(iπ/2)', 'e^(iπ/3)', 'e^(iπ/4)', 'e^(iπ/6)'] }, { l: 'π/…', t: 'π/', v: ['π/2', 'π/3', 'π/4', 'π/6', '2π/3'] }];
 
 const SVT: Touche[] = ['ATP', 'ADP', 'Pi', 'NAD⁺', 'NADH,H⁺', 'FADH₂', 'O₂', 'CO₂', 'H₂O', 'C₆H₁₂O₆', 'Ca²⁺', 'H⁺', 'e⁻', { l: '→', t: ' → ' }, { l: '⇌', t: ' ⇌ ' },
   'ADN', 'ARNm', 'ARNt', "5′", "3′", { l: 'A–T', t: 'A–T' }, { l: 'C–G', t: 'C–G' }, { l: 'A–U', t: 'A–U' }, { l: '–', t: ' – ', titre: 'tiret entre deux acides aminés' },
@@ -69,7 +70,9 @@ const REDIGER_MATHS: Touche[] = [{ l: 'donc', t: ' donc ' }, { l: 'car', t: ' ca
 const REDIGER_SVT: Touche[] = [{ l: 'On remarque que', t: 'On remarque que ' }, { l: 'On constate que', t: 'On constate que ' }, { l: 'On en déduit que', t: 'On en déduit que ' },
   { l: 'augmente', t: ' augmente ' }, { l: 'diminue', t: ' diminue ' }, { l: 'reste constant', t: ' reste constant ' }, { l: 'de … à …', t: ` de ${CURSEUR} à ` },
   { l: 'en présence de', t: ' en présence de ' }, { l: 'en absence de', t: ' en absence de ' }, { l: 'car', t: ' car ' }, { l: 'donc', t: ' donc ' }, { l: 'ce qui montre que', t: ', ce qui montre que ' },
-  { l: 'Hypothèse :', t: 'Hypothèse : ' }, { l: 'grâce à', t: ' grâce à ' }];
+  { l: 'Hypothèse :', t: 'Hypothèse : ' }, { l: 'grâce à', t: ' grâce à ' },
+  // les petits mots de la phrase : l'élève compose sans le clavier du téléphone
+  ...['le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'et', 'est', 'par', 'dans', 'en', 'à', 'qui', 'se'].map(x => ({ l: x, t: ` ${x} ` }))];
 
 const ONGLETS: Record<Exclude<NomOnglet, '★'>, (m: Exclude<MatiereClavier, '' | 'physique-chimie'>) => Touche[]> = {
   '123': m => UN_DEUX_TROIS[m],
@@ -81,13 +84,25 @@ const ONGLETS: Record<Exclude<NomOnglet, '★'>, (m: Exclude<MatiereClavier, '' 
   Rédiger: m => (m === 'maths' ? REDIGER_MATHS : m === 'svt' ? REDIGER_SVT : REDIGER_SCIENCES),
 };
 
+/** Le pavé des chiffres, à côté des touches (11/12/2026, user : « aussi bien les numéros à côté ») : l'élève écrit un
+ *  calcul entier sans ouvrir le clavier du téléphone. Quatre colonnes ; la dernière ligne : =, la lettre la plus écrite
+ *  de la matière (appui long : les autres) et l'espace. */
+export function paveDe(m: MatiereClavier): Touche[] {
+  const lettre: Touche = m === 'maths' ? { l: 'x', t: 'x', v: ['y', 'n', 'z', 'f', 'u', 'a', 'b', 'k'] }
+    : m === 'chimie' ? { l: 'x', t: 'x', v: ['n', 'C', 'V', 'm', 'M', 't'] }
+    : m === 'svt' ? { l: '%', t: ' %', v: ['n', 'x', 'q'] }
+    : { l: 't', t: 't', v: ['x', 'u', 'i', 'q', 'v', 'T', 'E', 'm'] };
+  return ['7', '8', '9', '+', '4', '5', '6', { l: '−', t: '-', titre: 'moins' }, '1', '2', '3', { l: '/', t: '/', v: ['÷', ':'] },
+    '0', { l: ',', t: ',', v: ['.', ';'] }, '(', ')', { l: '=', t: ' = ', v: ['=', ' ≠ ', ' ≈ '] }, lettre, { l: 'espace', t: ' ', titre: 'espace', v: ['\n'] }];
+}
+
 /** La rangée fixe, au-dessus des onglets : les signes les plus écrits de la matière, comptés dans les réponses
  *  attendues de la banque d'exercices (1 838 questions) ; visibles quel que soit l'onglet ouvert. */
 export function frequentsDe(m: MatiereClavier): Touche[] {
   switch (m) {
     case 'physique': return ['·', '×', '⁻', '²', 'λ', 'τ', '≈', '₀'];
     case 'chimie': return ['×', '·', '⁻', '⁺', { l: '→', t: ' → ' }, { l: '⇌', t: ' ⇌ ' }, '≈', 'τ'];
-    case 'maths': return ['²', 'ₙ', '∞', { l: '√', t: `√(${CURSEUR})`, v: ['√'] }, { l: '⇔', t: ' ⇔ ' }, '→', '≤', '≥'];
+    case 'maths': return ['²', 'ₙ', { l: '∞', t: '∞', v: ['+∞', '−∞'] }, { l: '√', t: `√(${CURSEUR})`, v: ['√'] }, { l: 'a/b', t: `(${CURSEUR})/()`, v: ['/'] }, { l: 'ln', t: `ln(${CURSEUR})`, v: ['ln|▮|', 'e^(▮)'] }, { l: '⇔', t: ' ⇔ ' }, '∈'];
     case 'svt': return [{ l: '→', t: ' → ' }, '×', 'µ', '≈', '⁺', '₂', { l: '–', t: ' – ' }, '%'];
     default: return ['·', '×', '⁻', '²', '≈', { l: '→', t: ' → ' }, '≤', '≥'];
   }
@@ -131,7 +146,7 @@ export const CHAPITRES: Record<string, Touche[]> = {
   etat_equilibre: ['Qr', 'Qr,éq', 'Qr,i', 'K', 'τ', '[H₃O⁺]', 'CH₃COOH', 'CH₃COO⁻', '10^(−pH)', ' ⇌ ', 'pH', 'C·τ', '1 − τ', '[ ]'],
   acides_bases: ['Ke', 'pKe', 'Ka', 'pKa', 'pH', '[H₃O⁺]', '[HO⁻]', '10^(−pH)', '10^(pH − 14)', 'log', ' ⇌ ', 'H₃O⁺', 'HO⁻', 'V_BE', 'C_A', 'C_B', '×10⁻¹⁴'],
   // Mathématiques
-  limites_continuite: ['lim', 'x→', '+∞', '−∞', '0/0', '∞/∞', 'f(x)', 'f⁻¹', '√', 'ⁿ√', '∛', '[a ; b]', 'α', '∈', '≠', '<', '≤'],
+  limites_continuite: ['lim', 'x→', '+∞', '−∞', '0/0', '∞/∞', 'f(x)', 'f⁻¹', '√', 'ⁿ√', '∛', '[a ; b]', 'α', '∈', '≠', '<', '≤', 'ℝ'],
   derivation_etude_fonctions: ['f′(x)', 'f″(x)', '″', 'lim', 'x→', 'x₀', 'u′', 'v′', 'v²', '√', '+∞', '−∞', '≥ 0', '≤ 0', '↗', '↘', '(T) : y ='],
   suites_definition: ['uₙ', 'uₙ₊₁', 'u₀', 'u₁', 'vₙ', 'r', 'q', 'qⁿ', 'n', '+∞', 'lim', 'ℕ', '∀n ∈ ℕ', '≤', '≥', '⇒'],
   primitives: ['F(x)', 'F′(x)', 'f(x)', '+ k', '½', 'k ∈ ℝ', 'xⁿ⁺¹', 'n + 1', 'u′', '√', 'sin', 'cos', '∫', '∈', 'ℝ'],
@@ -200,8 +215,41 @@ export function pisteSansReponse(p: string, m: MatiereClavier): boolean {
   return true;
 }
 
-/** Les touches de « ★ » : pistes de la question (filtrées), puis la famille du chapitre, sans doublon, 24 au plus. */
-export function touchesQuestion(pistes: string[], chapitre: string, m: MatiereClavier): Touche[] {
+// ── SVT : les mots pour construire la phrase (11/12/2026, user : « les mots pour créer des phrases selon la question ») ──
+const MOTS_VIDES = new Set(('alors ainsi apres après aussi autre autres avant avec avoir cette celle celui ceux chaque chez comme comment dans depuis deux dont donc elle elles entre '
+  + 'etre être fait faire leur leurs lors lorsque mais meme même moins notre nous quand quel quelle quelles quels quoi sans selon sera soit sont sous suivant suivante suivants suivantes '
+  + 'tous tout toute toutes trois très tres votre vous pour pourquoi plus puis peut peuvent partir '
+  + 'analyser analysez calculer calculez citer citez comparer comparez completer compléter complétez conclure decrire décrire décrivez deduire déduire déduisez definir définir définissez '
+  + 'degager dégager dégagez determiner déterminer déterminez donner donnez expliquer expliquez exploiter exploitant exploitez identifier identifiez indiquer indiquez interpreter interpréter '
+  + 'interprétez justifier justifiez montrer montrez nommer nommez preciser préciser précisez proposer proposez relever relevez repondre répondre répondez representer représenter '
+  + 'resumer résumer utilisant utiliser utilisez basant aide question questions reponse réponse réponses donnees données resultats résultats connaissances exercice').split(' '));
+const propre = (x: string) => x.replace(/\$[^$]*\$/g, ' ').replace(/[*_#`>|]/g, ' ').replace(/\s+/g, ' ');
+const utile = (w: string) => /[A-Z][A-Z0-9₀-₉]|[A-Za-z][₀-₉]/.test(w) || (w.length >= 5 && !MOTS_VIDES.has(w.toLowerCase()));
+const minuscule = (w: string) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
+
+/** Les mots de l'énoncé qui servent à écrire la réponse : « document 2 »,
+ *  puis les mots seuls, dans l'ordre de la question. Ce sont les mots de la QUESTION : ils ne donnent jamais la réponse. Dix au plus. */
+export function motsDeLEnonce(enonce: string, max = 10): string[] {
+  const t = propre(enonce || '');
+  const out: string[] = [];
+  const vus = new Set<string>();
+  const ajouter = (x: string) => { const c = x.toLowerCase(); if (!vus.has(c) && out.length < max) { vus.add(c); out.push(x); } };
+  for (const m of t.matchAll(/\b(documents?|figures?|tableau|graphe|courbe)\s+(\d+|[a-c])\b/gi)) ajouter(`${m[1].toLowerCase()} ${m[2]}`);
+  const lettres = "A-Za-zÀ-ÿ0-9₀-₉⁺⁻'’-";
+  for (const w of t.split(new RegExp(`[^${lettres}]+`))) {
+    const x = w.replace(/^['’-]+|['’-]+$/g, '').replace(/^[ldLD]['’]/, '');
+    if (x && utile(x) && !/^(documents?|figures?)$/i.test(x)) ajouter(minuscule(x));
+  }
+  return out;
+}
+
+/** Les liaisons de la phrase de SVT, à portée de main dans « ★ » (les autres sont dans « Rédiger »). */
+const LIAISONS_SVT: Touche[] = [{ l: 'On constate que', t: 'On constate que ' }, { l: 'augmente', t: ' augmente ' }, { l: 'diminue', t: ' diminue ' }, { l: 'donc', t: ' donc ' },
+  { l: 'car', t: ' car ' }, { l: 'D’après le', t: 'D’après le ' }, { l: 'ce qui montre que', t: ', ce qui montre que ' }];
+
+/** Les touches de « ★ » : pistes de la question (filtrées), [SVT : les mots de l'énoncé et les liaisons de la phrase],
+ *  puis la famille du chapitre, sans doublon, 24 au plus (32 en SVT). */
+export function touchesQuestion(pistes: string[], chapitre: string, m: MatiereClavier, enonce = ''): Touche[] {
   const vus = new Set<string>();
   const out: Touche[] = [];
   const ajouter = (t: Touche) => {
@@ -210,9 +258,10 @@ export function touchesQuestion(pistes: string[], chapitre: string, m: MatiereCl
     vus.add(cle); out.push(t);
   };
   pistes.filter(p => pisteSansReponse(p, m)).forEach(p => ajouter(p.trim()));
+  if (m === 'svt') { motsDeLEnonce(enonce).forEach(x => ajouter({ l: x, t: ` ${x} ` })); LIAISONS_SVT.forEach(ajouter); }
   (CHAPITRES[chapitreDe(chapitre)] || []).forEach(ajouter);
   if (!out.length) touchesDe(m === 'maths' ? 'Maths' : m === 'svt' ? 'SVT' : m === 'physique' ? 'Grec' : 'Chimie', m).slice(0, 18).forEach(ajouter);
-  return out.slice(0, 24);
+  return out.slice(0, m === 'svt' ? 32 : 24);
 }
 
 // ── Insertion au curseur, gabarits ──────────────────────────────────────────────────────────────────────────────
@@ -312,3 +361,56 @@ export function miseEnFormeChimieTout(texte: string): string {
 
 /** La mise en forme automatique vaut pour la chimie et la SVT (formules, ions, molécules du programme). */
 export const formulesAuto = (m: MatiereClavier) => m === 'chimie' || m === 'svt';
+
+// ── Maths et physique : la saisie directe au clavier de l'ordinateur ou du téléphone ────────────────────────────
+const GRECS: Record<string, string> = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', theta: 'θ', lambda: 'λ', tau: 'τ', omega: 'ω', Omega: 'Ω', phi: 'φ', sigma: 'σ', rho: 'ρ', pi: 'π' };
+const INDICES_MOTS: Record<string, string> = { n: 'ₙ', 'n+1': 'ₙ₊₁', 'n-1': 'ₙ₋₁', 'n+2': 'ₙ₊₂', max: 'ₘₐₓ', m: 'ₘ', e: 'ₑ', p: 'ₚ' };
+const SEUL = '[A-Za-zÀ-ÿ]';
+
+/** « x^2 » → « x² », « u_n » → « uₙ », « u_(n+1) » → « uₙ₊₁ », « <= » → « ≤ », « => » → « ⇒ », « <=> » → « ⇔ »,
+ *  « -> » → « → », « +inf » → « +∞ », « sqrt(x) » → « √(x) », « pi » → « π », « lambda » → « λ ». */
+export function formuleMaths(mot: string): string {
+  if (!mot) return mot;
+  let s = mot.replace(/<=>/g, '⇔').replace(/=>/g, '⇒').replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/->/g, '→').replace(/!=/g, '≠');
+  s = s.replace(/\^\(([+\-−]?\d+)\)|\^([+\-−]?\d+)/g, (_, a?: string, b?: string) => sup(a || b || ''));
+  s = s.replace(new RegExp(`\\^([nx])(?!${SEUL})`, 'g'), (_, c: string) => (c === 'n' ? 'ⁿ' : 'ˣ'));
+  // « u_(n+1) » avec ses parenthèses (« u_n+1 » reste uₙ+1) ; « (u_n) » garde sa parenthèse
+  s = s.replace(new RegExp(`_\\((n[+-][12]|max|\\d+|[nmep])\\)|_(max|\\d+|[nmep])(?!${SEUL})`, 'g'), (tout: string, a?: string, b?: string) => { const i = a || b || ''; return INDICES_MOTS[i] ?? (/^\d+$/.test(i) ? sub(i) : tout); });
+  s = s.replace(new RegExp(`(^|[^A-Za-zÀ-ÿ])inf(?!${SEUL})`, 'g'), '$1∞').replace(/-∞/g, '−∞');
+  s = s.replace(/sqrt/g, '√');
+  s = s.replace(new RegExp(`(^|[^A-Za-zÀ-ÿ])(${Object.keys(GRECS).join('|')})(?!${SEUL})`, 'g'), (_, a: string, g: string) => a + GRECS[g]);
+  return s;
+}
+
+/** Les raccourcis de flèche de la chimie : « -> » → « → », « <=> » → « ⇌ ». */
+const flechesChimie = (mot: string) => mot.replace(/<=>/g, '⇌').replace(/(^|[^⁻-])->/g, '$1→');
+
+/** La mise en forme à la frappe vaut pour toutes les matières connues (maths et physique : exposants, indices, signes). */
+export const saisieDirecte = (m: MatiereClavier) => m !== '';
+
+/** Après une frappe : le mot qui vient de se terminer est mis en forme selon la matière. */
+export function miseEnForme(nouveau: string, curseur: number, m: MatiereClavier): { valeur: string; curseur: number } {
+  if (formulesAuto(m)) {
+    const r = miseEnFormeChimie(nouveau, curseur);
+    return mettreLeMot(r.valeur, r.curseur, flechesChimie);
+  }
+  return m ? mettreLeMot(nouveau, curseur, formuleMaths) : { valeur: nouveau, curseur };
+}
+function mettreLeMot(nouveau: string, curseur: number, f: (mot: string) => string): { valeur: string; curseur: number } {
+  const tape = nouveau[curseur - 1];
+  if (!tape || !/[\s,;:)]/.test(tape)) return { valeur: nouveau, curseur };
+  const avant = nouveau.slice(0, curseur - 1);
+  const debutMot = Math.max(avant.lastIndexOf(' '), avant.lastIndexOf('\n'), avant.lastIndexOf('\t')) + 1;
+  const mot = avant.slice(debutMot);
+  const forme = f(mot);
+  if (!mot || forme === mot) return { valeur: nouveau, curseur };
+  return { valeur: nouveau.slice(0, debutMot) + forme + nouveau.slice(curseur - 1), curseur: curseur + forme.length - mot.length };
+}
+
+/** Le texte entier mis en forme selon la matière (au moment d'envoyer). */
+export function miseEnFormeTout(texte: string, m: MatiereClavier): string {
+  if (!m) return texte;
+  const f = formulesAuto(m) ? flechesChimie : formuleMaths;
+  const t = formulesAuto(m) ? miseEnFormeChimieTout(texte) : texte;
+  return t.split(/(\s+)/).map((x, k) => (k % 2 ? x : f(x))).join('');
+}

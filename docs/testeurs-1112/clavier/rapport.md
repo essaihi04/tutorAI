@@ -199,3 +199,73 @@ Mêmes questions que les images « avant » : maths suites q2, physique RC q2, c
   relire par un prof. Au téléphone la grille peut défiler dans le panneau quand l'onglet a beaucoup de touches.
 - `ā` précomposé : le clavier pose une barre combinante (x̄) ; si le corrigé compare au caractère près, ce sera
   différent (la correction par le modèle de langue n'est pas gênée).
+
+---
+
+## Suite du 12/12/2026 — le clavier dans l'application réelle
+
+Branche `claude/clavier-restes-7303b7`. Rien n'est fusionné dans `main`, rien sur `prod-gel-ouverture`, rien de déployé.
+
+### Demandes de l'utilisateur pendant le travail
+
+1. « Aussi bien les numéros à côté » : un pavé de chiffres à côté des touches.
+2. « Le champ de la réponse doit être visible et l'élève voit ce qu'il écrit », téléphone et ordinateur, dans les deux sens.
+3. L'écriture se voit **seulement dans le champ du sujet** (un petit écran dans le clavier a été essayé puis retiré à sa demande).
+4. « Pour SVT aussi les mots pour créer des phrases selon la question ».
+
+### Ce qui a changé
+
+- **Chiffres à côté des touches** : pavé 0-9, + − / , ( ) =, la lettre la plus écrite de la matière (x, t…) et l'espace. Bouton « 0-9 » pour le ranger (rangé d'office en SVT, où l'on écrit surtout des mots).
+- **Le champ toujours visible** : à l'ouverture du clavier et à chaque touche, la page se cale pour que le champ soit juste au-dessus du clavier. Téléphone debout : mode compact (question + champ en haut, clavier en bas). Examens : le clavier est maintenant **sous** le champ (il était au-dessus et poussait le champ hors de l'écran) ; téléphone couché : clavier à droite, champ à gauche.
+- **Téléphone** : quand notre clavier est ouvert, celui du téléphone ne monte plus par-dessus ; la touche « abc » referme le nôtre et rend celui du téléphone pour écrire des lettres.
+- **Exposants et indices lisibles** : « x » blanc, exposant ou indice en jaune, gras, plus gros ; l'onglet « 123 » s'appelle « x² x₁ ».
+- **Maths et physique** : symboles ajoutés ½, z̄, ā, √ seul, ᴬ ; intervalles, limites en ±∞, e^(iθ), π/2… ; rangée fixe des maths refaite (x², xₙ, ∞, √, fraction, ln, ⇔, ∈). **Saisie directe** : taper `x^2`, `u_n`, `u_(n+1)`, `<=`, `=>`, `<=>`, `->`, `+inf`, `sqrt`, `pi`, `lambda` donne x², uₙ, uₙ₊₁, ≤, ⇒, ⇔, →, +∞, √, π, λ. En chimie, `->` et `<=>` donnent → et ⇌.
+- **SVT** : les mots de la question (« document 2 », « nucléotides », « ARNm »…) et les liaisons de la phrase (« On constate que », « augmente », « donc », « car »…) sont dans « ★ » ; les petits mots (le, la, de, et…) dans « Rédiger ».
+- **Examens** : le bouton « ⌨ Symboles » était gris, en 12 px, et sortait de l'écran sur téléphone : il est visible et tient sur la ligne. Texte du champ : 14 → 16 px.
+- **« Ma copie »** : une touche à gabarit (fraction, racine) écrivait le signe « ▮ » dans la copie : corrigé.
+
+### Compilation
+
+- `npx tsc -b` : propre. `npm run build` : réussi. `eslint` : propre sur les fichiers du clavier (le dépôt entier compte 464 problèmes dans d'autres fichiers, non touchés).
+- `tests/clavier.test.mjs` : 9 / 9. Les autres tests du frontend passent, sauf `syllable-envelope` qui lit des audios absents de cette copie de travail (audios exclus pour la place disque).
+
+### Vrais écrans (serveur local, vraies pages, vraie réponse écrite au clavier)
+
+Tailles : téléphone couché 724×350, téléphone debout 390×780 (tactiles), ordinateur 1366×768.
+Une réponse par matière, écrite avec les touches de l'écran ; « lettres » = caractères qui ne sont sur aucune touche (mots français).
+
+| Écran | Matières | Couché | Debout | Ordinateur |
+|---|---|---|---|---|
+| Exercice (page réelle `/dev/exercices/…`) | maths, physique, chimie, SVT | ✔ | ✔ | ✔ |
+| « Ma copie » | maths | ✔ | ✔ | ✔ |
+| Examen (page réelle, serveur simulé) | maths, SVT | ✔ | ✔ | ✔ (maths, physique, SVT) |
+
+✔ = réponse écrite fidèlement, champ visible à 100 % à la fin, aucun symbole introuvable, plus petit texte 15 px, plus petite touche 36 px (couché) ou 38-40 px, pavé entier à l'écran. Sur la page d'exercice la question est visible à 100 % aussi.
+
+Sur téléphone, les réponses de physique et de chimie s'écrivent **entièrement** avec notre clavier (0 lettre au clavier du téléphone) ; en maths il reste les mots (« est décroissante » : 12 à 19 lettres), en SVT 14 lettres.
+
+| | Téléphone couché | Téléphone debout | Ordinateur |
+|---|---|---|---|
+| Exercice maths | ![](images/reel_exercice_maths_tel_paysage.jpg) | ![](images/reel_exercice_maths_tel_debout.jpg) | ![](images/reel_exercice_maths_ordi.jpg) |
+| Exercice physique | ![](images/reel_exercice_physique_tel_paysage.jpg) | ![](images/reel_exercice_physique_tel_debout.jpg) | ![](images/reel_exercice_physique_ordi.jpg) |
+| Exercice chimie | ![](images/reel_exercice_chimie_tel_paysage.jpg) | ![](images/reel_exercice_chimie_tel_debout.jpg) | ![](images/reel_exercice_chimie_ordi.jpg) |
+| Exercice SVT | ![](images/reel_exercice_svt_tel_paysage.jpg) | ![](images/reel_exercice_svt_tel_debout.jpg) | ![](images/reel_exercice_svt_ordi.jpg) |
+| Ma copie (maths) | ![](images/reel_copie_maths_tel_paysage.jpg) | ![](images/reel_copie_maths_tel_debout.jpg) | ![](images/reel_copie_maths_ordi.jpg) |
+| Examen maths | ![](images/reel_examen_maths_tel_paysage.jpg) | ![](images/reel_examen_maths_tel_debout.jpg) | — |
+| Examen SVT | ![](images/reel_examen_svt_tel_paysage.jpg) | ![](images/reel_examen_svt_tel_debout.jpg) | — |
+
+Les images « avant » sont celles du haut de ce rapport (banc du premier passage). L'image `reel_examen_svt_tel_paysage` date d'avant la mise du clavier à droite.
+
+### Leurres de SVT à relire par un prof
+
+`leurres_svt.md` (même dossier) : 366 questions de SVT, avec pour chacune les aides et les pièges que la rangée « ★ » montre, et les pistes refusées par le clavier. Bilan : 3 630 aides et 745 pièges montrés, 493 pistes refusées.
+À regarder en premier : des **aides** qui sont presque la réponse (« affirmation fausse », « 30,5 kJ », « régénéré en permanence ») ; en maths aussi, des pistes préparées comme « (uₙ − 2)² » ou « −uₙ² + 4uₙ − 4 » passent le filtre.
+
+### Ce qui n'a PAS été vérifié
+
+- **Un vrai téléphone.** Le clavier du téléphone n'est pas simulé. Le point à essayer sur un vrai appareil avant toute mise en ligne : notre clavier ouvert empêche celui du téléphone de monter (`inputMode="none"`) et « abc » le rend. Si un téléphone se comporte autrement, l'élève pourrait ne pas pouvoir écrire de lettres.
+- **Lecteur de cours** (questions des diapositives) et **mémoire** : non ouverts dans le navigateur ; ils utilisent le même champ et le même clavier flottant que la page d'exercice. Les cours de maths et de SVT n'ont presque pas de question à réponse libre dans le lecteur.
+- **Mode libre** : la carte « réponse écrite » n'y est jamais ouverte (la page ne garde que QCM et vrai/faux) ; l'élève écrit dans la barre du bas, qui n'a pas le clavier de symboles. Non modifié : une autre session travaille sur le mode libre.
+- **Gestes en maths** : les 48 réponses du premier passage n'ont pas été rejouées ; pas de nouveau chiffre à mettre en face de 309.
+- Examens : serveur simulé (une question par matière), pas de vrai sujet ; la correction par le serveur n'est pas testée.
+- Captures « avant » sur l'application réelle : non prises.

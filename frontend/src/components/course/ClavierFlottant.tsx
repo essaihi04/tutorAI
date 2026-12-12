@@ -1,6 +1,7 @@
 import { fetchEleve } from '../../services/api';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Touches, TouchesAction } from './ClavierScientifique';
+import { estTactile, montrerLeChamp } from './clavierVue';
 import { agirDansLeChamp, insererAuCurseur, type ActionClavier } from './clavierChamp';
 import { changer, clavier, etatClavier, HAUTEUR_TELEPHONE_VH, useClavier, type CleSuggestions } from './clavierFlottantEtat';
 import type { MatiereClavier } from './clavierTouches';
@@ -16,6 +17,8 @@ import type { MatiereClavier } from './clavierTouches';
  *    sinon demandées au serveur (`/course-player/clavier-suggestions`, Claude Haiku, filtrées), gardées dans le navigateur.
  *    (11/12/2026) Elles vont dans l'onglet « ★ », avec la famille de symboles du chapitre (`clavierTouches.ts`) ; la
  *    piste qui écrirait une relation entière n'y entre pas. ◀ ▶ ⌫ en haut du panneau.
+ *    À côté des touches, le pavé des chiffres ; l'écriture se voit dans le champ du sujet, gardé visible ; sur téléphone,
+ *    « abc » range ce clavier et rend celui du téléphone (les deux ne sont jamais ouverts ensemble).
  *
  * Un seul état pour tout le lecteur (diapositives, blocs, rappels) : un petit magasin, lu avec `useSyncExternalStore`.
  */
@@ -83,6 +86,13 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
     window.addEventListener('keydown', echap);
     return () => window.removeEventListener('keydown', echap);
   }, [e.ouvert]);
+  // le clavier vient de s'ouvrir (ou un autre champ est pris) : le champ où l'on écrit reste visible, au-dessus de lui
+  const idChamp = e.champ?.id;
+  useEffect(() => {
+    if (!e.ouvert) return;
+    const minuteur = window.setTimeout(() => montrerLeChamp(etatClavier().champ?.ref.current || null), 320);
+    return () => window.clearTimeout(minuteur);
+  }, [e.ouvert, idChamp]);
   const glisse = useRef<{ x: number; y: number } | null>(null);
   const [decale, setDecale] = useState(0);
   const taper = useCallback((t: string) => {
@@ -95,6 +105,12 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
     if (c) agirDansLeChamp(c.ref.current, c.lire(), a, c.poser);
   }, []);
   const pistes = usePistes(e.champ?.suggestions, e.matiere);
+  /** « abc » : notre clavier se range, celui du téléphone revient dans le même champ */
+  const lettres = useCallback(() => {
+    const c = etatClavier().champ?.ref.current;
+    clavier.fermer();
+    if (c) { c.blur(); window.setTimeout(() => c.focus(), 60); }
+  }, []);
   const etroit = typeof window !== 'undefined' && window.innerWidth < 640;
   const court = typeof window !== 'undefined' && window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
   // juste au-dessus de la barre du bas du lecteur (elle tient sur une ou deux lignes) : jamais sur ses boutons
@@ -129,18 +145,18 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
         onPointerMove={ev => { const g = glisse.current; if (g) setDecale(Math.max(0, ev.clientX - g.x)); }}
         onPointerUp={ev => { const g = glisse.current; glisse.current = null; setDecale(0); if (g && ev.clientX - g.x > 70) clavier.fermer(); }}
         onPointerCancel={() => { glisse.current = null; setDecale(0); }}>
-        <span className="text-[15px] text-amber-100 court:hidden">⌨ Clavier</span>
-        <div onPointerDown={ev => ev.stopPropagation()}><TouchesAction onAction={agir} desactive={!e.champ} /></div>
+        <span className="min-w-0 flex-1 truncate text-[15px] text-amber-100 court:hidden">⌨ Clavier</span>
+        <div onPointerDown={ev => ev.stopPropagation()}><TouchesAction onAction={agir} desactive={!e.champ} onLettres={estTactile() ? lettres : undefined} /></div>
         <button type="button" onClick={clavier.fermer} onPointerDown={ev => ev.stopPropagation()} aria-label="Fermer le clavier"
-          className="ml-auto min-h-[36px] min-w-[36px] rounded-lg text-xl text-white/60 hover:bg-white/10">×</button>
+          className="min-h-[36px] min-w-[36px] shrink-0 rounded-lg text-xl text-white/60 hover:bg-white/10">×</button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2 court:p-1.5">
         {!e.champ && <p className="mb-2 text-[15px] text-white/55 court:hidden">Touche un champ de réponse : le clavier y écrira.</p>}
-        <Touches matiere={e.matiere} chapitre={e.chapitre} pistes={pistes} question={e.champ ? `${e.champ.id}|${e.champ.suggestions?.slide_id || ''}` : ''} onTaper={taper} desactive={!e.champ} maxQuestion={court ? 12 : 24} />
+        <Touches matiere={e.matiere} chapitre={e.chapitre} pistes={pistes} question={e.champ ? `${e.champ.id}|${e.champ.suggestions?.slide_id || ''}` : ''} enonce={e.champ?.suggestions?.enonce || ''} onTaper={taper} desactive={!e.champ} maxQuestion={court ? 12 : 24} />
       </div>
     </aside>
   );
 }
 
-/** La largeur du panneau à droite : sur téléphone en paysage un peu plus large (six touches de front), car la hauteur manque. */
-function largeurPanneau(court: boolean) { return court ? 'min(330px, 46vw)' : 'min(360px, 34vw)'; }
+/** La largeur du panneau à droite : les touches et, à côté, le pavé des chiffres ; sur téléphone en paysage la moitié de l'écran. */
+function largeurPanneau(court: boolean) { return court ? 'min(372px, 51.5vw)' : 'min(440px, 38vw)'; }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formuleChimique, miseEnFormeChimie, miseEnFormeChimieTout, inserer, pisteSansReponse, touchesQuestion, chapitreDe, matiereDuClavier, ongletsDe, texteDe } from '../src/components/course/clavierTouches.ts';
+import { formuleChimique, miseEnFormeChimie, miseEnFormeChimieTout, inserer, pisteSansReponse, touchesQuestion, chapitreDe, matiereDuClavier, ongletsDe, texteDe,
+  formuleMaths, miseEnForme, miseEnFormeTout, motsDeLEnonce, paveDe, touchesDe, frequentsDe } from '../src/components/course/clavierTouches.ts';
 
 test('chimie : indices et charges posés seuls', () => {
   const cas = {
@@ -56,4 +57,46 @@ test('la mise en forme ne gêne pas la lecture du nombre par la correction', asy
   assert.equal(lireNombre(miseEnFormeChimieTout('[H3O+] = Ke/[HO-] = 5,0×10^-12 mol·L-1')), 5e-12);
   assert.equal(lireNombre(miseEnFormeChimieTout('C = 2,0e-3 mol/L')), 0.002);
   assert.equal(lireNombre(inserer('[HO⁻] = 4,0 ', 12, 12, '×10').valeur + '⁻¹²'), 4e-12);
+});
+
+test('maths et physique : la saisie directe met les exposants, les indices et les signes', () => {
+  const cas = {
+    'x^2': 'x²', '10^-3': '10⁻³', 'e^x': 'eˣ', 'q^n': 'qⁿ', 'u_n': 'uₙ', 'u_(n+1)': 'uₙ₊₁', 'u_0': 'u₀', 'x_max': 'xₘₐₓ', '(u_n)': '(uₙ)', 'x<=3': 'x≤3', 'x>=0': 'x≥0',
+    '<=>': '⇔', '=>': '⇒', 'x->+inf': 'x→+∞', '-inf': '−∞', '!=': '≠', 'sqrt(x+1)': '√(x+1)', '2pi': '2π', 'pi/2': 'π/2', 'lambda': 'λ', 'T_0=2pi*sqrt(LC)': 'T₀=2π*√(LC)',
+    // ce qui ne bouge pas : « u_n+1 » reste uₙ+1 (ambigu), les indices en lettres (u_C, x_f), les mots
+    'u_n+1': 'uₙ+1', 'u_C': 'u_C', 'x_f': 'x_f', 'information': 'information', 'pipette': 'pipette', 'inférieur': 'inférieur', 'donc': 'donc',
+  };
+  for (const [a, b] of Object.entries(cas)) assert.equal(formuleMaths(a), b, a);
+  const v = 'lim x->+inf ';
+  assert.deepEqual(miseEnForme(v, v.length, 'maths'), { valeur: 'lim x→+∞ ', curseur: 9 });
+  assert.equal(miseEnFormeTout('u_(n+1) <= u_n donc (u_n) décroissante', 'maths'), 'uₙ₊₁ ≤ uₙ donc (uₙ) décroissante');
+  // la chimie garde ses formules et gagne ses flèches ; sans matière rien ne bouge
+  assert.equal(miseEnFormeTout('CH3COOH + H2O <=> CH3COO- + H3O+', 'chimie'), 'CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺');
+  const c = 'Cu2+ + 2e- -> ';
+  assert.equal(miseEnForme(c, c.length, 'chimie').valeur, 'Cu2+ + 2e- → ');
+  assert.equal(miseEnFormeTout('x^2 <= 3', ''), 'x^2 <= 3');
+});
+
+test('le pavé des chiffres et les symboles qui manquaient', () => {
+  for (const m of ['maths', 'physique', 'chimie', 'svt', '']) {
+    const p = paveDe(m).map(texteDe);
+    for (const c of '0123456789') assert.ok(p.includes(c), `${m} ${c}`);
+    assert.equal(p.length, 19);
+    assert.ok(p.includes(',') && p.includes('(') && p.includes(')') && p.includes(' '));
+  }
+  const maths = [...touchesDe('123', 'maths'), ...touchesDe('Maths', 'maths'), ...frequentsDe('maths')];
+  const tout = t => (typeof t === 'string' ? [t] : [t.t, ...(t.v || [])]);
+  const ecrits = maths.flatMap(tout);
+  for (const s of ['½', '√', 'z̄', 'ā', '∛', 'ℝ', '∈', '+∞', '−∞']) assert.ok(ecrits.includes(s), s);
+  assert.ok(touchesDe('123', 'physique').flatMap(tout).includes('ᴬ'));
+});
+
+test('SVT : les mots de la question deviennent des touches, sans la réponse', () => {
+  const mots = motsDeLEnonce("En exploitant le document 2, décrivez l'évolution de la consommation de dioxygène par les mitochondries après l'ajout d'ADP.");
+  assert.deepEqual(mots.slice(0, 4), ['document 2', 'évolution', 'consommation', 'dioxygène']);
+  assert.ok(mots.includes('ADP') && !mots.includes('décrivez') && !mots.includes('exploitant'));
+  const q = touchesQuestion(['codon'], 'svt_ch4_relation_gene_proteine', 'svt', "Expliquez la relation entre la séquence de l'ARNm et celle du polypeptide.").map(texteDe);
+  assert.ok(q.includes(' séquence ') && q.includes(' polypeptide ') && q.includes('On constate que ') && q.includes(' donc '));
+  // les autres matières n'ont pas les mots de l'énoncé
+  assert.ok(!touchesQuestion([], 'phys_ch6_dipole_RC', 'physique', 'Calculer la constante de temps.').map(texteDe).includes(' constante '));
 });

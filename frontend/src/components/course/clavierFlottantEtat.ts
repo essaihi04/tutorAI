@@ -31,6 +31,7 @@ let etat: Etat = { ouvert: false, champ: null, matiere: '', hotes: 0, chapitre: 
 const abonnes = new Set<() => void>();
 export const changer = (e: Partial<Etat>) => { etat = { ...etat, ...e }; abonnes.forEach(f => f()); };
 const champs = new Map<number, ChampActif>();
+
 let compteur = 0;
 
 export const clavier = {
@@ -84,8 +85,9 @@ export function useChampClavier(ref: RefObject<Champ | null>, valeur: string, po
 /** L'état courant, hors rendu (dans un gestionnaire d'événement). */
 export const etatClavier = (): Etat => etat;
 
-/** Sur téléphone, le clavier se pose en bas, sur toute la largeur, sur cette hauteur (vh) : le tableau remonte d'autant. */
-export const HAUTEUR_TELEPHONE_VH = 40;
+/** Sur téléphone, le clavier se pose en bas, sur toute la largeur, sur cette hauteur (vh) : le tableau remonte d'autant.
+ *  (11/12/2026 : 50, avec le pavé des chiffres ; le clavier du téléphone ne s'ouvre plus en même temps.) */
+export const HAUTEUR_TELEPHONE_VH = 54;
 /** La hauteur que le clavier ouvert prend en bas sur téléphone (px), 0 ailleurs. */
 export function hauteurClavierTelephone(ouvert: boolean): number {
   if (!ouvert || typeof window === 'undefined' || window.innerWidth >= 640) return 0;
@@ -96,18 +98,22 @@ export function hauteurClavierTelephone(ouvert: boolean): number {
 export function largeurClavier(ouvert: boolean): number {
   if (!ouvert || typeof window === 'undefined' || window.innerWidth < 640) return 0;
   const court = window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
-  return (court ? Math.min(330, window.innerWidth * 0.46) : Math.min(360, window.innerWidth * 0.34)) + 16;
+  return (court ? Math.min(372, window.innerWidth * 0.515) : Math.min(440, window.innerWidth * 0.38)) + 16;
 }
 
+/** Téléphone debout (écran étroit) : le clavier se pose en bas, sur toute la largeur. */
+export const useEcranEtroit = () => useEcran('(max-width: 639px)');
+
 /** Téléphone en paysage (la hauteur manque) : même règle que la variante `court:` de Tailwind. */
-export function useEcranCourt(): boolean {
-  const requete = '(max-height: 520px) and (orientation: landscape)';
+export const useEcranCourt = () => useEcran('(max-height: 520px) and (orientation: landscape)');
+
+function useEcran(requete: string): boolean {
   const [court, setCourt] = useState(() => typeof window !== 'undefined' && window.matchMedia(requete).matches);
   useEffect(() => {
     const mq = window.matchMedia(requete);
     const suivre = () => setCourt(mq.matches);
     mq.addEventListener('change', suivre);
     return () => mq.removeEventListener('change', suivre);
-  }, []);
+  }, [requete]);
   return court;
 }
