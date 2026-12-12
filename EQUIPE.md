@@ -38,7 +38,7 @@ la personne qui l'a commencé. L'historique plus ancien (jusqu'au 9 décembre) e
 | `cours-ache-moustique` | `b581ef2be` | fini sauf voix ; non fusionné, non déployé |
 | `testeurs-baguette-clavier` | `a4d91540a` (wip) | clavier + flèche maths finis ; flèche physique / chimie-SVT en cours |
 | `libre-choix-diapo` | `58b0c6753` | mode libre fini et testé + dessins du tableau du tuteur (schéma du catalogue, courbe calculée) ; rejeu à refaire ; non fusionné |
-| `claude/clavier-restes-7303b7` | `17414f1a7` | clavier refait, compilé ; vrais écrans en cours |
+| `claude/clavier-restes-7303b7` | `4229a3c69` | clavier refait ; vraie page d'exercice validée (4 matières, 3 tailles) ; « Ma copie » et examens en cours ; non fusionné |
 | `cours-svt4-nationaux-realisme` | `82465958e` | Blackfan 2022 N et amélogénèse 2024 N refaits ; « ancien examen » pas mis à jour ; non fusionné (recouvre `national.html` du moustique) |
 | `cours-pc-nationaux-realisme` | — | worktree `C:\Users\HP\wt-pc-nationaux`, aucun commit encore (audit en cours) |
 | `sauvegarde/agent-a70cfb-5dec` | `c099cdf78` | **locale seulement**, commit sauvé d'un worktree supprimé, à examiner |
@@ -217,6 +217,7 @@ Reprendre en local, un par un, le travail de 4 agents cloud du compte équipe ar
   - `npm run dev` dans frontend (port 5173), très lent sur ce PC (24 s la première page).
   - Mode libre : la carte « réponse écrite » n'est jamais ouverte (LearningSession ignore `forme=ecrit`), l'élève écrit dans la barre, qui n'a pas le clavier de symboles — non touché.
 - **Comment vérifier** : `cd frontend ; npx tsc -b ; node --experimental-strip-types --test tests/clavier.test.mjs ; npm run dev` puis http://localhost:5173/dev/exercices/math_ex_ch3_suites_4 (cliquer dans le champ : clavier ouvert, pavé à droite, écran en haut).
+- **Mise à jour 1 h 10** : commit `4229a3c69` — sur la vraie page d'exercice, 12 passages bons (4 matières, téléphone couché, debout, ordinateur : question et champ visibles, aucun symbole introuvable, texte ≥ 15 px, touches ≥ 36 px). « Ma copie » et les examens restent à passer.
 - **Branche / worktree** : `claude/clavier-restes-7303b7`, worktree `C:\Users\HP\Desktop\ai-tutor-bac\.claude\worktrees\clavier-restes-7303b7`, propre (tout poussé).
 
 ---
