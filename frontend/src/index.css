@@ -329,3 +329,16 @@ span[data-emoji-vrai] { display: inline-block; }
    des questions (12/12/2026, capture de l'utilisateur). Les barres de défilement suivent le papier. */
 html[data-tableau='clair'] [data-tableau-surface] { -webkit-text-stroke: 0; }
 [data-tableau-surface], [data-tableau-surface] * { scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
+
+/* Tableau clair : la barre du cours sur fond bien foncé (12/12/2026, l'utilisateur : « rendre ces boutons avec un fond
+   bien foncé »). Les couleurs sont écrites AVANT le filtre #encre : un fond clair ici devient un fond foncé à l'écran,
+   un texte sombre devient un texte clair. Le micro (bleu) et l'étiquette Premium gardent les leurs. */
+html[data-tableau='clair'] [data-pied-cours] :is(button:not([aria-label*='icro'], [data-premium]), [role='group'][aria-label^='Lecture']) {
+  background-color: #ffffff !important; background-image: none !important; color: #000000 !important; border-color: #cbd5e1 !important; opacity: 1;
+  font-weight: 700; -webkit-text-stroke: 0.3px currentColor;
+}
+html[data-tableau='clair'] [data-pied-cours] :is(button:not([aria-label*='icro'], [data-premium]), [role='group'][aria-label^='Lecture']) :is(span:not([data-emoji-vrai]), svg) { color: #000000 !important; opacity: 1; }
+/* le bouton en cours (panneau ouvert) : cerné de jaune */
+html[data-tableau='clair'] [data-pied-cours] button[aria-pressed='true'] { box-shadow: 0 0 0 2px #1d4ed8; }
+html[data-tableau='clair'] [data-pied-cours] [role='group'][aria-label^='Lecture'] > button { background-color: #1e293b !important; color: #ffffff !important; }
+html[data-tableau='clair'] [data-pied-cours] button:disabled { opacity: 0.45; }
