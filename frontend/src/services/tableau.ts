@@ -13,24 +13,8 @@ export function modeTableau(): ModeTableau {
   try { return localStorage.getItem(CLE) === 'clair' ? 'clair' : 'sombre'; } catch { return 'sombre'; }
 }
 
-/** Les figures animées vivent dans des iframes : on leur dit le mode pour qu'elles rétablissent leurs photos. */
-function prevenirLesFigures(mode: ModeTableau, cible?: Window | null) {
-  const message = { type: 'moalim_tableau', mode };
-  if (cible) { try { cible.postMessage(message, '*'); } catch { /* figure fermée */ } return; }
-  document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow?.postMessage(message, '*'); } catch { /* idem */ } });
-}
-
-let ecoute = false;
 export function appliquerTableau(mode: ModeTableau = modeTableau()) {
   document.documentElement.dataset.tableau = mode;
-  prevenirLesFigures(mode);
-  if (!ecoute) {
-    ecoute = true;
-    // une figure qui vient de s'ouvrir demande le mode en cours
-    window.addEventListener('message', e => {
-      if ((e.data as { type?: string } | null)?.type === 'moalim_tableau_demande') prevenirLesFigures(modeTableau(), e.source as Window | null);
-    });
-  }
 }
 
 export function choisirTableau(mode: ModeTableau) {

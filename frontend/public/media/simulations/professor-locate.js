@@ -131,25 +131,3 @@
     repondre(pointe, pointe ? null : find(data.command, data.parameters));
   });
 })();
-
-/* Tableau clair (12/12/2026) : la page retourne la luminosité de toute la figure pour l'écrire à l'encre.
-   Les photos et les vidéos de la figure, elles, doivent garder leurs vraies couleurs : on les rétablit ici. */
-(function () {
-  var RETOUR = '0.2806 -1.3760 -0.1389 0 1.2019  -0.3975 -0.6477 -0.1350 0 1.1570  -0.3522 -1.1849 0.5700 0 0.9724  0 0 0 1 0';
-  function appliquer(mode) {
-    var racine = document.documentElement;
-    if (!racine) return;
-    racine.setAttribute('data-tableau', mode === 'clair' ? 'clair' : 'sombre');
-    if (mode !== 'clair' || document.getElementById('moalim-encre-retour')) return;
-    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
-    svg.innerHTML = '<filter id="moalim-encre-retour" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + RETOUR + '"/></filter>';
-    (document.body || racine).appendChild(svg);
-    var style = document.createElement('style');
-    style.textContent = 'html[data-tableau="clair"] :is(img,video,[data-couleurs-vraies]){filter:url(#moalim-encre-retour)}';
-    (document.head || racine).appendChild(style);
-  }
-  window.addEventListener('message', function (e) { if (e.data && e.data.type === 'moalim_tableau') appliquer(e.data.mode); });
-  function demander() { try { if (window.parent !== window) window.parent.postMessage({ type: 'moalim_tableau_demande' }, '*'); } catch (err) { /* hors de la plateforme */ } }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demander); else demander();
-})();
