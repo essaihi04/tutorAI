@@ -40,14 +40,14 @@ la personne qui l'a commencé. L'historique plus ancien (jusqu'au 9 décembre) e
 | `libre-choix-diapo` | `58b0c6753` | mode libre fini et testé + dessins du tableau du tuteur (schéma du catalogue, courbe calculée) ; rejeu à refaire ; non fusionné |
 | `claude/clavier-restes-7303b7` | `4229a3c69` | clavier refait ; vraie page d'exercice validée (4 matières, 3 tailles) ; « Ma copie » et examens en cours ; non fusionné |
 | `cours-svt4-nationaux-realisme` | `82465958e` | Blackfan 2022 N et amélogénèse 2024 N refaits ; « ancien examen » pas mis à jour ; non fusionné (recouvre `national.html` du moustique) |
-| `cours-pc-nationaux-realisme` | — | worktree `C:\Users\HP\wt-pc-nationaux`, aucun commit encore (audit en cours) |
+| `cours-pc-nationaux-realisme` | `215768aed` | RLC 2020 N et 2025 N refaits + audit des 13 cours ; non fusionné |
 | `sauvegarde/agent-a70cfb-5dec` | `c099cdf78` | **locale seulement**, commit sauvé d'un worktree supprimé, à examiner |
 
 ## 4. Décisions qui attendent le responsable
-1. Fusionner dans `main` puis reporter en prod : `cours-ache-moustique`, `cours-svt4-nationaux-realisme`, `testeurs-baguette-clavier`,
+1. Fusionner dans `main` puis reporter en prod : `cours-ache-moustique`, `cours-svt4-nationaux-realisme`, `cours-pc-nationaux-realisme`, `testeurs-baguette-clavier`,
    `libre-choix-diapo`, `claude/clavier-restes-7303b7` (les deux branches clavier se recoupent : fusionner
    `testeurs-baguette-clavier` d'abord, puis `claude/clavier-restes-7303b7` qui en part).
-2. Générer les voix du moustique (`rg_e7a_ache`, `rg_e7_moustiques`) : la carte GPU est payante.
+2. Voix nouvelles : sur le **Kaggle de ferdaous04** (consigne du 12/12), pas sur la carte Vast.
 3. Écouter les 114 voix des 4 cours repris (pages d'écoute au § « Reprise des 4 cours cloud »).
 4. Mode libre : « tableau périodique / règle de l'octet » hors cadre ou non (`backend/data/curriculum/perimetre.json`).
 5. Crédit DeepSeek épuisé (402) : tout passe par Claude en secours ; redémarrer `moalim-backend` pour que la
@@ -222,7 +222,7 @@ Reprendre en local, un par un, le travail de 4 agents cloud du compte équipe ar
 
 ---
 
-### Chantiers encore en route au moment du point (rapports à venir)
+### Autres chantiers du 12/12 (mode libre, nationaux SVT et PC)
 
 #### Mode libre : schémas et courbes sur le tableau du tuteur
 
@@ -262,6 +262,28 @@ Reprendre en local, un par un, le travail de 4 agents cloud du compte équipe ar
 - **Comment vérifier** : `node --check` sur le script des deux html ; captures 724×350 et 1280×640 avec `outils/capt.py` ; `python scripts/verifier_pointage.py` (35 défauts par copie, tous sur d'autres diapositives) ; `python -I backend/scripts/verifier_parcours.py` ; `python -I scripts/verifier_formules.py` ; `python scripts/verifier_baguette.py --diapo rg_e5a_document rg_e5_national rg_e8_ribosomes rg_e8b_hemoglobine` (0 défaut).
 - **Branche / worktree** : `C:/Users/HP/wt-svt4-nationaux` (sparse), branche `cours-svt4-nationaux-realisme` = origin, propre.
 
-#### Sujets nationaux physique-chimie : réalisme
-- Lancée par la session du moustique ; worktree `C:\Users\HP\wt-pc-nationaux`, branche `cours-pc-nationaux-realisme` (aucun commit au moment du point).
-- Demande : « aussi bien pour les examens des cours de physique chimie et brancher » : audit des sujets nationaux des 13 cours de physique-chimie, corrections, branchement, puis mise à jour des anciens affichages d'examen.
+#### Nationaux des cours de physique-chimie : réalisme et branchement
+
+- **Objectif (mots de l'utilisateur, 11/12)** : « revoir de bien expliquer ce sujet de national avec plus de réalisme », « aussi bien pour les examens des cours de physique chimie et brancher », « si un examen existe avec ancien examen veuillez faire la mise à jour après la fin ». Périmètre : nationaux des 13 cours `phys_ch1` … `phys_ch13`.
+- **Fait et où** : commit `215768aed` sur `cours-pc-nationaux-realisme`, poussé. Non fusionné, non reporté, non déployé.
+  - Un seul fichier : `frontend/public/media/simulations/physics/circuit-rlc-tableau/figures.html` (figures `fig_2020N` et `fig_2025N` du cours 8 RLC).
+  - Sujets refaits : 2020 N (diapos `lc_n1_2020N`, `_b`, `_c`) et 2025 N (`lc_n2_2025N`, `_b`) : montage réel du sujet (banc.js + lexique), courant qui bouge pendant que la figure se trace, tableaux qui se suivent, lectures allumées sur la figure, toute la largeur, texte ≥ 15 px à 724×350.
+  - Moments et repères gardés : aucun texte parlé, aucun JSON de cours modifié. Aucune voix à générer.
+  - Audit des 13 cours (320 diapos de national, 166 scènes capturées aux deux tailles), hors dépôt : `C:\Users\HP\AppData\Local\Claude-3p\side-session-notes\local_fcb37a69-c60d-4ba0-a9bb-958b050e8192\pc_nationaux\audit.md` (+ `avant/`, `avant_warp/`, `apres/`, `planches/`, `outils/`).
+- **Reste à faire** (par gravité, détail dans `audit.md` § 2) :
+  1. Cours 7 RL : `rl_n1_2022R`, `rl_n2_2024N`, `rl_t4_national`, `rl_e7_2021R`, `rl_e8_2019R`, `rl_b10_national` (`dipole-rl-tableau/figures.html`) : schémas à la craie sans montage, textes à 12 px.
+  2. Cours 6 RC : `rc_n1_2019`, `rc_n2_2021R`, `rc_e8_national`, `rc_l4_deduire` (`dipole-rc-tableau/figures.html`) : même défaut.
+  3. Pages pas-à-pas des cours 6 à 9 (~40 diapos, `pas-a-pas.js`) : étiquettes qui se chevauchent (« τ = 50 ms » en double, « (C₁) » sous « E = 12 V », « étape n sur 9 » sur « Ta copie »), banc minuscule sur `lc_np0_sujet`.
+  4. Chimie cours 10 à 13 : pages de calcul trop denses, textes de 7 à 11 px au téléphone (`td_n2`…`td_n4b`, `td_e6`, `ee_n1`…`ee_n6`, `ab_b3`, `ab_k4`, `ab_n5`, `ci_n6a`…).
+  5. Cours 5, 4, 3 : quelques chevauchements (`en_e4_polonium`, `en_a3_comparer`, `ra_f3_famille2024`, `ol_x3d_2021_lambda`).
+  6. Découpage énoncé/réponse (règles 33 et 48) : plusieurs énoncés avant une seule réponse (`rc_n1_2019`, `rl_t4_national`, `rl_n1_2022R`, `lc_n1_2020N`) : nouveau texte parlé → nouvelles voix (sur Kaggle ferdaous).
+  7. Démonstrations sans ligne « allumée » dans 11 cours (compte dans l'audit).
+  8. « Ancien examen » (explications d'examen, banque) pour 2020 N et 2025 N RLC : à vérifier après fusion.
+- **Contexte indispensable** :
+  - Méthode à réutiliser (dans le `figures.html` du RLC) : `VIVANTES` (figures redessinées même à l'arrêt, cadre sur toute la largeur), `apres(nom)` + `fantome(c, efface, fn)` pour effacer un tableau sans décaler les instants, `banc()`, `spot()`, `ligneRes()`, `tailleLigne()`, `TRACE`, option `xtBas` de `graphe()`.
+  - Pièges : le cadre des `figures.html` reste à 760 de large hors mode « large » ; ce qui est peint après une étiquette la recouvre (poser le banc avant ses étiquettes) ; fond de page transparent (fond sombre pour les captures) ; `verifier_pointage.py` signale à tort les repères des pages pas-à-pas (41 au cours 8, avant comme après).
+  - Machine lente : un seul navigateur et un seul serveur à la fois.
+  - Ne pas toucher à la fin de `shared/lexique/lexique.js` ; chaque cours existe en deux copies (servie + `en_attente/`) à modifier ensemble par id de diapo.
+  - Mémoire : simulations-reelles-qui-bougent, simulation-d-abord, telephone-en-paysage, national-par-parties, national-enonce-puis-demo-sur-figure, compter-en-allumant, nombre-dit-allume, charte-des-couleurs, un-objet-un-seul-dessin, verifier-worktree-avant-git.
+- **Comment vérifier** : servir `frontend/public` (`python -m http.server 8795`), ouvrir `/media/simulations/physics/circuit-rlc-tableau/figures.html?fig=fig_2020N` (puis `&depart=C`, `&depart=phase`) et `?fig=fig_2025N` (`&depart=signe_i`) ; `outils/essai.py` et `outils/depart.py` du dossier de notes ; `python scripts/verifier_baguette.py backend/data/courses/phys_ch8_circuit_RLC.json --base http://localhost:8795 --diapo lc_n1_2020N` (0 défaut) ; planches `planches/avant_apres_ch8_tel.jpg` et `_pc.jpg` (PC pas refaite après les dernières finitions).
+- **Branche / worktree** : `cours-pc-nationaux-realisme` = origin `215768aed`, worktree `C:/Users/HP/wt-pc-nationaux` (sparse), propre.
