@@ -802,6 +802,9 @@
   // (professor-locate.js reçoit le mode de la page et rétablit ce qui porte data-couleurs-vraies : la feuille ; le fond et la barre des pages passent à l'encre).
   const vraies = () => {
     if (document.querySelector('script[src*="professor-locate"]')) return;
+    // on ne veut de ce script que la partie « tableau » : pas le repérage du professeur (la feuille surligne elle-même,
+    // en jaune ; le cadre bleu tombait à côté de la page réduite), ni le retournement des feuilles claires.
+    window.__PROFESSOR_LOCATE__ = true; window.__moalimFeuillesClaires = true;
     const s = document.createElement('script'); s.src = '/media/simulations/professor-locate.js'; document.head.appendChild(s);
   };
   if (document.body) vraies(); else document.addEventListener('DOMContentLoaded', vraies);
