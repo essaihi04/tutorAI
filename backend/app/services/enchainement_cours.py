@@ -827,6 +827,21 @@ def verdict_qcm(qcm: dict, reponse: str) -> Optional[bool]:
     return None
 
 
+# (12/12/2026, rejeu : à « كيفاش كتجي la courbe ديال uC ف la charge » le tuteur commençait par « لا، … », comme
+# s'il corrigeait l'élève.) Une question OUVERTE (comment, pourquoi, c'est quoi, explique, trace) ne propose aucune
+# réponse : il n'y a rien à nier. Une question fermée (« ياك … ؟ », « واش … ؟ ») peut recevoir « لا ».
+_OUVERTE = re.compile(r"كيفاش|كفاش|شنو|شنا|اشنو|أشنو|علاش|فين|فوقاش|شحال|اشمن|شرح|فسر|رسم|عطيني|بغيت نفهم"
+                      r"|\bcomment\b|\bpourquoi\b|c'est quoi|qu'est[- ]ce|\bexplique|\btrace[rz]?\b|\bdessine", re.I)
+_FERMEE = re.compile(r"ياك|واش|صحيح|بصح|est[- ]ce que|n'est[- ]ce pas|c'est (?:vrai|juste|correct|faux)", re.I)
+_NON_EN_TETE = re.compile(r"^((?:\s*<eval>[^<]*</eval>)?\s*)لا\s*[،,.!:]\s*")
+
+
+def question_ouverte(question: str) -> bool:
+    """Il demande une explication, sans proposer de réponse : le tuteur n'a rien à nier."""
+    q = question or ""
+    return bool(_OUVERTE.search(q)) and not _FERMEE.search(q)
+
+
 def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False,
                      question: str = "", hors_diapo: bool = False, tableau: str = "",
                      schemas: Iterable[dict] = ()) -> str:
@@ -851,8 +866,12 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
             "CETTE question, juste et précis, en DEUX à QUATRE phrases, avec les notations du bac (la règle ou la "
             "formule du programme, puis un exemple court). Ta PREMIÈRE phrase donne déjà la réponse à ce qu'il "
             "demande, avec SES mots (il demande « le sens d'évolution » : tu donnes la règle du sens d'évolution ; il "
-            "demande d'où vient un nombre : tu dis d'où il vient), pas une notion voisine. S'il affirme quelque chose de faux (« ياك … ؟ »), dis "
-            "clairement que c'est faux et donne la bonne règle. Tu ne poses AUCUNE question de vérification "
+            "demande d'où vient un nombre : tu dis d'où il vient), pas une notion voisine. "
+            + ("Sa question ne propose aucune réponse : tu ne commences JAMAIS par « لا » ni par une correction, tu "
+               "commences par la réponse. " if question_ouverte(question) else
+               "S'il affirme quelque chose de faux (« ياك … ؟ »), dis clairement que c'est faux et donne la bonne "
+               "règle. ")
+            + "Tu ne poses AUCUNE question de vérification "
             "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
             "question ».",
             "Ne dis JAMAIS que sa question « n'est pas de la leçon », « ماشي من الدرس », « ماشي ديال هاد الدرس », ni « on en "
@@ -1377,7 +1396,7 @@ def parle_d_autre_chose(phrase: str, vocabulaire: set) -> bool:
 
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
                        debut: str = "", autre_chose=None, tableau: bool = False, schemas: Iterable[dict] = (),
-                       question: str = ""):
+                       question: str = "", sans_non: bool = False):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
@@ -1419,6 +1438,13 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                     continue
                 if interdit is not None and "<eval>" not in phrase and interdit(phrase):
                     continue                           # une phrase qui enseigne un terme hors programme
+                if sans_non and _NON_EN_TETE.sub(r"\1", phrase).strip("  \n") != phrase.strip("  \n"):
+                    # question ouverte : le « لا » en tête ne nie rien, il n'est pas dit (une seule fois)
+                    phrase, sans_non = _NON_EN_TETE.sub(r"\1", phrase), False
+                    if not phrase.strip():
+                        continue
+                elif sans_non and re.sub(r"<eval>[^<]*</eval>", "", phrase).strip():
+                    sans_non = False                   # la première phrase est dite : la suite n'est pas touchée
                 if debut and gardees == 0 and ("راه شفناها" in phrase or "rappel صغير" in phrase):
                     continue                           # la séance l'a déjà dite
                 if debut and gardees == 0 and "<eval>" not in phrase:

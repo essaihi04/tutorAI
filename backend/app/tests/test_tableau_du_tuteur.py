@@ -78,3 +78,18 @@ def test_le_tableau_vient_meme_si_la_coupe_tombe_au_milieu_de_la_balise():
     dernier = f"هادي الجملة رقم {ec.PHRASES_MAX} ديال الشرح. \n\n<tab"
     sortie = _dire(phrases + [dernier, ECRIT[4:]], tableau=True)
     assert "<ui>" in sortie and "<tab" not in sortie.split("<ui>")[0]
+
+
+def test_une_question_ouverte_ne_recoit_pas_de_non_en_tete():
+    """(12/12/2026, rejeu) « كيفاش كتجي la courbe ديال uC ف la charge » : le tuteur commençait par « لا، … »."""
+    assert ec.question_ouverte("كيفاش كتجي la courbe ديال uC ف la charge ديال condensateur")
+    assert ec.question_ouverte("شرح ليا le cycle de Krebs") and ec.question_ouverte("trace la courbe de f(x) = 1/x")
+    assert not ec.question_ouverte("ياك la courbe ديال uC كتهبط ف la charge ؟")
+    assert not ec.question_ouverte("واش uC كتفوت E ؟") and not ec.question_ouverte("نكملو")
+    dit = ["<eval>aucune</eval>لا، la courbe ديال u C كتطلع بالزربة. ", "من بعد كتبدا تبطا، لا، ما كتفوتش E. "]
+    sortie = _dire(dit, sans_non=True)
+    assert sortie.startswith("<eval>aucune</eval>la courbe") and "تبطا، لا، ما" in sortie
+    assert "لا، la courbe" in _dire(dit)                       # question fermée : le « لا » est une vraie réponse
+    d = next(x for x in ec.diapos_du_cours("phys_ch6_dipole_RC") if x["figure"])
+    assert "JAMAIS par « لا »" in ec.bloc_explication(d, None, question="كيفاش كتجي la courbe ديال uC")
+    assert "S'il affirme quelque chose de faux" in ec.bloc_explication(d, None, question="ياك uC كتفوت E ؟")

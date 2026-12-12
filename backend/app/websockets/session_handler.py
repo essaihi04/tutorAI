@@ -3765,6 +3765,7 @@ class SessionHandler:
             self._tableau_propre = "oui" if hors_diapo else ""
             self._schemas_du_tour = []
             self._question_du_tableau = question if self._tableau_propre else ""
+            self._question_ouverte = ec.question_ouverte(question)       # rien à nier : pas de « لا » en tête
             if self._tableau_propre:
                 # (11/12/2026) ce qui se DESSINE sur son tableau : un schéma déjà prêt qui porte les mots de la
                 # question (il n'en ouvre aucun autre), ou la courbe d'une fonction, calculée par la séance
@@ -5966,7 +5967,9 @@ RÈGLES:
                         if _controle and getattr(self, "_tableau_propre", "") != "oui" else None,
                         tableau=bool(self._tour_etape == "explique" and getattr(self, "_tableau_propre", "")),
                         schemas=getattr(self, "_schemas_du_tour", None) or (),
-                        question=getattr(self, "_question_du_tableau", "") or "")
+                        question=getattr(self, "_question_du_tableau", "") or "",
+                        sans_non=bool(self._tour_etape == "explique"
+                                      and getattr(self, "_question_ouverte", False)))
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
