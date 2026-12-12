@@ -1,6 +1,6 @@
 # La flèche du prof dans les cours de physique (élève testeur n° 1, 11-12/12/2026)
 
-> État au 12/12, 00 h 45 : enregistré à la demande, travail en cours. Cours 1 à 6 rejoués et corrigés. Cours 7 (RL) rejoué en partie, cours 8 (RLC) pas encore. Les corrections n'ont pas encore été rejouées « après ».
+> État final du 12/12 (arrêt demandé) : cours 1 à 7 rejoués ; cours 1 à 6 corrigés ; cours 7 : 3 diapos corrigées et rejouées « après ». Cours 8 (RLC) pas rejoué. Les corrections des cours 1 à 6 n'ont pas été rejouées « après ».
 
 La plainte : « il parle d'une chose et met le point sur une autre ».
 
@@ -31,7 +31,7 @@ Une image est prise au mot. Le cadre magenta montre ce que le kit allume (ajout�
 | ch4 radioactivité | 85 | 34 | 276 | 2 | 1 |
 | ch5 énergie nucléaire | 55 | 29 | 203 | 3 | 1 |
 | ch6 dipôle RC | 87 | 99 | 279 | 3 | 3 |
-| ch7 dipôle RL | rejeu en cours (38 repères vus sur 129) | | | | |
+| ch7 dipôle RL | 44 | 129 | 124 | 2 | 2 |
 | ch8 RLC | pas rejoué | | | | |
 
 ## La cause principale : la scène court devant la voix
@@ -41,7 +41,7 @@ Beaucoup de scènes se lancent seules au chargement, ou reçoivent `demarrer: "s
 - la voix annonce une chose, l'écran montre déjà la fin (résultat compris) ;
 - ou l'inverse : la voix nomme un objet que la scène n'a pas encore dessiné, et l'anneau entoure un vide.
 
-Cas mesurés : ch6, 89 `play_until` refusés, 22 diapos avec 3 s d'avance ou plus. ch7 (partiel) : rl_rp1, rl_rp2, rl_b2_lampes (7 s), rl_b6_triangle (10,5 s).
+Cas mesurés : ch6, 89 `play_until` refusés, 22 diapos avec 3 s d'avance ou plus. ch7 : 47 `play_until` refusés, 13 diapos avec 3 s d'avance ou plus (jusqu'à 17,8 s sur rl_l5_droite).
 
 ## Défauts trouvés et corrigés (cours servi ET copie `en_attente/`)
 
@@ -81,12 +81,17 @@ Cas mesurés : ch6, 89 `play_until` refusés, 22 diapos avec 3 s d'avance ou plu
 - rc_l8_calcul (zone vide) : dans `energie.html?vue=calcul`, les lignes à fraction sortaient du panneau (double recalage). → corrigé dans `zones.js`.
 - 13 diapos `figures.html` (rc_c4, c6, e1, e2, e3, e4, s1, s2, s4, t1, l4, l5, d1) : la figure s'écrivait 1,6 × plus vite que la voix et finissait 5 à 14 s avant. → `demarrer: "pause"`.
 
+### ch7 dipôle RL (3 diapos, rejouées après : 0 refus, toutes les cibles présentes)
+- **rl_b2_lampes** (grave) : pendant « la lampe de la résistance s'allume vite… celle de la bobine en retard », les deux lampes brillaient déjà et la conclusion était écrite. → `demarrer: "pause"`. Images `avant_/apres_rl_b2_lampes_lampe_R_1366.jpg`.
+- **rl_b6_triangle** (grave) : scène finie, « L = 0,02 H » écrit pendant « i كتطلع بسرعة ثابتة ». → `demarrer: "pause"`. Images `avant_/apres_rl_b6_triangle_pente_1366.jpg`.
+- **rl_m5_observer** (grave) : « دابا نضربو L » : la courbe L doublée jamais tracée (même cause que rc_m5). → `set_parameters {L_H: 0.24}`, puis `{L_H: 0.12, R_ohm: 110}`. Images `avant_/apres_rl_m5_observer_courbe_1_1366.jpg`. Limite : pour R doublée, la courbe en pointillés est celle de L doublée (même palier 100 mA que la référence), pas la référence.
+
 ## Ce qui reste
 
 - ch6 : rc_rp1, rp3, rp4, rp5, rp7, rc_c2, rc_c5, rc_s6_banc (`rappels.html`, `intensite.html`, `circuit-rc.html`) : 4 à 9 s d'avance, non corrigés. rc_d2_continuite : graphes vides 1 à 3 s.
 - ch4 ra_l7b_037 : la voix décrit la lecture par 0,37·N₀, la scène trace la tangente.
 - ch5 en_d2 : `vue_masses` pointée quand la colonne est encore vide (léger).
-- ch7 (vu en partie, pas corrigé) : rl_b2_lampes (la voix dit « L₂ s'allume en retard » : les deux lampes brillent déjà, conclusion écrite), rl_b6_triangle (scène finie : « L = 0,02 H » écrit pendant « i كتطلع »), rl_rp1, rl_rp2. Correction prévue : `demarrer: "pause"`.
+- ch7 non corrigés (scène en avance, à traiter de la même façon, puis à rejouer) : rl_rp1, rl_rp2 (7 s), rl_s1_forme, rl_s4c_condition (15 s), rl_s6_pourcent, rl_l5_droite (17,8 s), rl_l6_ub, rl_t1_rupture, rl_t3_diode, rl_l8_double, rl_n1_banc. Zones vides : rl_e0b_remplacer et rl_e2_remplacer (flèches u_R, u_b jamais dessinées dans les 3 s), rl_t2_descente axe_t (0,8 s), rl_l7_energie barre, rl_np10_copie. rl_l8_double : repère `fois` absent.
 - ch8 : non rejoué.
 - ch1 léger : wx_n5 « la sonde » → corps ; wx_m1b écran vide 1-2 s.
 
@@ -109,18 +114,18 @@ Mesure avant/après sur pages réelles : **pas encore faite** (outil prêt, navi
 | ch4 | 3 (ra_s4_fleches, ra_s4b_alpha, ra_l7b_037) | 3 | 0 |
 | ch5 | 6 (en_l4, en_d2, en_d4, en_e4, en_a2, + vue_masses) | 5 | 1 léger |
 | ch6 | 7 (rc_m4, rc_m2, rc_e2b, rc_s6, rc_l8, rc_m5/t2/t3 courbes) | 7 | rc_d2 léger |
-| ch7 | 1 vu (rl_b4_ouverture lampe_L, 0,8 s) sur 38 repères | 0 | 1 |
+| ch7 | 10 sur 129 repères (rl_e0b ×2, rl_e2 ×2, rl_t2, rl_l7, rl_np10, rl_b4, rl_m5 courbe_1, …) | 1 (rl_m5) | 9 |
 | ch8 | non vérifié | | |
 
 ## Pas vérifié
 
 - Rejeu « après » des corrections : pas fait. Les corrections sont faites d'après le rejeu « avant » et les moments des scènes.
 - Téléphone (724 × 350) : pas fait.
-- ch7 en partie, ch8 pas du tout.
+- ch8 pas du tout.
 - Mesure du défaut 1.
 - `verifier_parcours.py` passe sans erreur sur les 16 fichiers ch1 à ch8.
 
 ## Fichiers modifiés
 
-- `backend/data/courses/phys_ch1…ch6*.json` et leurs copies `en_attente/`.
+- `backend/data/courses/phys_ch1…ch7*.json` et leurs copies `en_attente/`.
 - Scènes : `ondes-tableau/ballon.html`, `ondes-tableau/corde.html`, `ondes-periodiques-tableau/corde.html`, `ondes-periodiques-tableau/stroboscope.html`, `ondes-lumineuses-tableau/diffraction.html`, `radioactivite-tableau/segre.html`, `energie-nucleaire-tableau/aston.html`, `energie-nucleaire-tableau/balance.html`, `dipole-rc-tableau/associations.html`, `dipole-rc-tableau/zones.js`.
