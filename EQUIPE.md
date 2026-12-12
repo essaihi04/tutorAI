@@ -1,6 +1,6 @@
-# EQUIPE — reprendre le travail en cours (point du 12 décembre 2026, 1 h)
+# EQUIPE — reprendre le travail en cours (point du 12 décembre 2026, mis à jour à 12 h)
 
-Ce fichier dit, pour chaque chantier ouvert, **ce qui est fait, ce qui reste et le contexte pour le reprendre** sans
+Le § 6 résume ce qui est fait, ce qui n'est pas encore vérifié et les pistes à découvrir. Ce fichier dit, pour chaque chantier ouvert, **ce qui est fait, ce qui reste et le contexte pour le reprendre** sans
 la personne qui l'a commencé. L'historique plus ancien (jusqu'au 9 décembre) est dans `REPRISE_EQUIPE.md`.
 
 ## 1. Pour commencer
@@ -30,28 +30,26 @@ la personne qui l'a commencé. L'historique plus ancien (jusqu'au 9 décembre) e
   un seul passage (skill `voix-du-cours` § 3 zero). Voix v8.1 « Bodi », jamais Amine.
 - Sous-agents en modèle **Opus**. Noter chaque règle ou décision dans la mémoire du projet.
 
-## 3. État des branches (12/12, 1 h)
+## 3. État des branches (12/12, 12 h)
 | Branche | Tête | État |
 |---|---|---|
-| `main` | `26ae75e44` | tout le travail fusionné jusqu'au lien public Premium |
-| `prod-gel-ouverture` | `90e2766e2` | **en ligne** sur moalim.online |
-| `cours-ache-moustique` | `b581ef2be` | fini sauf voix ; non fusionné, non déployé |
-| `testeurs-baguette-clavier` | `a4d91540a` (wip) | clavier + flèche maths finis ; flèche physique / chimie-SVT en cours |
-| `libre-choix-diapo` | `58b0c6753` | mode libre fini et testé + dessins du tableau du tuteur (schéma du catalogue, courbe calculée) ; rejeu à refaire ; non fusionné |
-| `claude/clavier-restes-7303b7` | `4229a3c69` | clavier refait ; vraie page d'exercice validée (4 matières, 3 tailles) ; « Ma copie » et examens en cours ; non fusionné |
-| `cours-svt4-nationaux-realisme` | `82465958e` | Blackfan 2022 N et amélogénèse 2024 N refaits ; « ancien examen » pas mis à jour ; non fusionné (recouvre `national.html` du moustique) |
-| `cours-pc-nationaux-realisme` | `215768aed` | RLC 2020 N et 2025 N refaits + audit des 13 cours ; non fusionné |
+| `main` | `9724dabe2` | **tout est fusionné** : moustique, nationaux SVT et PC, carrousel des énoncés, testeurs (flèche + clavier), restes du clavier, mode libre |
+| `prod-gel-ouverture` | `9ad483242` | **en ligne** : jusqu'au réveil de la carte au 1er son de l'IA. **Rien des chantiers ci-dessus n'est encore en prod.** |
+| `cours-ache-moustique`, `cours-svt4-nationaux-realisme`, `cours-pc-nationaux-realisme`, `enonces-carrousel`, `testeurs-baguette-clavier`, `claude/clavier-restes-7303b7`, `libre-choix-diapo` | — | fusionnées dans main, plus rien à y faire (sauf si une session y commite encore : refusionner) |
 | `sauvegarde/agent-a70cfb-5dec` | `c099cdf78` | **locale seulement**, commit sauvé d'un worktree supprimé, à examiner |
 
+Vérifié après la fusion (12/12, 12 h) : 78 JSON de cours valides, `verifier_parcours.py` propre, `tsc -b` 0 erreur,
+121 tests du mode libre, de la voix et du lien public : 119 passent, 2 échecs déjà connus (`test_fiche_libre` :
+`test_la_preparation_est_courte_et_dans_le_cadre`, `test_le_style_de_nos_profs_suit_la_matiere`). `npm run build`
+complet pas relancé après la fusion (le déploiement le fera).
+
 ## 4. Décisions qui attendent le responsable
-1. Fusionner dans `main` puis reporter en prod : `cours-ache-moustique`, `cours-svt4-nationaux-realisme`, `cours-pc-nationaux-realisme`, `testeurs-baguette-clavier`,
-   `libre-choix-diapo`, `claude/clavier-restes-7303b7` (les deux branches clavier se recoupent : fusionner
-   `testeurs-baguette-clavier` d'abord, puis `claude/clavier-restes-7303b7` qui en part).
-2. Voix nouvelles : sur le **Kaggle de ferdaous04** (consigne du 12/12), pas sur la carte Vast.
+1. Reporter main sur `prod-gel-ouverture` et déployer (cherry-pick des fusions avec `-m 1`, ou fusion de main) : seulement
+   après avoir rejoué un cours, un examen et le mode libre dans le vrai lecteur (§ 6 « non vérifié »).
+2. Voix nouvelles : sur Kaggle **ferdaous04 et zouhair** (consigne du 12/12), pas sur la carte Vast.
 3. Écouter les 114 voix des 4 cours repris (pages d'écoute au § « Reprise des 4 cours cloud »).
 4. Mode libre : « tableau périodique / règle de l'octet » hors cadre ou non (`backend/data/curriculum/perimetre.json`).
-5. Crédit DeepSeek épuisé (402) : tout passe par Claude en secours ; redémarrer `moalim-backend` pour que la
-   nouvelle clé Claude serve les vrais élèves.
+5. Crédit DeepSeek épuisé (402) : tout passe par Claude en secours.
 6. Changer le mot de passe du compte de test.
 
 ## 5. Les chantiers, un par un
@@ -287,3 +285,57 @@ Reprendre en local, un par un, le travail de 4 agents cloud du compte équipe ar
   - Mémoire : simulations-reelles-qui-bougent, simulation-d-abord, telephone-en-paysage, national-par-parties, national-enonce-puis-demo-sur-figure, compter-en-allumant, nombre-dit-allume, charte-des-couleurs, un-objet-un-seul-dessin, verifier-worktree-avant-git.
 - **Comment vérifier** : servir `frontend/public` (`python -m http.server 8795`), ouvrir `/media/simulations/physics/circuit-rlc-tableau/figures.html?fig=fig_2020N` (puis `&depart=C`, `&depart=phase`) et `?fig=fig_2025N` (`&depart=signe_i`) ; `outils/essai.py` et `outils/depart.py` du dossier de notes ; `python scripts/verifier_baguette.py backend/data/courses/phys_ch8_circuit_RLC.json --base http://localhost:8795 --diapo lc_n1_2020N` (0 défaut) ; planches `planches/avant_apres_ch8_tel.jpg` et `_pc.jpg` (PC pas refaite après les dernières finitions).
 - **Branche / worktree** : `cours-pc-nationaux-realisme` = origin `215768aed`, worktree `C:/Users/HP/wt-pc-nationaux` (sparse), propre.
+
+---
+
+## 6. Bilan pour compléter : fait, pas encore vérifié, pistes à découvrir
+
+### 6.1 Fait et vérifié
+- **En ligne (prod 9ad48324)** : carte louée réveillée seulement par la voix de l'IA ou le micro (ni page, ni ouverture de
+  cours ou du mode libre), veille 5 min, garde-fou du relais ; lien public : micro et voix IA réservés au Premium
+  (pastille dorée, 402 côté serveur), les 4 pages publiques republiées ; labo : la démo commence par la voix d'entrée,
+  son refusé = la phrase attend le toucher ; les 4 cours cloud repris (maths ch3-ch4, RC/RL/RLC, cinétique, SVT ch2) et
+  la révision avec 28 scènes réelles.
+- **Dans main, vérifié hors lecteur** : clavier par matière (pavé 0-9, écran de saisie, saisie directe, mots SVT) passé
+  sur la vraie page d'exercice (4 matières × 3 tailles) ; scènes refaites des nationaux SVT 2020 N (moustique), 2022 N
+  (Blackfan), 2024 N (amélogénèse), RLC 2020 N et 2025 N (captures téléphone/PC, `verifier_baguette` 0 défaut) ; flèche
+  du prof en maths (scène attend la voix, doigt plus sur une zone vide : 59 → 25) ; mode libre : numéro au tableau,
+  mémoire par durées, tableau propre du tuteur (19 tableaux au rejeu contre ~1), tests unitaires.
+
+### 6.2 Fait mais PAS encore vérifié (à faire en premier)
+- **Rien n'a été rejoué dans le vrai lecteur de cours avec la voix** : moustique (`rg_e7a_ache`, `rg_e7_moustiques`,
+  `rg_e7b_hypothese`), SVT 4 (`rg_e5a_document`, `rg_e5_national`, `rg_e8_ribosomes`, `rg_e8b_hemoglobine`), RLC
+  (`lc_n1_2020N`…`lc_n2_2025N_b`), carrousel des énoncés d'examen, cours repris + révision.
+- **Voix du moustique** : 9 pistes (2 729 car.) en lot sur Kaggle ferdaous et zouhair (`academy-tts-v81moustique`,
+  liste `/srv/corpus_v4/voix_lot/liste_moustique1212.json`), **restées en file d'attente chez Kaggle** au 12/12 11 h 30.
+  Quand un lot finit : `KERNEL_LOT=academy-tts-v81moustique bash lancer_lot.sh 1 recuperer` (ou `2`), puis
+  `scripts/voix/poser_en_ligne.py 30 svt_ch4_relation_gene_proteine` et `scripts/reperes_voix.py`, page d'écoute.
+- **Flèche du prof en physique et chimie-SVT** : commit wip (46 fichiers de pointage), JSON valides, **ni relu ni
+  rejoué** ; rapports des deux testeurs jamais arrivés ; rien sur `phys_ch7`, `phys_ch8`, `svt_ch1`.
+- **Mode libre, dessins du tuteur** (`dessin_du_tuteur.py`) : au dernier rejeu, 0 dessin à l'écran sur 13 questions
+  (le modèle écrit rarement `schema:`/`courbe:`) ; rejouer `dessin.json` sur la copie du serveur.
+- **Clavier** : « Ma copie », examens, lecteur de cours (`/dev/course-player?deck=phys_ch6_dipole_RC&diapo=rc_e2a_additivite`),
+  mémoire (`/dev/memoire`) pas passés ; `inputMode=none` + bouton « abc » **à essayer sur un vrai téléphone**.
+- **Carrousel des énoncés** (`CourseFocusStage.tsx`) : téléphone : 87 énoncés sous 13 px, 7 débordent encore ; si la
+  voix est mise en pause au milieu, la page tourne quand même.
+- **Mode libre en ligne** : numéros au tableau et « déjà expliqué hier » vérifiés seulement par tests unitaires.
+- **Les 114 voix des cours repris** : aucune écoutée par une personne.
+
+### 6.3 Pistes à découvrir / à corriger ensuite
+- **Kit commun des scènes** (`shared/tableau/tableau.css` l. 171, `tableau.js` l. 524 et 622-624) : halo jaune qui masque
+  les petits nombres (247 cas en maths), anneau sur une boîte encore vide (25 cas), halo qui ne suit pas le recentrage ni
+  « Arrêt sur image », scène qui file au bout après pause/relance. Corriger une fois, puis re-mesurer les 23 cours.
+- **Physique-chimie** (audit `pc_nationaux/audit.md`) : RL et RC nationaux à la craie sans montage (textes 12 px), pages
+  pas-à-pas des cours 6-9 avec étiquettes qui se chevauchent, chimie 10-13 trop dense au téléphone (7-11 px),
+  découpage énoncé/réponse (règle 48) qui demandera de nouvelles voix, démonstrations sans ligne allumée dans 11 cours.
+- **SVT cours 4** : 2025 N document 1 (peroxysome, ALDP) joué nulle part (nouvelle diapo + voix) ; drépanocytose
+  (`rg_e6_drepanocytose`) pas refaite ; 2024 N : mots de la scène à aligner sur le sujet ; « ancien examen »
+  (`national-mutations.html`, `svt_2022_normale.json`, `examens_cablage.json`, `2022-normale.json`) pas mis à jour.
+- **Mode libre** : parabole qui ouvre « Le miroir y = x », charge de u_C qui ouvre la décharge ; front du tableau
+  (`AnimatedGraph` graduations ~6 px, `formuleEnClair` exposant dans `\text{}`, zone de dessin trop petite à 724×350) ;
+  la carte « réponse écrite » n'a pas le clavier de symboles.
+- **Maths** : 10 `play_until` encore refusés (df_va2, df_co2, df_bi6, su_c2, su_c7, su_f2, nc_m3_b) ; repère « compte »
+  absent sur `su_a5_terme_arith`, `su_a7_terme_geo`.
+- **Cours repris** : cinétique, 10 énoncés du national > 900 caractères ; copies `en_attente/` sans voix (cinétique sans
+  ses 12 nouvelles diapos) ; RLC `solution.html` et SVT `sang.html`/`synthese.html` petits défauts sur téléphone.
+- **Coût de la carte louée** : le disque coûte ~0,27 $/jour même éteinte ; crédit Vast restant ~1,8 $ au 12/12.
