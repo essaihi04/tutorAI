@@ -12,7 +12,7 @@ ID = "math_ex_ch4_primitives_4"
 
 def fig(nom, expr, zero, zt, de, ymin, ymax, gy):
     return courbe(f"La courbe de {nom} sur ]0 ; +∞[",
-                  f"La courbe de {nom} coupe l'axe des abscisses au point d'abscisse {zt}.",
+                  f"Courbe de {nom} dans un repère orthonormé.",
                   (0, 5, [1, 2, 3, 4, 5]), (ymin, ymax, gy),
                   [{"f": "courbe", "expr": expr, "de": de, "a": 5, "couleur": "cyan", "texte": f"y = {nom}(x)", "texte_x": 4.2, "pos": "no"},
                    {"f": "point", "at": [zero, 0], "couleur": "jaune", "t": zt, "pos": "se"}])
@@ -94,7 +94,7 @@ EXPL = [
        pu("l'axe كيتقسم", "deux_intervalles"), rp("على اليمين، بالخضر", "droite"), pu("وفالأخر الجملة", "phrase"),
        ce("فالتمرين ديالنا", 0), ce("وكتقبل des primitives", 1)]),
   sim("ex_s2", "Question 2 : H est un produit avec une racine",
-      "Dérivable ; H′(x) = u′v + uv′, même dénominateur ; = h(x) ; conclusion.", "calculs.html?vue=x1", "Un exercice type national, ligne par ligne",
+      "Dérivable ; H′(x) = u′v + uv′, même dénominateur ; = h(x) ; conclusion.", "calculs.html?vue=x1", "Un exercice comme au national, ligne par ligne",
       "فالسبورة تمرين بحالو: H de x égale x au carré plus un، fois racine de x. اللول: H est dérivable sur zéro، plus l'infini، produit de fonctions dérivables. من بعد H prime: deux x fois racine de x، plus x au carré plus un، fois un sur deux racine de x. كنوحدو le dénominateur، وكنلقاو h de x. وفالأخر la conclusion. فالتمرين ديالنا نفس الطريق: u égale x moins un، v égale racine de x. H prime de x égale racine de x، plus x moins un sur deux racine de x. يعني trois x moins un، sur deux racine de x، égale h de x.",
       [("H′(x) = √x + (x − 1)/(2√x)", "فالتمرين ديالنا نفس الطريق"), ("= (3x − 1)/(2√x) = h(x)", "égale h de x")],
       [pu("اللول: H est dérivable", "derivable"), rp("اللول: H est dérivable", "derivable"), pu("من بعد H prime", "derivee"),
@@ -197,7 +197,7 @@ SIMQ = [
 ]
 
 EX = exercice(
-  ID, "Type national : vérifier une primitive avec une racine, puis lire le signe", "moyen", 25,
+  ID, "Comme au national (exercice inventé) : vérifier une primitive avec une racine, puis lire le signe", "moyen", 25,
   ["Justifier la continuité d'un quotient sur un intervalle", "Montrer qu'une fonction produit est une primitive (u′v + uv′, même dénominateur)",
    "Écrire toutes les primitives", "Déterminer la primitive qui vérifie une condition", "Déduire le sens de variation d'une primitive du signe de la fonction"],
   "On considère la fonction h définie sur ]0 ; +∞[ par : h(x) = (3x − 1)/(2√x). La figure donne la courbe de h.",

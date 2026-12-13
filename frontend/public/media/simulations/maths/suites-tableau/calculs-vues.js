@@ -1006,3 +1006,38 @@ window.CALCULS = {
   ]
  }
 };
+
+/* Ajouts à la main du 13 décembre 2026 (audit maths ↔ cadre) : m5 (monotonie de uₙ = f(n)), x6 (national 2021 R,
+ * question 3-b : de vₙ à uₙ), p1b (national 2021 R, question 4 : le seuil 1011/1012). Le résultat (vert) s'écrit
+ * après la réponse de l'élève (concentration.apres_reponse du cours). */
+window.CALCULS.m5 = {
+ "titre": "uₙ = f(n) : les variations de f",
+ "lignes": [
+  { "t": "u_n = (2n + 1)/(n + 1) = f(n),  f(x) = (2x + 1)/(x + 1)", "c": "cyan", "m": "pose" },
+  { "t": "f'(x) = (2(x + 1) − (2x + 1))/(x + 1)² = 1/(x + 1)²", "c": "blanc", "m": "derivee", "dx": 30 },
+  { "t": "f'(x) > 0 : f strictement croissante sur [0 ; +∞[", "c": "blanc", "m": "croissante", "dx": 30 },
+  { "t": "n < n + 1  ⇒  f(n) < f(n + 1) : (u_n) strictement croissante", "c": "jaune", "m": "conclusion", "cadre": "jaune", "r": ["conclusion", "(uₙ) croissante"] },
+  { "t": "⚠ pour u_{n+1} = f(u_n), f croissante ne suffit pas", "c": "rouge", "m": "attention", "p": 0.4, "r": ["attention", "le piège : uₙ₊₁ = f(uₙ)"] }
+ ]
+};
+window.CALCULS.x6 = {
+ "titre": "National 2021 R — question 3-b",
+ "lignes": [
+  { "t": "3-b : v_n = 1/(1 − u_n), arithmétique, r = 1/2, v_0 = 3/2", "c": "cyan", "m": "pose" },
+  { "t": "v_n = v_0 + nr = 3/2 + n/2 = (n + 3)/2", "c": "blanc", "m": "vn", "dx": 30 },
+  { "t": "1 − u_n = ?", "c": "jaune", "m": "question" },
+  { "t": "1 − u_n = 1/v_n = 2/(n + 3)", "c": "blanc", "m": "inverse", "dx": 30, "p": 0.4 },
+  { "t": "u_n = 1 − 2/(n + 3) = (n + 1)/(n + 3)", "c": "vert", "m": "un", "dx": 30, "cadre": "vert", "r": ["un", "uₙ = (n + 1)/(n + 3)"] },
+  { "t": "3-c : lim u_n = 1", "c": "vert", "m": "limite" }
+ ]
+};
+window.CALCULS.p1b = {
+ "titre": "National 2021 R — question 4",
+ "lignes": [
+  { "t": "4 : u_n = (n + 1)/(n + 3) ≥ 1011/1012 ?", "c": "cyan", "m": "pose" },
+  { "t": "u_n = 1 − 2/(n + 3)   et   1011/1012 = 1 − 1/1012", "c": "blanc", "m": "ecrire", "dx": 30 },
+  { "t": "⇔ 2/(n + 3) ≤ 1/1012 : n ≥ ?", "c": "jaune", "m": "question", "dx": 30 },
+  { "t": "⇔ n + 3 ≥ 2024  (inverses de positifs : l'ordre change)", "c": "blanc", "m": "inverse", "dx": 30, "p": 0.4 },
+  { "t": "⇔ n ≥ 2021 : à partir de n = 2021", "c": "vert", "m": "resultat", "dx": 30, "cadre": "vert", "r": ["resultat", "n ≥ 2021"] }
+ ]
+};

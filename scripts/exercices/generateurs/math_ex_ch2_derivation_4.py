@@ -43,7 +43,7 @@ Q1 = {"id": "1", "texte": "Calculer lim f(x) quand x → 1⁺ et quand x → 1�
                 aide("Un nombre positif divisé par un nombre très petit positif donne +∞. Si f(x) tend vers l'infini quand x tend vers 1, la droite est verticale : x = 1.",
                      "عدد positif على عدد صغير بزاف positif كيعطي plus l'infini. ويلا f de x مشات ل l'infini ملي x كيمشي ل un، la droite verticale: x égale un.")],
       "correction": correction([
-          ("1 : lim (x² + x + 2) = 4 et lim (x − 1) = 0 (x → 1)", "الفوق كيمشي ل quatre"),
+          ("1 : lim_{x→1} (x² + x + 2) = 4 et lim_{x→1} (x − 1) = 0", "الفوق كيمشي ل quatre"),
           ("x → 1⁺ : x − 1 → 0⁺, donc lim f(x) = +∞", "plus l'infini"),
           ("x → 1⁻ : x − 1 → 0⁻, donc lim f(x) = −∞", "moins l'infini"),
           ("la droite d'équation x = 1 est une asymptote verticale à (C)", "asymptote verticale")],
@@ -116,7 +116,7 @@ SIM1 = sim("ex_d4_1", "Question 1 : une asymptote verticale",
            "f(x) → ±∞ quand x → a : la droite x = a est asymptote verticale.",
            D + "branches.html?vue=verticale", "Un point M monte le long de la droite x = 2",
            "نشوفو على هاد l'exemple: f de x égale un sur x moins deux، plus un. النقطة M كتقرب ل deux من اليمين. شوف القيم: f de x كتكبر بزاف، و M كتطلع حدا la droite verticale. ملي x tend vers deux plus، la limite égale plus l'infini. الجملة: la droite d'équation x égale deux، est une asymptote verticale. رد البال: f de x هي اللي كتمشي ل l'infini، إذن la droite verticale، x égale a. فالتمرين ديالك: كتب لاش كيمشي الفوق ولاش كيمشي التحت، على اليمين وعلى اليسار.",
-           [("lim f(x) = ±∞ (x → a) ⇒ asymptote x = a", "الجملة")],
+           [("lim_{x→a} f(x) = ±∞ ⇒ asymptote x = a", "الجملة")],
            [jusqua("نشوفو على هاد l'exemple", "courbe_tracee"), jusqua("النقطة M كتقرب", "m_part"), {"mot": "النقطة M كتقرب", "repere": "point_m"},
             jusqua("حدا la droite verticale", "asymptote_verticale"), jusqua("الجملة", "limite_ecrite"), montre("الجملة", "centre:0")])
 
@@ -220,7 +220,7 @@ EX = {
             {"id": "1", "texte": "Calculer lim g(x) quand x → 2⁺ et quand x → 2⁻ ; interpréter.",
              "reponse": phrase("x² − x + 7 → 9 > 0 : lim g = +∞ en 2⁺, −∞ en 2⁻ ; la droite x = 2 est asymptote verticale à (C′)."),
              "clavier": {"aides": ["→ 9", "x − 2 → 0⁺", "x = 2"], "pieges": ["y = 2"]},
-             "correction": correction([("1 : lim g(x) = +∞ (x → 2⁺) ; lim g(x) = −∞ (x → 2⁻)", "plus l'infini"),
+             "correction": correction([("1 : lim_{x→2⁺} g(x) = +∞ ; lim_{x→2⁻} g(x) = −∞", "plus l'infini"),
                                        ("la droite d'équation x = 2 est une asymptote verticale à (C′)", "asymptote verticale")],
                                       "الفوق كيمشي ل neuf. على اليمين la limite égale plus l'infini، وعلى اليسار moins l'infini. إذن la droite x égale deux، asymptote verticale.")},
             {"id": "2", "texte": "Vérifier que g(x) = x + 1 + 9/(x − 2), puis montrer que (D′) est asymptote oblique à (C′) en +∞ et en −∞.",

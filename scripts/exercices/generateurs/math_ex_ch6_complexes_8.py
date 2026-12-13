@@ -89,18 +89,18 @@ Q4 = Q("4", "Déterminer les réels x et y tels que (x + 2y) + (x − y)i = 5 + 
        "السؤال quatre. جوج complexes متساويين ملي les parties réelles متساويين و les parties imaginaires متساويين. كيعطينا système: x plus deux y égale cinq، و x moins y égale deux. ملي كننقصو: trois y égale trois، إذن y égale un، و x égale trois.",
        "ex_c8_4", "fa_c8_4", 0.5)
 
-Q5 = Q("5", "Vérifier que z₁ = 2 + 3i et z₂ = 2 − 3i sont solutions de l'équation z² − 4z + 13 = 0, puis placer les points M₁ et M₂ d'affixes z₁ et z₂.",
-       "السؤال cinq: عندنا l'équation z carré moins quatre z plus treize égale zéro. تحقق بلي z un égale deux plus trois i، و z deux égale deux moins trois i، حلول ديالها. ومن بعد حط les points M un و M deux.",
+Q5 = Q("5", "Pour z₁ = 2 + 3i et z₂ = 2 − 3i, calculer z₁² − 4z₁ + 13 et z₂² − 4z₂ + 13, puis placer les points M₁ et M₂ d'affixes z₁ et z₂.",
+       "السؤال cinq: z un égale deux plus trois i، و z deux égale deux moins trois i. حسب z un carré moins quatre z un plus treize، و z deux carré moins quatre z deux plus treize. ومن بعد حط les points M un و M deux.",
        phrase("z₁² = 4 + 12i + 9i² = −5 + 12i, donc z₁² − 4z₁ + 13 = −5 + 12i − 8 − 12i + 13 = 0. z₂² = 4 − 12i − 9 = −5 − 12i, donc z₂² − 4z₂ + 13 = −5 − 12i − 8 + 12i + 13 = 0. M₁(2 ; 3) et M₂(2 ; −3), symétriques par rapport à l'axe réel."),
        ["z₁² = −5 + 12i", "z₂² = −5 − 12i", "−4z₁ = −8 − 12i", "−4z₂ = −8 + 12i", "= 0", "M₁(2 ; 3)", "M₂(2 ; −3)", "i² = −1"],
        ["z₁² = 4 + 9i²", "z₁² = 13 + 12i", "M₁(3 ; 2)"],
        [("Remplace z par z₁ : calcule d'abord z₁² = (2 + 3i)², puis −4z₁.", "عوض z ب z un: حسب الأول z un carré، ومن بعد moins quatre z un."),
         ("Le point d'affixe a + ib est M(a ; b).", "النقطة اللي l'affixe ديالها a plus i b هي M a، b.")],
        [("5 : z₁² = (2 + 3i)² = −5 + 12i", "z un carré"),
-        ("z₁² − 4z₁ + 13 = −5 + 12i − 8 − 12i + 13 = 0", "z un حل"),
-        ("z₂² − 4z₂ + 13 = −5 − 12i − 8 + 12i + 13 = 0", "z deux حتى هو حل"),
+        ("z₁² − 4z₁ + 13 = −5 + 12i − 8 − 12i + 13 = 0", "كيعطي zéro"),
+        ("z₂² − 4z₂ + 13 = −5 − 12i − 8 + 12i + 13 = 0", "نفس الحساب مع z deux"),
         ("M₁(2 ; 3) et M₂(2 ; −3)", "M un و M deux")],
-       "السؤال cinq. z un carré égale quatre plus douze i plus neuf i carré، يعني moins cinq plus douze i. ناقص quatre z un، يعني ناقص huit ناقص douze i، و plus treize: كيعطي zéro. إذن z un حل. نفس الحساب: z deux حتى هو حل. M un و M deux: deux، trois، و deux، moins trois.",
+       "السؤال cinq. z un carré égale quatre plus douze i plus neuf i carré، يعني moins cinq plus douze i. ناقص quatre z un، يعني ناقص huit ناقص douze i، و plus treize: كيعطي zéro. نفس الحساب مع z deux: حتى هو كيعطي zéro. M un و M deux: deux، trois، و deux، moins trois.",
        "ex_c8_5", "fa_c8_5", 0.75)
 
 SIM1 = sim("ex_c8_1", "Question 1 : le cycle des puissances de i",
@@ -198,7 +198,7 @@ EX = {
     "matiere": "mathematiques", "chapitre": "operations_formes", "cours": "math_ch6_nombres_complexes",
     "titre": "Forme algébrique : i², puissances de i, égalité de complexes", "niveau": "facile", "duree_min": 15, "origine": ORIGINE,
     "competences": ["Puissances de i (cycle de 4)", "Forme algébrique : développer et i² = −1", "Réel, imaginaire pur",
-                    "Égalité de deux complexes", "Vérifier une solution d'équation"],
+                    "Égalité de deux complexes", "Calculer une expression en z"],
     "enonce": {
         "intro": "Le plan complexe est rapporté à un repère orthonormé direct (O ; u⃗, v⃗). On rappelle que i² = −1.",
         "intro_dit": "دابا نقراو l'énoncé. le plan complexe، و i carré égale moins un.",
@@ -233,11 +233,11 @@ EX = {
                ["2x + y = 7", "x − y = −1"], ["x − y = 1"],
                [("4 : 3x = 6 : x = 2 ; y = 3", "x égale deux")],
                "ملي كنجمعو: trois x égale six، إذن x égale deux و y égale trois.", 0.5),
-            QS("5", "Vérifier que z₁ = −1 + 2i et z₂ = −1 − 2i sont solutions de l'équation z² + 2z + 5 = 0, puis placer les points M₁ et M₂ d'affixes z₁ et z₂.",
+            QS("5", "Pour z₁ = −1 + 2i et z₂ = −1 − 2i, calculer z₁² + 2z₁ + 5 et z₂² + 2z₂ + 5, puis placer les points M₁ et M₂ d'affixes z₁ et z₂.",
                phrase("z₁² = 1 − 4i − 4 = −3 − 4i, donc z₁² + 2z₁ + 5 = −3 − 4i − 2 + 4i + 5 = 0 ; z₂² = −3 + 4i, donc z₂² + 2z₂ + 5 = −3 + 4i − 2 − 4i + 5 = 0. M₁(−1 ; 2) et M₂(−1 ; −2)."),
                ["z₁² = −3 − 4i"], ["z₁² = −5 − 4i"],
-               [("5 : z₁² + 2z₁ + 5 = −3 − 4i − 2 + 4i + 5 = 0", "z un حل")],
-               "z un carré égale moins trois moins quatre i. الحساب كيعطي zéro، إذن z un حل، و z deux حتى هو.", 0.75)]}}
+               [("5 : z₁² + 2z₁ + 5 = −3 − 4i − 2 + 4i + 5 = 0", "كيعطي zéro")],
+               "z un carré égale moins trois moins quatre i. الحساب كيعطي zéro، و مع z deux حتى هو كيعطي zéro.", 0.75)]}}
 }
 
 if __name__ == "__main__":

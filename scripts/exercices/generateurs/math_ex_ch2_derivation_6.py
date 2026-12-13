@@ -43,7 +43,7 @@ Q1 = {"id": "1", "texte": "Étudier la dérivabilité de f à droite en 0, puis 
                      "le taux كيولي un moins deux sur racine de x. لاش كيمشي deux sur racine de x ملي x tend vers zéro plus؟ limite infinie: non dérivable. على اليمين و moins l'infini: la courbe تحت O.")],
       "correction": correction([
           ("1 : f(0) = 0 et, pour x > 0, (f(x) − f(0))/x = (x − 2√x)/x = 1 − 2/√x", "un moins deux sur racine de x"),
-          ("lim 2/√x = +∞ (x → 0⁺), donc lim (f(x) − f(0))/x = −∞", "la limite égale moins l'infini"),
+          ("lim_{x→0⁺} 2/√x = +∞, donc lim_{x→0⁺} (f(x) − f(0))/x = −∞", "la limite égale moins l'infini"),
           ("f n'est pas dérivable à droite en 0", "n'est pas dérivable à droite en zéro"),
           ("(C) admet en O une demi-tangente verticale dirigée vers le bas", "dirigée vers le bas")],
           "السؤال un. f de zéro égale zéro. le taux هو x moins deux racine de x، sur x، يعني un moins deux sur racine de x. deux sur racine de x كيمشي ل plus l'infini، إذن la limite égale moins l'infini. إذن f n'est pas dérivable à droite en zéro، و la courbe عندها ف O، une demi-tangente verticale، dirigée vers le bas."),
@@ -58,7 +58,7 @@ Q2 = {"id": "2", "texte": "Calculer lim f(x) quand x → +∞. Montrer que pour 
                 aide("(√x)′ = 1/(2√x), donc (2√x)′ = 1/√x. Le signe de f′ vient de √x − 1, nul en x = 1.",
                      "la dérivée ديال racine de x هي un sur deux racine de x، إذن la dérivée ديال deux racine de x هي un sur racine de x. le signe ديال f prime جاي من racine de x moins un، اللي، s'annule en un.")],
       "correction": correction([
-          ("2 : f(x) = √x(√x − 2) ; √x → +∞ et √x − 2 → +∞, donc lim f(x) = +∞ (x → +∞)", "la limite égale plus l'infini"),
+          ("2 : f(x) = √x(√x − 2) ; lim_{x→+∞} √x = +∞ et lim_{x→+∞} (√x − 2) = +∞, donc lim_{x→+∞} f(x) = +∞", "la limite égale plus l'infini"),
           ("pour x > 0 : f′(x) = 1 − 2 × 1/(2√x) = 1 − 1/√x = (√x − 1)/√x", "f prime de x égale un moins un sur racine de x"),
           ("√x > 0 : f′(x) a le signe de √x − 1 : < 0 sur ]0 ; 1[, > 0 sur ]1 ; +∞[", "le signe ديال racine de x moins un"),
           ("f(0) = 0 ; f(1) = 1 − 2 = −1 ;  f : 0 ↘ −1 ↗ +∞", "f de un égale moins un")],
@@ -74,8 +74,8 @@ Q3 = {"id": "3", "texte": "Calculer lim f(x)/x et lim [f(x) − x] quand x → +
                 aide("Si f(x) − ax tend vers un réel b : asymptote y = ax + b ; si elle tend vers l'infini : branche parabolique de direction y = ax.",
                      "يلا f de x moins a x مشات ل عدد b: asymptote، y égale a x plus b. يلا مشات ل l'infini: branche parabolique de direction y égale a x.")],
       "correction": correction([
-          ("3 : f(x)/x = 1 − 2/√x → 1 (x → +∞)", "f de x sur x كيمشي ل un"),
-          ("f(x) − x = −2√x → −∞ (x → +∞)", "f de x moins x كيمشي ل moins l'infini"),
+          ("3 : lim_{x→+∞} f(x)/x = lim_{x→+∞} (1 − 2/√x) = 1", "f de x sur x كيمشي ل un"),
+          ("lim_{x→+∞} (f(x) − x) = lim_{x→+∞} (−2√x) = −∞", "f de x moins x كيمشي ل moins l'infini"),
           ("donc (C) admet au voisinage de +∞ une branche parabolique de direction la droite d'équation y = x", "branche parabolique de direction")],
           "السؤال trois. f de x sur x، égale un moins deux sur racine de x، و f de x sur x كيمشي ل un. ولكن باقي limite: f de x moins x، égale moins deux racine de x، و f de x moins x كيمشي ل moins l'infini. إذن ماشي asymptote: la courbe عندها une branche parabolique de direction، la droite d'équation y égale x، au voisinage de plus l'infini."),
       "explication": "ex_d6_3", "facile": "fa_d6_3"}
@@ -98,7 +98,7 @@ Q4 = {"id": "4", "texte": "Calculer f″(x) pour x > 0 et en déduire la concavi
 Q5 = {"id": "5", "texte": "Soit g la restriction de f à l'intervalle I = [1 ; +∞[. Montrer que g admet une fonction réciproque g⁻¹ définie sur un intervalle J à déterminer.",
       "texte_dit": "السؤال cinq: g هي la restriction ديال f sur I، من un حتى plus l'infini. بين بلي g عندها fonction réciproque، معرفة على intervalle J، حدد J.",
       "reponse": phrase("g est continue et strictement croissante sur I = [1 ; +∞[ (question 2), donc g admet une fonction réciproque g⁻¹ définie sur J = g(I) = [g(1) ; lim g[ = [−1 ; +∞[."),
-      "clavier": {"aides": ["continue et strictement croissante sur I", "J = g(I)", "[−1 ; +∞[", "g(1) = −1"], "pieges": ["]−1 ; +∞[", "[0 ; +∞[", "bijective"]},
+      "clavier": {"aides": ["continue et strictement croissante sur I", "J = g(I)", "[−1 ; +∞[", "g(1) = −1"], "pieges": ["]−1 ; +∞[", "[0 ; +∞[", "strictement décroissante"]},
       "aides": [aide("Deux conditions sur I : continue et strictement monotone. Lis-les dans le tableau de la question 2.",
                      "جوج شروط على I: continue و strictement monotone. قراهم فالتابلو ديال السؤال deux."),
                 aide("J = g(I) : g croissante, J va de g(1) (borne atteinte, crochet fermé) à la limite en +∞.",
@@ -257,7 +257,7 @@ EX = {
             {"id": "1", "texte": "Étudier la dérivabilité de h à droite en 0 et interpréter.",
              "reponse": phrase("(h(x) − h(0))/x = 1 − 4/√x → −∞ : h n'est pas dérivable à droite en 0 ; demi-tangente verticale en O dirigée vers le bas."),
              "clavier": {"aides": ["1 − 4/√x", "−∞"], "pieges": ["vers le haut"]},
-             "correction": correction([("1 : (h(x) − h(0))/x = 1 − 4/√x → −∞ (x → 0⁺) : h non dérivable à droite en 0", "la limite égale moins l'infini"),
+             "correction": correction([("1 : lim_{x→0⁺} (h(x) − h(0))/x = lim_{x→0⁺} (1 − 4/√x) = −∞ : h non dérivable à droite en 0", "la limite égale moins l'infini"),
                                        ("demi-tangente verticale en O, dirigée vers le bas", "dirigée vers le bas")],
                                       "le taux هو un moins quatre sur racine de x، و la limite égale moins l'infini. h n'est pas dérivable à droite en zéro، demi-tangente verticale، dirigée vers le bas.")},
             {"id": "2", "texte": "Calculer lim h en +∞, montrer que h′(x) = (√x − 2)/√x pour x > 0, puis dresser le tableau de variations de h.",

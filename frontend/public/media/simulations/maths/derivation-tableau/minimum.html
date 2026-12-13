@@ -27,7 +27,7 @@ const f = x => x + 1 / x;
 const OPT = { x0: 52, y0: 52, w: 400, h: 318, xmin: -0.25, xmax: 5.3, ymin: -0.4, ymax: 6.5, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], gy: [[2, '2'], [4, '4'], [6, '6']] };
 
 // Tableau large (écran 1366 × 613) : repère sur toute la hauteur, phrases en colonnes à droite, plan automatique (large.js).
-Large.config({ minimum: true });
+Large.config({ minimum: true, optimisation: true });
 MathsTableau.page({ net: true,
   id: 'df_minimum', titre: 'Étude de fonctions',
   texte: 'Construction à la craie : f(x) = x + 1/x sur ]0 ; +∞[. Le tableau de variations (décroissante puis croissante, minimum 2 en 1), un point qui descend jusqu’à (1 ; 2) puis remonte, la droite y = 2 sous toute la courbe : pour tout x > 0, x + 1/x ≥ 2. Un curseur place un point d’essai',
@@ -126,6 +126,98 @@ MathsTableau.page({ net: true,
         { repere: 'minimum', texte: 'Le plus bas, c’est 2, atteint en 1.' },
         { repere: 'essai', texte: 'Où que tu prennes x, la courbe est au-dessus de 2.' },
         { repere: 'conclusion', texte: 'D’où l’inégalité x + 1/x ≥ 2, sans calcul.' },
+      ],
+    },
+    /* Ajoutée le 13 décembre 2026 (audit maths ↔ cadre, 1.2.12 : problèmes d'application des valeurs minimales et
+     * maximales). Enclos rectangulaire de périmètre 20 m : largeur x, longueur 10 − x, aire A(x) = x(10 − x) sur ]0 ; 10[ ;
+     * A′(x) = 10 − 2x ; maximum A(5) = 25 (un carré). Situation d'exemple, pas tirée d'un sujet du national.
+     * Moments : rectangle, aire, courbe, tableau, maximum. Repères : rectangle, aire, courbe, tableau, maximum, essai. */
+    optimisation: {
+      titre: 'Un problème d’optimisation : la plus grande aire',
+      params: { x: { min: 0.5, max: 9.5, pas: 0.1, defaut: 3, label: 'x =', sens: 'largeur x du rectangle, en mètres' } },
+      curseurs: ['x'],
+      dessiner(c, K) {
+        const X = K.P.x, A = x => x * (10 - x);
+        const OPTA = { x0: 52, y0: 60, w: 380, h: 296, xmin: -0.6, xmax: 10.8, ymin: -2, ymax: 28, gx: [[5, '5'], [10, '10']], gy: [[25, '25']] };
+        K.titre('Enclos rectangulaire, périmètre 20 m : quelle aire maximale ?');
+        // 1. Le rectangle qui change : largeur x, longueur 10 − x.
+        const RX = 480, RY = 58, S = 11;
+        const rect = (x, coul) => {
+          const w = x * S, h = (10 - x) * S;
+          c.rect(RX, RY, w, h, { couleur: coul, largeur: 2.2 });
+          c.texte('x', RX + w / 2, RY + h + 18, { couleur: coul, taille: 15, align: 'center' });
+          c.texte('10 − x', RX + w + 8, RY + h / 2 + 5, { couleur: coul, taille: 15 });
+        };
+        K.anime(2.6, p => { if (p < 1) { const x = 1 + 7 * p; rect(x, 'orange'); c.texte(`x = ${fr(x, 1)} : A = ${fr(A(x), 2)}`, 640, RY + 70, { couleur: 'orange', taille: 16 }); } });
+        c.repere('rectangle', RX - 6, RY - 6, 260, 130, 'le rectangle de largeur x et de longueur 10 − x');
+        K.marque('rectangle');
+        K.lignes(470, 196, [
+          { t: 'largeur x, longueur 10 − x  (0 < x < 10)', couleur: 'blanc', taille: 17 },
+          { t: 'A(x) = x(10 − x) = 10x − x²', couleur: 'cyan', taille: 19, repere: 'aire', label: 'l’aire A(x) = x(10 − x)', moment: 'aire' },
+        ], 28);
+        // 2. La courbe de A.
+        const G = K.axes(OPTA);
+        K.anime(1.6, p => K.courbePart(G, A, 0, 10, p, { couleur: 'cyan' }));
+        c.texte('A', G.X(8.9), G.Y(A(8.9)) - 12, { couleur: 'cyan', taille: 17 });
+        c.repere('courbe', G.x0, G.y0, G.w, G.h, 'la courbe de A');
+        K.marque('courbe');
+        c.pause(.3);
+        // 3. La dérivée et le tableau de variations de A.
+        const tx = 470, tw = 270;
+        c.texte("A'(x) = 10 − 2x", tx, 252, { couleur: 'blanc', taille: 18 });
+        for (const y of [262, 286, 312, 354]) c.ligne(tx, y, tx + tw, y, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(tx + 44, 262, tx + 44, 354, { couleur: 'faible', largeur: 1.2 });
+        c.texte('x', tx + 16, 280, { couleur: 'blanc', taille: 17 });
+        c.texte('0', tx + 56, 280, { couleur: 'blanc', taille: 17 });
+        c.texte('5', tx + 157, 280, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('10', tx + tw - 8, 280, { couleur: 'blanc', taille: 17, align: 'right' });
+        c.texte("A'", tx + 12, 305, { couleur: 'blanc', taille: 17 });
+        c.texte('+', tx + 100, 306, { couleur: 'vert', taille: 19, align: 'center' });
+        c.texte('0', tx + 157, 305, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('−', tx + 215, 306, { couleur: 'rouge', taille: 19, align: 'center' });
+        c.texte('A', tx + 16, 340, { couleur: 'blanc', taille: 17 });
+        c.texte('0', tx + 56, 348, { couleur: 'blanc', taille: 16 });
+        c.fleche(tx + 74, 342, tx + 140, 322, { couleur: 'vert', largeur: 1.8 });
+        c.texte('25', tx + 157, 332, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.fleche(tx + 174, 322, tx + 238, 342, { couleur: 'rouge', largeur: 1.8 });
+        c.texte('0', tx + tw - 8, 348, { couleur: 'blanc', taille: 16, align: 'right' });
+        c.repere('tableau', tx - 4, 236, tw + 8, 122, 'A′(x) = 10 − 2x et le tableau de variations de A');
+        K.marque('tableau');
+        c.pause(.3);
+        // 4. Le maximum : le sommet (5 ; 25), le carré de côté 5.
+        c.ligne(G.X(0), G.Y(25), G.X(10), G.Y(25), { couleur: 'jaune', largeur: 1.6, pointille: [6, 6] });
+        c.point(G.X(5), G.Y(25), 6.5, 'jaune');
+        c.texte('maximum : A(5) = 25', G.X(5) + 10, G.Y(25) - 12, { couleur: 'jaune', taille: 18 });
+        rect(5, 'jaune');
+        c.texte('x = 5 : un carré', 640, RY + 40, { couleur: 'jaune', taille: 16 });
+        c.texte('aire 25 m²', 640, RY + 64, { couleur: 'jaune', taille: 16 });
+        c.repere('maximum', G.X(5) - 14, G.Y(25) - 32, 200, 46, 'le maximum A(5) = 25, en x = 5');
+        K.marque('maximum');
+        c.pause(.2);
+        // Le point d'essai (curseur) : sous le maximum.
+        K.anime(.6, () => {
+          const y = A(X);
+          K.proj(G, X, y, { couleur: 'orange', versY: false, lx: fr(X, 1) });
+          c.point(G.X(X), G.Y(y), 6, 'orange');
+          c.texte(`A(${fr(X, 1)}) = ${fr(y, 2)} ≤ 25`, Math.min(G.X(X) + 12, 300), G.Y(y) + 26, { couleur: 'orange', taille: 17 });
+          c.repere('essai', G.X(X) - 12, G.Y(y) - 12, 160, 46, 'le point d’essai, sous le maximum');
+        });
+      },
+      lecture: K => { const x = K.P.x, a = x * (10 - x); return `x = ${fr(x, 1)} : longueur ${fr(10 - x, 1)}, A(x) = ${fr(a, 2)} ≤ 25 (maximum en x = 5).`; },
+      decrire: K => ({
+        rectangle: 'À droite, un rectangle de largeur x et de longueur 10 − x (périmètre 20) change de forme ; son aire A est écrite.',
+        aire: 'Écrit : largeur x, longueur 10 − x (0 < x < 10) ; A(x) = x(10 − x) = 10x − x².',
+        courbe: 'À gauche, la courbe de A (cyan), une parabole qui part de 0, monte puis redescend à 0 en 10.',
+        tableau: 'Écrit : A′(x) = 10 − 2x ; le tableau de variations : A′ positive avant 5, nulle en 5, négative après ; A monte de 0 à 25 puis descend à 0.',
+        maximum: `Le sommet (5 ; 25) en jaune, la droite y = 25 en pointillé ; le rectangle devient un carré de côté 5, d’aire 25 m². Point d’essai en x = ${fr(K.P.x, 1)}.`,
+      }),
+      motifs: { rectangle: 'le rectangle qui change', aire: 'l’aire A(x)', courbe: 'la courbe de A', tableau: 'le tableau de variations', maximum: 'le maximum A(5) = 25' },
+      finale: 'Glisse x : le point reste sous la droite y = 25.',
+      explication: [
+        { repere: 'rectangle', texte: 'Largeur x, longueur 10 − x : le périmètre reste 20.' },
+        { repere: 'aire', texte: 'L’aire est une fonction de x : A(x) = x(10 − x).' },
+        { repere: 'tableau', texte: 'A′(x) = 10 − 2x : A monte jusqu’à 5, puis descend.' },
+        { repere: 'maximum', texte: 'Le maximum A(5) = 25 répond : un carré de 5 m de côté.' },
       ],
     },
   },

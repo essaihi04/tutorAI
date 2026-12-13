@@ -845,5 +845,198 @@ window.CALCULS = {
     "taille": 18
    }
   ]
+ },
+ "n2a": {
+  "titre": "2024 N, 2-a : b/a, puis sa forme trigonométrique",
+  "lignes": [
+   {
+    "t": "b/a = ⟦2 + √3 + i|√3(1 − i)⟧",
+    "c": "blanc",
+    "m": "enonce",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "× (1 + i) en haut et en bas : le conjugué de 1 − i",
+    "c": "orange",
+    "m": "conjugue",
+    "taille": 18,
+    "r": [
+     "conjugue",
+     "le conjugué du bas"
+    ]
+   },
+   {
+    "t": "en bas : √3(1 − i)(1 + i) = 2√3",
+    "c": "cyan",
+    "m": "bas",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "en haut : (2 + √3 + i)(1 + i) = (1 + √3) + (3 + √3)i",
+    "c": "cyan",
+    "m": "haut",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "× √3 en haut et en bas : b/a = ⟦(√3 + 3) + (3√3 + 3)i|6⟧",
+    "c": "cyan",
+    "m": "racine",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "b/a = ⟦3 + √3|6⟧ + ⟦1 + √3|2⟧ i",
+    "c": "jaune",
+    "m": "algebrique",
+    "taille": 18,
+    "cadre": "jaune",
+    "inter": 50,
+    "r": [
+     "algebrique",
+     "la forme algébrique"
+    ]
+   },
+   {
+    "t": "= ⟦3 + √3|6⟧ (1 + i√3) = ⟦3 + √3|3⟧ (½ + i ⟦√3|2⟧)",
+    "c": "cyan",
+    "m": "facteur",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "b/a = ⟦3 + √3|3⟧ (cos π/3 + i sin π/3)",
+    "c": "vert",
+    "m": "trigo",
+    "taille": 18,
+    "cadre": "vert",
+    "inter": 50,
+    "r": [
+     "trigo",
+     "la forme trigonométrique"
+    ]
+   }
+  ]
+ },
+ "i5": {
+  "titre": "Un angle qui n'est pas droit : le quotient sous forme trigonométrique",
+  "lignes": [
+   {
+    "t": "⟦c − a|b − a⟧ = r(cos θ + i sin θ), r > 0",
+    "c": "cyan",
+    "m": "regle",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "AC/AB = r   et   (AB⃗, AC⃗) ≡ θ [2π]",
+    "c": "jaune",
+    "m": "lecture",
+    "taille": 18,
+    "cadre": "jaune",
+    "r": [
+     "lecture",
+     "module : les côtés ; argument : l’angle"
+    ]
+   },
+   {
+    "t": "2022 N : a = −1 − i√3 ; b = −1 + i√3 ; c = −4",
+    "c": "blanc",
+    "m": "donnees",
+    "taille": 18
+   },
+   {
+    "t": "⟦b − c|a − c⟧ = ⟦3 + i√3|3 − i√3⟧ = ⟦(3 + i√3)²|12⟧ = ⟦6 + 6i√3|12⟧",
+    "c": "cyan",
+    "m": "quotient",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "= ½ + i ⟦√3|2⟧ = cos π/3 + i sin π/3",
+    "c": "orange",
+    "m": "trigo",
+    "taille": 18,
+    "inter": 50,
+    "r": [
+     "trigo",
+     "module 1, argument π/3"
+    ]
+   },
+   {
+    "t": "module 1 : CB = CA ; argument π/3 : (CA⃗, CB⃗) ≡ π/3 [2π]",
+    "c": "cyan",
+    "m": "lire",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "isocèle avec un angle de π/3 : ABC est équilatéral",
+    "c": "vert",
+    "m": "nature",
+    "taille": 18,
+    "cadre": "vert",
+    "r": [
+     "nature",
+     "la nature du triangle"
+    ]
+   }
+  ]
+ },
+ "i6": {
+  "titre": "2022 R, 4-c : rectangle en F, mais pas isocèle",
+  "lignes": [
+   {
+    "t": "Z_E − Z_F = 1 − (−1 + i) = 2 − i ;  Z_A − Z_F = 2 + 4i",
+    "c": "blanc",
+    "m": "differences",
+    "taille": 18
+   },
+   {
+    "t": "× (2 − 4i), le conjugué du bas",
+    "c": "orange",
+    "m": "conjugue",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "⟦2 − i|2 + 4i⟧ = ⟦(2 − i)(2 − 4i)|20⟧ = ⟦−10i|20⟧ = −½ i",
+    "c": "cyan",
+    "m": "quotient",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "−½ i = ½ (cos(−π/2) + i sin(−π/2))",
+    "c": "jaune",
+    "m": "trigo",
+    "taille": 18,
+    "cadre": "jaune",
+    "r": [
+     "trigo",
+     "module ½, argument −π/2"
+    ]
+   },
+   {
+    "t": "FE/FA = ½ ;  (FA⃗, FE⃗) ≡ −π/2 [2π]",
+    "c": "cyan",
+    "m": "lire",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "AEF est rectangle en F ; FE ≠ FA : pas isocèle",
+    "c": "vert",
+    "m": "nature",
+    "taille": 18,
+    "cadre": "vert",
+    "r": [
+     "nature",
+     "la nature du triangle"
+    ]
+   }
+  ]
  }
 };

@@ -18,7 +18,7 @@
  * Cours « Suites numériques » (math_ch3_suites_numeriques) : la suite uₙ₊₁ = f(uₙ) (f1 à f7).
  * f(x) = 2x/(x + 1) : f(1) = 1, f(2) = 4/3 ; la courbe coupe y = x en (0 ; 0) et (1 ; 1).
  * Vues : ?vue=escalier (paramètre u0 de 0,2 à 4, poignée sur l’axe des abscisses) | boite | zone | point | national
- * (g(x) = (4x + 3)/(x + 2), u₀ = 1, I = [1 ; 3], limite 3). Représentation des termes : une construction qui aide à voir.
+ * (g(x) = (4x + 3)/(x + 2), u₀ = 1, I = [1 ; 3], limite 3) | n17 (national 2017 N, partie III, ajoutée le 13/12/2026). Représentation des termes : une construction qui aide à voir.
  */
 const { fr } = MathsTableau;
 const f = x => 2 * x / (x + 1), g = x => (4 * x + 3) / (x + 2);
@@ -254,6 +254,71 @@ MathsTableau.page({ net: true,
         conjecture: K.P.conclusions ? 'Écrit : conjecture : croissante, vers 3.' : 'Écrit : « conjecture : ? » (à trouver par l’élève).',
       }),
       explication: [{ repere: 'escalier', texte: 'Les marches montent : la suite est croissante.' }, { repere: 'point_trois', texte: 'Elles se tassent vers le point (3 ; 3).' }],
+    },
+    /* Ajoutée le 13 décembre 2026 (audit maths ↔ cadre, 1.1.4, M8) : national 2017 N, problème, partie III.
+     * f(x) = x + (1 − 2/x) ln x (étudiée aux parties I et II du sujet) ; u₀ = √3, uₙ₊₁ = f(uₙ).
+     * Résultats de la partie II utilisés : f croissante sur [1 ; +∞[ ; f(1) = 1, f(2) = 2 ; f(x) ≤ x sur [1 ; 2] ;
+     * f(x) = x ⇔ x = 1 ou x = 2. Termes : u₀ ≈ 1,73 ; u₁ ≈ 1,65 ; u₂ ≈ 1,54 ; u₃ ≈ 1,41 … → 1.
+     * Moments : courbe_et_droite, points_fixes, boite, escalier, conclusion. Repères : courbe, droite, point_a, point_b,
+     * boite, escalier, limite. */
+    n17: {
+      titre: 'National 2017 N, partie III : u₀ = √3, uₙ₊₁ = f(uₙ)',
+      dessiner(c, K) { LG = SU.large(c);
+        const f17 = x => x + (1 - 2 / x) * Math.log(x);
+        const O17 = { x0: 60, y0: 52, w: 420, h: 286, xmin: -0.12, xmax: 3.4, ymin: -0.12, ymax: 3.4,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2'], [3, '3']] };
+        K.titre('f(x) = x + (1 − 2/x) ln x ; u_0 = √3, u_{n+1} = f(u_n)');
+        const G = K.axes(SU.opt(LG, O17));
+        K.anime(1.2, p => K.courbePart(G, f17, 0.6, 3.25, p, { couleur: 'cyan' }));
+        c.texte('C_f', G.X(3.0) + 8, G.Y(f17(3.0)) - 8, { couleur: 'cyan', taille: 16 });
+        c.repere('courbe', G.X(0.6), G.Y(3.3), G.X(3.25) - G.X(0.6), G.Y(0) - G.Y(3.3), 'la courbe de f');
+        K.anime(.8, p => c.ligne(G.X(0), G.Y(0), G.X(3.3 * p), G.Y(3.3 * p), { couleur: 'blanc', largeur: 1.8 }));
+        c.texte('y = x', G.X(3.3) - 52, G.Y(3.3) + 4, { couleur: 'blanc', taille: 16 });
+        c.repere('droite', G.X(0), G.Y(3.3), G.X(3.3) - G.X(0), G.Y(0) - G.Y(3.3), 'la droite y = x');
+        K.marque('courbe_et_droite');
+        c.pause(.3);
+        // Les deux points communs du sujet (II-4) : A(1 ; 1) et B(2 ; 2).
+        c.cercle(G.X(1), G.Y(1), 11, { couleur: 'vert', largeur: 2 });
+        c.texte('A(1 ; 1)', G.X(1) - 14, G.Y(1) - 14, { couleur: 'vert', taille: 15, align: 'right' });
+        c.repere('point_a', G.X(1) - 14, G.Y(1) - 14, 28, 28, 'le point A(1 ; 1)');
+        c.cercle(G.X(2), G.Y(2), 11, { couleur: 'vert', largeur: 2 });
+        c.texte('B(2 ; 2)', G.X(2) - 14, G.Y(2) - 14, { couleur: 'vert', taille: 15, align: 'right' });
+        c.repere('point_b', G.X(2) - 14, G.Y(2) - 14, 28, 28, 'le point B(2 ; 2)');
+        SU.lignes(K, LG, 540, 96, [{ t: 'f(1) = 1 et f(2) = 2', couleur: 'vert', moment: 'points_fixes' }]);
+        c.pause(.3);
+        // La boîte [1 ; 2] × [1 ; 2] : f envoie [1 ; 2] dans [1 ; 2] (f croissante sur [1 ; +∞[).
+        K.anime(.8, p => c.rect(G.X(1), G.Y(1 + p), G.X(2) - G.X(1), G.Y(1) - G.Y(1 + p), { couleur: 'orange', largeur: 2, pointille: [6, 5], arrondi: 0 }));
+        c.repere('boite', G.X(1), G.Y(2), G.X(2) - G.X(1), G.Y(1) - G.Y(2), 'le carré [1 ; 2] × [1 ; 2]');
+        SU.lignes(K, LG, 540, 140, [
+          { t: 'f croissante sur [1 ; +∞[ :', couleur: 'orange' },
+          { t: '1 ≤ x ≤ 2 ⇒ 1 ≤ f(x) ≤ 2', couleur: 'orange', moment: 'boite' },
+        ]);
+        c.pause(.3);
+        placerU0(c, G, Math.sqrt(3));
+        escalier(c, K, G, f17, Math.sqrt(3), 7, { labels: 3 });
+        c.repere('escalier', G.X(1), G.Y(Math.sqrt(3)), G.X(Math.sqrt(3)) - G.X(1), G.Y(0) - G.Y(Math.sqrt(3)), 'l’escalier qui descend de √3 vers 1');
+        SU.lignes(K, LG, 540, 222, [{ t: 'f(x) ≤ x sur [1 ; 2] : u_{n+1} ≤ u_n', couleur: 'jaune', moment: 'escalier' }]);
+        c.pause(.4);
+        c.cercle(G.X(1), G.Y(1), 16, { couleur: 'jaune', largeur: 2.4 });
+        c.repere('limite', G.X(1) - 18, G.Y(1) - 18, 36, 36, 'la limite 1');
+        SU.lignes(K, LG, 540, 262, [
+          { t: 'ℓ = f(ℓ) : ℓ = 1 ou ℓ = 2', couleur: 'blanc' },
+          { t: 'u_n ≤ √3 < 2 : lim u_n = 1', couleur: 'vert', taille: 21, cadre: 'vert', moment: 'conclusion' },
+        ], 34);
+      },
+      decrire: {
+        courbe_et_droite: 'La courbe de f(x) = x + (1 − 2/x) ln x (cyan) et la droite y = x (blanc), repère de 0 à 3,4.',
+        points_fixes: 'Les points A(1 ; 1) et B(2 ; 2), où la courbe coupe la droite, entourés en vert ; écrit : f(1) = 1 et f(2) = 2.',
+        boite: 'Le carré [1 ; 2] × [1 ; 2] en pointillé orange ; écrit : f croissante sur [1 ; +∞[ : 1 ≤ x ≤ 2 ⇒ 1 ≤ f(x) ≤ 2.',
+        escalier: 'L’escalier part de u₀ = √3 ≈ 1,73 et descend : u₁ ≈ 1,65, u₂ ≈ 1,54, u₃ ≈ 1,41… ; écrit : f(x) ≤ x sur [1 ; 2] : uₙ₊₁ ≤ uₙ.',
+        conclusion: 'Le point A(1 ; 1) entouré en jaune ; écrit : ℓ = f(ℓ) : ℓ = 1 ou ℓ = 2 ; encadré : uₙ ≤ √3 < 2 : lim uₙ = 1.',
+      },
+      motifs: { courbe_et_droite: 'la courbe et la droite', points_fixes: 'f(1) = 1 et f(2) = 2', boite: '[1 ; 2] envoyé dans [1 ; 2]', escalier: 'les termes descendent', conclusion: 'la limite est 1' },
+      explication: [
+        { repere: 'boite', texte: 'f croissante, f(1) = 1, f(2) = 2 : [1 ; 2] est envoyé dans [1 ; 2].' },
+        { repere: 'escalier', texte: 'Sous la droite y = x : les termes descendent.' },
+        { repere: 'limite', texte: 'Limite 1 ou 2 ; tous les termes sont sous √3 : c’est 1.' },
+      ],
     },
   },
 });

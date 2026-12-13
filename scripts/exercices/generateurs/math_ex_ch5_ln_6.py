@@ -67,7 +67,7 @@ Q = [
           ("f′(x) = 1 − (1 − ln x)/x² = (x² − 1 + ln x)/x² = g(x)/x²", "إذن f prime de x égale un moins هاد la fraction، يعني، x carré moins un plus ln x، sur x carré، يعني g de x sur x carré."),
           ("x² > 0 : f′(x) a le signe de g(x)", "x carré موجب، إذن f prime عندها le signe ديال g."),
           ("f décroissante sur ]0 ; 1], croissante sur [1 ; +∞[ ; f(1) = 1 − 1 − 0 = 0", "f décroissante على zéro، un، وcroissante من بعد un. وf de un égale zéro: هادا هو le minimum."),
-          ("Tableau : x : 0 ‖ 1 +∞ ; f′ : − 0 + ; f : +∞ ↘ 0 ↗ +∞", "فـ le tableau: f كتهبط من plus l'infini حتى لـ zéro، من بعد كتطلع لـ plus l'infini.")]),
+          ("Tableau : x : 0  1  +∞ ; f′ : − 0 + ; f : +∞ ↘ 0 ↗ +∞", "فـ le tableau: f كتهبط من plus l'infini حتى لـ zéro، من بعد كتطلع لـ plus l'infini.")]),
     "ex_l4", "fa_l4"),
   question("5", "En déduire que, pour tout x de ]0 ; +∞[ : ln x ≤ x² − x.",
     "السؤال cinq: استنتج بلي، pour tout x strictement positif، ln x inférieur ou égal à x carré moins x.",

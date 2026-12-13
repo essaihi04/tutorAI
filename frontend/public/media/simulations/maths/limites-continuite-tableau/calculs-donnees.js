@@ -1050,5 +1050,150 @@ window.CALCULS = {
    {"t": "continue en 2  ⇔  6 + m = 5", "couleur": "orange", "pause": 0.6, "moment": "condition", "repere": "condition", "label": "la condition"},
    {"t": "m = 5 − 6 = −1", "couleur": "vert", "cadre": "vert", "moment": "resultat", "repere": "resultat", "label": "m = −1"}
   ]
+ },
+ "r8_valeur": {
+  "titre": "f⁻¹ d'un nombre : la ligne pivot",
+  "lignes": [
+   {
+    "couleur": "orange",
+    "taille": 17,
+    "moment": "national",
+    "t": "Au national : f⁻¹(b) se calcule ; f⁻¹(x) n'est pas demandé"
+   },
+   {
+    "couleur": "cyan",
+    "taille": 18,
+    "moment": "enonce",
+    "t": "f(x) = √(x − 1),  I = [1 ; +∞[,  J = [0 ; +∞["
+   },
+   {
+    "couleur": "jaune",
+    "cadre": "jaune",
+    "moment": "pivot",
+    "t": "f⁻¹(2) = y ⇔ f(y) = 2   (2 ∈ J, y ∈ I)"
+   },
+   {
+    "dx": 20,
+    "moment": "remplace",
+    "t": "⇔ √(y − 1) = 2"
+   },
+   {
+    "dx": 20,
+    "marge": "les deux côtés ≥ 0 ✓",
+    "moment": "carre",
+    "t": "⇔ y − 1 = 4"
+   },
+   {
+    "dx": 20,
+    "moment": "isole",
+    "t": "⇔ y = 5"
+   },
+   {
+    "couleur": "vert",
+    "cadre": "vert",
+    "moment": "conclusion",
+    "t": "Donc f⁻¹(2) = 5."
+   },
+   {
+    "couleur": "blanc",
+    "moment": "verif",
+    "t": "Vérification : f(5) = √(5 − 1) = √4 = 2 ✓"
+   }
+  ]
+ },
+ "n3_regles_b": {
+  "titre": "Les règles : √ et ⁿ√",
+  "lignes": [
+   {
+    "couleur": "blanc",
+    "moment": "titres",
+    "t": "avec √"
+   },
+   {
+    "couleur": "cyan",
+    "moment": "produit",
+    "t": "√x × √y = √(xy)"
+   },
+   {
+    "couleur": "cyan",
+    "moment": "quotient",
+    "t": "√x / √y = √(x/y)"
+   },
+   {
+    "couleur": "cyan",
+    "moment": "puissance",
+    "t": "(√x)² = x"
+   },
+   {
+    "couleur": "blanc",
+    "col": 2,
+    "t": "avec ⁿ√  (x ≥ 0, y > 0)"
+   },
+   {
+    "couleur": "jaune",
+    "col": 2,
+    "t": "ⁿ√x × ⁿ√y = ⁿ√(xy)"
+   },
+   {
+    "couleur": "jaune",
+    "col": 2,
+    "t": "ⁿ√x / ⁿ√y = ⁿ√(x/y)"
+   },
+   {
+    "couleur": "jaune",
+    "col": 2,
+    "moment": "exemple",
+    "t": "(ⁿ√x)ⁿ = x"
+   },
+   {
+    "couleur": "vert",
+    "col": 2,
+    "cadre": "vert",
+    "moment": "resultat",
+    "t": "∛5 × ∛7 = ∛35"
+   }
+  ]
+ },
+ "i3b_composee": {
+  "titre": "Continuité de v∘u",
+  "lignes": [
+   {
+    "couleur": "cyan",
+    "moment": "regle",
+    "t": "u continue sur I, v continue sur J, u(x) ∈ J pour tout x de I"
+   },
+   {
+    "couleur": "jaune",
+    "cadre": "jaune",
+    "moment": "conclusion_regle",
+    "t": "⇒ v∘u : x ↦ v(u(x)) est continue sur I"
+   },
+   {
+    "couleur": "blanc",
+    "moment": "exemple",
+    "t": "Exemple : h(x) = cos(x² − 1)"
+   },
+   {
+    "dx": 20,
+    "moment": "u_continue",
+    "t": "u(x) = x² − 1 : polynôme, continue sur ℝ"
+   },
+   {
+    "dx": 20,
+    "moment": "v_continue",
+    "t": "v = cos : continue sur ℝ"
+   },
+   {
+    "couleur": "vert",
+    "cadre": "vert",
+    "moment": "resultat",
+    "t": "Donc h = cos∘u est continue sur ℝ."
+   },
+   {
+    "couleur": "orange",
+    "moment": "racine",
+    "t": "√u : √ continue sur [0 ; +∞[, d'où u(x) ≥ 0"
+   }
+  ]
  }
 };

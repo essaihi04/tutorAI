@@ -11,7 +11,7 @@ ID = "math_ex_ch4_primitives_5"
 
 def fig(nom, expr, de, a, r1, r2, y0, sommet, ymin, ymax, gx, gy):
     return courbe(f"La courbe de {nom}",
-                  f"La courbe de {nom} coupe l'axe des abscisses en {r1} et en {r2}, et l'axe des ordonnées en {y0}.",
+                  f"Courbe de {nom} dans un repère orthonormé.",
                   (de, a, gx), (ymin, ymax, gy),
                   [{"f": "courbe", "expr": expr, "de": de, "a": a, "couleur": "cyan", "texte": f"y = {nom}(x)", "texte_x": a - 0.4, "pos": "no"},
                    {"f": "point", "at": [r1, 0], "couleur": "jaune"}, {"f": "point", "at": [r2, 0], "couleur": "jaune"},

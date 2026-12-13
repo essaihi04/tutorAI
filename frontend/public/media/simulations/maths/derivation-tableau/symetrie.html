@@ -16,7 +16,7 @@
 <script>
 /*
  * Cours « Dérivation et étude des fonctions » (math_ch2_derivation_etude_fonctions) : axe et centre de symétrie.
- * Vues : ?vue=axe | centre.
+ * Vues : ?vue=axe | centre | periode (ajoutée le 13 décembre 2026 : cos x, période 2π).
  * axe : f(x) = x² − 4x + 5 = (x − 2)² + 1, axe x = 2 (a = 2) : f(4 − x) = (2 − x)² + 1 = f(x) ; f(1) = f(3) = 2.
  *   Repère y ∈ [−0,5 ; 8] (le contrat dit 7) : avec x jusqu'à 4,6, f(4,6) = 7,76 reste dans le cadre.
  * centre : f(x) = (x + 1)/(x − 2) = 1 + 3/(x − 2), Ω(2 ; 1) : f(4 − x) = 1 − 3/(x − 2), donc f(4 − x) + f(x) = 2 = 2 × 1 ;
@@ -50,7 +50,7 @@ function accolade(c, x, y1, y2) {
 }
 
 // Tableau large (écran 1366 × 613) : repère sur toute la hauteur, phrases en colonnes à droite, plan automatique (large.js).
-Large.config({ axe: true, centre: true });
+Large.config({ axe: true, centre: true, periode: true });
 MathsTableau.page({ net: true,
   id: 'de_symetrie', titre: 'Axe et centre de symétrie',
   texte: 'Construction à la craie du cours Dérivation et étude des fonctions : la droite x = a est axe de symétrie de (Cf) si (2a − x) ∈ Df et f(2a − x) = f(x) ; le point Ω(a ; b) est centre de symétrie de (Cf) si (2a − x) ∈ Df et f(2a − x) + f(x) = 2b',
@@ -208,6 +208,57 @@ MathsTableau.page({ net: true,
         { repere: 'point_m2', texte: '…et M′(4 − x ; f(4 − x)) sur l’autre.' },
         { repere: 'milieu', texte: 'Le milieu de [MM′] est Ω : f(4 − x) + f(x) = 2 = 2 × 1.' },
         { repere: 'relation', texte: 'Centre Ω(a ; b) : (2a − x) ∈ Df et f(2a − x) + f(x) = 2b.' },
+      ],
+    },
+    /* Ajoutée le 13 décembre 2026 (audit maths ↔ cadre, 1.2.22 : périodicité). f(x) = cos x tracée sur [−π ; π] (une
+     * période), puis recopiée par translation de 2π ; cos(x + 2π) = cos x ; exemple : cos(2x), période π.
+     * Moments : une_periode, translation, egalite, exemple. Repères : courbe, periode, egalite, exemple. */
+    periode: {
+      titre: 'Une fonction périodique : cos, période 2π',
+      dessiner(c, K) {
+        const P = Math.PI;
+        const OP = { x0: 40, y0: 70, w: 420, h: 230, xmin: -P - 0.5, xmax: 3 * P + 0.5, ymin: -1.7, ymax: 1.9,
+          gx: [[-P, '−π'], [P, 'π'], [2 * P, '2π'], [3 * P, '3π']], gy: [[1, '1'], [-1, '−1']] };
+        K.titre('f(x) = cos x : la courbe se répète tous les 2π');
+        const G = K.axes(OP);
+        K.anime(1.6, p => K.courbePart(G, Math.cos, -P, P, p, { couleur: 'cyan' }));
+        c.ligne(G.X(-P), G.Y(-1.3), G.X(P), G.Y(-1.3), { couleur: 'cyan', largeur: 1.6 });
+        c.ligne(G.X(-P), G.Y(-1.2), G.X(-P), G.Y(-1.4), { couleur: 'cyan', largeur: 1.6 });
+        c.ligne(G.X(P), G.Y(-1.2), G.X(P), G.Y(-1.4), { couleur: 'cyan', largeur: 1.6 });
+        c.texte('une période', G.X(0), G.Y(-1.3) + 20, { couleur: 'cyan', taille: 15, align: 'center' });
+        c.repere('courbe', G.X(-P), G.Y(1.1), G.X(P) - G.X(-P), G.Y(-1.5) - G.Y(1.1), 'la courbe de cos sur [−π ; π], une période');
+        K.marque('une_periode');
+        c.pause(.3);
+        // La même courbe, décalée de 2π : elle retombe sur elle-même.
+        K.anime(1.4, p => K.courbePart(G, Math.cos, P, 3 * P, p, { couleur: 'orange' }));
+        K.anime(.5, p => K.courbePart(G, Math.cos, -P - 0.5, -P, p, { couleur: 'orange' }));
+        c.point(G.X(0), G.Y(1), 5, 'jaune');
+        c.point(G.X(2 * P), G.Y(1), 5, 'jaune');
+        c.fleche(G.X(0), G.Y(1.45), G.X(2 * P), G.Y(1.45), { couleur: 'jaune', largeur: 2 });
+        c.texte('+ 2π', G.X(P), G.Y(1.45) - 8, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.repere('periode', G.X(0) - 8, G.Y(1.45) - 28, G.X(2 * P) - G.X(0) + 16, 50, 'la translation de 2π');
+        K.marque('translation');
+        K.lignes(490, 110, [
+          { t: 'cos(x + 2π) = cos x', couleur: 'jaune', taille: 20, repere: 'egalite', label: 'cos(x + 2π) = cos x', moment: 'egalite' },
+          { t: 'cos est périodique de période 2π', couleur: 'blanc', taille: 17 },
+          { t: 'on étudie sur [−π ; π],', couleur: 'blanc', taille: 17 },
+          { t: 'puis translations de vecteur 2π i⃗', couleur: 'blanc', taille: 17 },
+          { t: 'f(x) = cos(2x) :', couleur: 'cyan', taille: 18, pause: .4 },
+          { t: 'f(x + π) = cos(2x + 2π) = f(x)', couleur: 'cyan', taille: 18 },
+          { t: 'période π', couleur: 'vert', taille: 20, cadre: 'vert', repere: 'exemple', label: 'cos(2x) : période π', moment: 'exemple' },
+        ], 34);
+      },
+      decrire: {
+        une_periode: 'Un repère (x de −π à 3π) ; la courbe de cos x (cyan) tracée de −π à π, marquée « une période ».',
+        translation: 'La même courbe (orange) recopiée de π à 3π et avant −π ; une flèche jaune « + 2π » va du point (0 ; 1) au point (2π ; 1).',
+        egalite: 'Écrit : cos(x + 2π) = cos x.',
+        exemple: 'Écrit : cos est périodique de période 2π ; on étudie sur [−π ; π], puis translations de vecteur 2π i⃗ ; f(x) = cos(2x) : f(x + π) = cos(2x + 2π) = f(x) ; encadré : période π.',
+      },
+      motifs: { une_periode: 'une période tracée', translation: 'la courbe se répète', egalite: 'cos(x + 2π) = cos x', exemple: 'cos(2x) : période π' },
+      explication: [
+        { repere: 'courbe', texte: 'Une période : la courbe de cos sur [−π ; π].' },
+        { repere: 'periode', texte: 'Décalée de 2π, la courbe retombe sur elle-même.' },
+        { repere: 'exemple', texte: 'cos(2x) se répète deux fois plus vite : période π.' },
       ],
     },
   },

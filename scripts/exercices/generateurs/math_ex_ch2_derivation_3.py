@@ -215,7 +215,7 @@ EX = {
             {"id": "1", "texte": "Calculer lim (g(x) − g(0))/x quand x → 0⁺ ; g est-elle dérivable à droite en 0 ? Interpréter.",
              "reponse": phrase("(g(x) − g(0))/x = (x − 6)/√x → −∞ : g n'est pas dérivable à droite en 0 ; demi-tangente verticale en O dirigée vers le bas."),
              "clavier": {"aides": ["(x − 6)/√x", "−∞", "demi-tangente verticale"], "pieges": ["dirigée vers le haut"]},
-             "correction": correction([("1 : (g(x) − g(0))/x = (x − 6)/√x → −∞ (x → 0⁺)", "la limite égale moins l'infini"),
+             "correction": correction([("1 : lim_{x→0⁺} (g(x) − g(0))/x = lim_{x→0⁺} (x − 6)/√x = −∞", "la limite égale moins l'infini"),
                                        ("g n'est pas dérivable à droite en 0 : demi-tangente verticale en O, dirigée vers le bas", "dirigée vers le bas")],
                                       "le taux هو x moins six، sur racine de x، و la limite égale moins l'infini. إذن g n'est pas dérivable à droite en zéro، و la courbe عندها ف O، une demi-tangente verticale، dirigée vers le bas.")},
             {"id": "2", "texte": "Montrer que pour tout x > 0 : g′(x) = 3(x − 2)/(2√x).",

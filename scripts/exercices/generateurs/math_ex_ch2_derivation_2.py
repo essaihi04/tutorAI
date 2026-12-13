@@ -35,8 +35,8 @@ Q1 = {"id": "1", "texte": "Calculer la limite de f(x) quand x tend vers −∞, 
                 aide("Ici, c'est x³. Que vaut x³ quand x est un très grand nombre négatif ? et positif ?",
                      "هنا هو x au cube. شنو كيعطي x au cube ملي x عدد négatif كبير بزاف؟ وملي x positif كبير؟")],
       "correction": correction([
-          ("1 : lim f(x) = lim x³ = −∞  (x → −∞)", "moins l'infini"),
-          ("lim f(x) = lim x³ = +∞  (x → +∞)", "plus l'infini")],
+          ("1 : lim_{x→−∞} f(x) = lim_{x→−∞} x³ = −∞", "moins l'infini"),
+          ("lim_{x→+∞} f(x) = lim_{x→+∞} x³ = +∞", "plus l'infini")],
           "السؤال un. فاللانهاية، le polynôme عندو la limite ديال le terme de plus haut degré، هنا x au cube. quand x tend vers moins l'infini، la limite égale moins l'infini. و quand x tend vers plus l'infini، la limite égale plus l'infini."),
       "explication": "ex_d2_1", "facile": "fa_d2_1"}
 
@@ -178,7 +178,7 @@ EX = {
             {"id": "1", "texte": "Calculer les limites de g en −∞ et en +∞.",
              "reponse": phrase("lim g(x) = lim x³ = −∞ en −∞ ; lim g(x) = lim x³ = +∞ en +∞."),
              "clavier": {"aides": ["lim x³", "−∞", "+∞"], "pieges": ["+∞ − ∞"]},
-             "correction": correction([("1 : lim g(x) = −∞ (x → −∞) ; lim g(x) = +∞ (x → +∞)", "la limite ديال x au cube")],
+             "correction": correction([("1 : lim_{x→−∞} g(x) = −∞ ; lim_{x→+∞} g(x) = +∞", "la limite ديال x au cube")],
                                       "le terme de plus haut degré هو x au cube: la limite ديال x au cube، moins l'infini فاليسار، و plus l'infini فاليمين.")},
             {"id": "2", "texte": "Montrer que pour tout x de ℝ : g′(x) = 3(x − 1)(x + 3).",
              "reponse": phrase("g′(x) = 3x² + 6x − 9 = 3(x² + 2x − 3) = 3(x − 1)(x + 3)."),

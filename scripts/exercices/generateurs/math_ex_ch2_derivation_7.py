@@ -43,7 +43,7 @@ Q1 = {"id": "1", "texte": "Partie I. Étudier les variations de g sur ℝ, puis 
                      "حسب g de zéro و g de un: عندهم signes contraires. continue، و strictement monotone، و le signe كيتبدل: حل واحد فقط.")],
       "correction": correction([
           ("1 : g′(x) = 3x² + 3 > 0 : g est strictement croissante sur ℝ", "trois x carré plus trois"),
-          ("lim g(x) = −∞ (x → −∞) ; lim g(x) = +∞ (x → +∞)", "moins l'infini"),
+          ("lim_{x→−∞} g(x) = −∞ ; lim_{x→+∞} g(x) = +∞", "moins l'infini"),
           ("g est continue et strictement croissante sur [0 ; 1], g(0) = −2 et g(1) = 2 : g(0) × g(1) < 0", "g de zéro égale moins deux"),
           ("donc g(x) = 0 admet une solution unique α dans ℝ, et 0 < α < 1", "solution unique")],
           "السؤال un. g prime de x égale trois x carré plus trois، ديما positive: g strictement croissante sur R، من moins l'infini حتى plus l'infini. g de zéro égale moins deux، و g de un égale deux: signes contraires. g continue et strictement croissante، إذن l'équation g de x égale zéro عندها une solution unique α، و α بين zéro و un."),

@@ -53,7 +53,7 @@ Q1 = Q("1", "Montrer que lim [f(x) − (x + 1)] = 0 quand x → +∞ et quand x 
         ("Une fraction rationnelle en l'infini a la limite du quotient des termes de plus haut degré : −4x/x² = −4/x.",
          "une fraction rationnelle ف l'infini، la limite ديالها هي la limite ديال les termes de plus haut degré: moins quatre x sur x carré، يعني moins quatre sur x.")],
        [("1 : f(x) − (x + 1) = −4x/(x² + 1)", "الفرق"),
-        ("lim −4x/(x² + 1) = lim −4x/x² = lim −4/x = 0 (x → +∞ et x → −∞)", "كيمشي ل zéro"),
+        ("lim_{x→±∞} −4x/(x² + 1) = lim_{x→±∞} −4x/x² = lim_{x→±∞} −4/x = 0", "كيمشي ل zéro"),
         ("donc (Δ) : y = x + 1 est une asymptote oblique à (C) au voisinage de +∞ et de −∞", "asymptote oblique")],
        "السؤال un. الفرق: f de x moins، x plus un، égale moins quatre x، sur x carré plus un. ف l'infini كناخدو les termes de plus haut degré: moins quatre x sur x carré، يعني moins quatre sur x. وهادا كيمشي ل zéro، ف plus l'infini و ف moins l'infini. إذن la droite delta، y égale x plus un، est une asymptote oblique à la courbe، au voisinage de plus l'infini et de moins l'infini.",
        "ex_d8_1", "fa_d8_1", 0.5)

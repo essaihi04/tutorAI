@@ -40,7 +40,7 @@ Q1 = {"id": "1", "texte": "En utilisant la limite du taux d'accroissement, montr
           ("1 : f(1) = 1 + 1 − 2 = 0", "f de un égale zéro"),
           ("(f(x) − f(1))/(x − 1) = (x² + x − 2)/(x − 1) : forme « 0/0 »", "forme indéterminée"),
           ("= (x − 1)(x + 2)/(x − 1) = x + 2  (x ≠ 1)", "x moins un، fois، x plus deux"),
-          ("lim (x + 2) = 3 ∈ ℝ  (x → 1)", "la limite égale trois"),
+          ("lim_{x→1} (x + 2) = 3 ∈ ℝ", "la limite égale trois"),
           ("donc f est dérivable en 1 et f′(1) = 3", "f est dérivable en un")],
           "السؤال un. f de un égale zéro. le taux هو x carré plus x moins deux، sur x moins un: كنلقاو zéro sur zéro، forme indéterminée. كنفكو le numérateur: x moins un، fois، x plus deux. كنبسطو، كيبقى x plus deux. ملي x كيقرب ل un، la limite égale trois، وهو عدد حقيقي. إذن f est dérivable en un، و f prime de un égale trois."),
       "explication": "ex_d1_1", "facile": "fa_d1_1"}
@@ -158,7 +158,7 @@ EX = {
              "clavier": {"aides": ["g(3) =", "(x − 3)(x + 1)", "lim", "g′(3) ="], "pieges": ["0/0 = 0"]},
              "correction": correction([("1 : g(3) = 9 − 6 − 3 = 0", "g de trois égale zéro"),
                                        ("(g(x) − g(3))/(x − 3) = (x − 3)(x + 1)/(x − 3) = x + 1", "x moins trois، fois، x plus un"),
-                                       ("lim (x + 1) = 4 ∈ ℝ (x → 3) : g′(3) = 4", "g prime de trois égale quatre")],
+                                       ("lim_{x→3} (x + 1) = 4 ∈ ℝ : g′(3) = 4", "g prime de trois égale quatre")],
                                       "g de trois égale zéro. le taux كيتفك: x moins trois، fois، x plus un، sur x moins trois، كيبقى x plus un. la limite égale quatre، إذن g est dérivable en trois، و g prime de trois égale quatre.")},
             {"id": "2", "texte": "Déterminer une équation de la tangente (T′) à (C′) au point B(3 ; 0).",
              "reponse": phrase("(T′) : y = g′(3)(x − 3) + g(3) = 4(x − 3), donc y = 4x − 12"),

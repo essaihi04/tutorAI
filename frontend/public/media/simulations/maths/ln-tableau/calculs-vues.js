@@ -1138,5 +1138,108 @@ window.CALCULS = {
     ]
    }
   ]
+ },
+ "l2b": {
+  "titre": "ln x = r : une solution, et une seule",
+  "lignes": [
+   {
+    "t": "ln est continue et strictement croissante sur ]0 ; +∞[",
+    "c": "cyan",
+    "m": "continue",
+    "taille": 18,
+    "r": [
+     "continue",
+     "continue et strictement croissante"
+    ]
+   },
+   {
+    "t": "lim ln x = −∞ en 0⁺   ;   lim ln x = +∞ en +∞",
+    "c": "cyan",
+    "m": "limites",
+    "taille": 18
+   },
+   {
+    "t": "ln prend chaque valeur réelle, une seule fois : ln(]0 ; +∞[) = ℝ",
+    "c": "orange",
+    "m": "image",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "pour tout r ∈ ℝ : ln x = r a une solution unique, notée eʳ",
+    "c": "jaune",
+    "m": "unique",
+    "taille": 18,
+    "cadre": "jaune",
+    "r": [
+     "unique",
+     "la solution unique eʳ"
+    ]
+   },
+   {
+    "t": "exemple : ln x = −2 ⇔ x = e⁻² ≈ 0,14",
+    "c": "vert",
+    "m": "exemple",
+    "taille": 18,
+    "cadre": "vert"
+   }
+  ]
+ },
+ "e7": {
+  "titre": "2025 N, 1-b et 1-c : la droite y = x, asymptote oblique",
+  "lignes": [
+   {
+    "t": "f(x) = x − ⟦(ln x)²|x⟧  sur ]0 ; +∞[",
+    "c": "blanc",
+    "m": "enonce",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "1-b : ⟦(ln x)²|x⟧ → 0 en +∞ (t = √x, partie VI)",
+    "c": "cyan",
+    "m": "limite",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "donc lim f(x) = +∞ en +∞",
+    "c": "cyan",
+    "m": "f_infini",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "1-c : f(x) − x = −⟦(ln x)²|x⟧",
+    "c": "cyan",
+    "m": "difference",
+    "taille": 18,
+    "inter": 50
+   },
+   {
+    "t": "lim (f(x) − x) = 0 en +∞",
+    "c": "orange",
+    "m": "zero",
+    "taille": 18,
+    "dx": 30
+   },
+   {
+    "t": "y = x est asymptote oblique à (C_f) au voisinage de +∞",
+    "c": "vert",
+    "m": "asymptote",
+    "taille": 18,
+    "cadre": "vert",
+    "r": [
+     "asymptote",
+     "l’asymptote oblique"
+    ]
+   },
+   {
+    "t": "f(x) − x ≤ 0 : (C_f) est au-dessous de la droite y = x",
+    "c": "jaune",
+    "m": "position",
+    "taille": 18
+   }
+  ]
  }
 };
