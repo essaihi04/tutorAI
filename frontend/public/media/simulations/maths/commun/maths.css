@@ -26,8 +26,16 @@ body { background-image: none !important; }
 @media (min-aspect-ratio: 3/2) {
   .tableau { flex-direction: row; align-items: stretch; }
   .barre { flex-direction: column; align-items: stretch; justify-content: flex-start; flex-wrap: nowrap;
-    width: max-content; max-width: min(9.5em, 20vw); min-width: 0; }
+    /* (13/12/2026, « les animations changent de dimension de temps en temps ») largeur FIXE : avec max-content, la bulle
+     * (« Arrêt sur image… », « Construction complète. ») élargissait la colonne, le tableau rétrécissait puis revenait,
+     * et le dessin était remesuré à une autre échelle à chaque fois. */
+    flex: 0 0 auto; width: min(9.5em, 20vw); max-width: min(9.5em, 20vw); min-width: 0; }
   .barre .bulle { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .barre .curseur { min-width: 0; width: 100%; }
   .scene { flex: 1 1 auto; min-width: 0; padding-bottom: 0; }
+}
+/* (13/12/2026) Même cause en portrait : la bulle, au-dessus du dessin, passait de 0 à 1, 2 ou 3 lignes selon le texte et
+ * la hauteur du tableau changeait avec elle. Hauteur réservée de deux lignes, toujours la même. */
+@media not all and (min-aspect-ratio: 3/2) {
+  .barre .bulle { line-height: 1.25; min-height: 2.5em; max-height: 2.5em; overflow: hidden; }
 }
