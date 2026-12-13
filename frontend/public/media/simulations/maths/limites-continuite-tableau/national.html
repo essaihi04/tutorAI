@@ -26,6 +26,16 @@
  *   ?vue=q4_J            enonce, conditions, limite_moins, limite_plus | J, conclusion    (lc_e1_probleme_c)
  *   ?vue=q5_courbe       enonce, courbe_f, droite, points | reflet_a, reflet_b, courbe_reciproque, conclusion   (lc_e1_probleme_d)
  * (« | » : la question est posée ici.)
+ * Vraies questions du national (13 décembre 2026, partie X du cours), avec les vraies fonctions du sujet :
+ *   national 2026 normale, problème partie II, f(x) = e^(x−1) − ln(x)/x sur ]0 ; +∞[ ; φ = f sur [1 ; +∞[ :
+ *   ?vue=n26_q3   enonce, k_def, continue, donnees | k_demi, k_deux, produit, courbe, alpha, conclusion   (lc_nat26_q3)
+ *   ?vue=n26_q4a  enonce, tableau, restriction, conditions | J_formule, valeurs, J, conclusion             (lc_nat26_q4a)
+ *   ?vue=n26_q4b  enonce, tab_phi, rappel | meme_sens, tab_reciproque, conclusion                         (lc_nat26_q4b)
+ *   ?vue=n26_q5a  enonce, courbe, droite, points | dessous, conclusion                                    (lc_nat26_q5a)
+ *   ?vue=n26_q5b  enonce, rappel, dans_J, croissante | applique, simplifie, conclusion, courbe            (lc_nat26_q5b)
+ *   ?vue=n26_q5c  enonce, courbe, droite, points | reflet_m, courbe_reciproque, tangente, conclusion      (lc_nat26_q5c)
+ *   national 2020 rattrapage, problème II.4 : f(x) = (1 − x)e^(1−x) − x² + 5x − 3 − 2ln(x) :
+ *   ?vue=r20_q4   enonce, rappel, f_trois, f_quatre | produit, courbe, alpha, conclusion                  (lc_nat20r_q4)
  */
 const f = x => x * x * x + x - 1;
 const fp = x => 3 * x * x + 1;
@@ -37,6 +47,30 @@ const T = (K, t) => LC.t(K, t);
 const colonne = (c, K, x, y, liste, inter = 34) => K.lignes(x, y, liste.map(l => ({ taille: 18, ...l })), inter);
 /* Repère « tout ℝ » (questions 3 et 4) : la courbe sort en bas à gauche et en haut à droite. */
 const OPT_R = (K) => ({ x0: 70, y0: 62, w: LC.gw(K, 300), h: 280, xmin: -2.2, xmax: 2.2, ymin: -7, ymax: 7, gx: [[1, '1']], gy: [] });
+/* National 2026 normale, problème partie II : f(x) = e^(x−1) − ln(x)/x ; φ = f sur [1 ; +∞[ ; α ≈ 1,698 (f(α) = α, sympy). */
+const F26 = x => Math.exp(x - 1) - Math.log(x) / x;
+const K26 = x => F26(x) - x;
+const A26 = 1.6981;
+const F26inv = (y) => { let a = 1, b = 6; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (F26(m) < y) a = m; else b = m; } return (a + b) / 2; };
+/* Le repère orthonormé du graphique du sujet (page 7/8) : de −1 à 4 sur les deux axes, quadrillé. */
+const REP26 = () => ({ x0: 70, y0: 54, w: 300, h: 300, xmin: -1.2, xmax: 4.8, ymin: -1.2, ymax: 4.8, quadrillage: true,
+  gx: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3'], [4, '4']] });
+/* La courbe (C_φ), la droite (Δ), la tangente horizontale en (1 ; 1) et α, comme sur le graphique du sujet. */
+const figure26 = (c, K, G, o = {}) => {
+  K.anime(1.4, p => K.courbePart(G, F26, 1, 2.63, p, { couleur: 'cyan' }));
+  c.fleche(G.X(1), G.Y(1), G.X(1.45), G.Y(1), { couleur: 'cyan', largeur: 1.6, tete: 9 });
+  c.texte('(C_{φ})', G.X(1.2), G.Y(3.3), { couleur: 'cyan', taille: T(K, 17) });
+  c.repere('courbe', G.X(1), G.Y(4.8), G.X(2.63) - G.X(1), G.Y(1) - G.Y(4.8), 'la courbe de φ');
+  K.marque('courbe');
+  if (o.pause !== false) c.pause(.3);
+  c.ligne(G.X(-1.2), G.Y(-1.2), G.X(4.8), G.Y(4.8), { couleur: 'jaune', largeur: 1.6 });
+  c.texte('(Δ) : y = x', G.X(3.55), G.Y(2.85), { couleur: 'jaune', taille: T(K, 17) });
+  c.repere('droite', G.X(3.5), G.Y(3.3), G.X(4.8) - G.X(3.5), G.Y(2.6) - G.Y(3.3), 'la droite (Δ) : y = x');
+  K.marque('droite');
+};
+/* National 2020 rattrapage, problème II : f(x) = (1 − x)e^(1−x) − x² + 5x − 3 − 2 ln x ; f(x) = 0 en α ≈ 3,296 (sympy). */
+const F20 = x => (1 - x) * Math.exp(1 - x) - x * x + 5 * x - 3 - 2 * Math.log(x);
+const A20 = 3.2959;
 
 LC.page({ net: true,
   id: 'lc_national', titre: 'Le problème national, question par question',
@@ -362,6 +396,354 @@ LC.page({ net: true,
       },
       motifs: { courbe_f: 'la courbe de f', droite: 'la droite y = x', points: 'les points A et B', reflet_a: 'A devient A’', reflet_b: 'B reste à sa place', courbe_reciproque: 'la courbe de f⁻¹', conclusion: 'la symétrie' },
       explication: [{ repere: 'droite', texte: 'Le miroir : la droite y = x.' }, { repere: 'point_a', texte: 'A(0 ; −1) sur (C_f).' }, { repere: 'courbe_reciproque', texte: 'Le reflet de (C_f).' }],
+    },
+
+    /* ══ National 2026 normale, problème partie II ══ */
+    /* ── 3 : f(x) = x admet une solution α, 3/2 < α < 2 (on pose k(x) = f(x) − x) ── */
+    n26_q3: {
+      titre: '3 : l’équation f(x) = x',
+      dessiner(c, K) {
+        K.titre('3 : f(x) = x admet une solution α, ⟦3|2⟧ < α < 2');
+        const COL = LC.col(K, 476);
+        const G = K.axes({ x0: 70, y0: 62, w: LC.gw(K, 340), h: 280, xmin: 1.25, xmax: 2.15, ymin: -0.3, ymax: 0.62, gx: [[1.5, '⟦3|2⟧'], [2, '2']], gy: [], nomy: 'k(x)' });
+        K.marque('enonce');
+        let y = colonne(c, K, COL, 96, [
+          { t: 'on pose k(x) = f(x) − x', couleur: 'cyan', pause: .3, repere: 'k_def', label: 'k(x) = f(x) − x', moment: 'k_def' },
+          { t: 'k continue sur [⟦3|2⟧ ; 2]', couleur: 'cyan', pause: .3, repere: 'continue', label: 'k continue', moment: 'continue' },
+          { t: 'f(⟦3|2⟧) ≈ 1,38 ; f(2) ≈ 2,37', couleur: 'blanc', pause: .3, repere: 'donnees', label: 'les valeurs données par le sujet', moment: 'donnees' },
+        ], 44);
+        // correction : les deux valeurs de k, de part et d’autre de l’axe
+        c.pause(.6);
+        K.proj(G, 1.5, K26(1.5), { versY: false, couleur: 'rouge' });
+        K.rond(G, 1.5, K26(1.5), true, 'rouge');
+        c.texte('k(⟦3|2⟧) ≈ 1,38 − 1,5 = −0,12 < 0', G.X(1.5) - 40, G.Y(K26(1.5)) + 44, { couleur: 'rouge', taille: T(K, 16) });
+        c.repere('k_demi', G.X(1.5) - 12, G.Y(K26(1.5)) - 12, 24, 24, 'k(3/2), sous l’axe');
+        K.marque('k_demi');
+        c.pause(.4);
+        K.proj(G, 2, K26(2), { versY: false, couleur: 'vert' });
+        K.rond(G, 2, K26(2), true, 'vert');
+        c.texte('k(2) ≈ 2,37 − 2 = 0,37 > 0', G.X(2) - 16, G.Y(K26(2)) - 18, { couleur: 'vert', taille: T(K, 16), align: 'right' });
+        c.repere('k_deux', G.X(2) - 12, G.Y(K26(2)) - 12, 24, 24, 'k(2), au-dessus de l’axe');
+        K.marque('k_deux');
+        c.pause(.4);
+        y = colonne(c, K, COL, y + 6, [{ t: 'k(⟦3|2⟧) × k(2) < 0', couleur: 'jaune', repere: 'produit', label: 'k(3/2) × k(2) < 0', moment: 'produit' }], 50);
+        c.pause(.3);
+        K.anime(1.6, p => K.courbePart(G, K26, 1.3, 2.1, p, { couleur: 'cyan' }));
+        c.repere('courbe_k', G.X(1.5), G.Y(0.4), G.X(2) - G.X(1.5), G.Y(-0.12) - G.Y(0.4), 'la courbe de k entre 3/2 et 2');
+        K.marque('courbe');
+        c.pause(.3);
+        K.rond(G, A26, 0, true, 'jaune');
+        c.texte('α', G.X(A26) - 4, G.Y(0) + 30, { couleur: 'jaune', taille: T(K, 22) });
+        c.repere('alpha', G.X(A26) - 14, G.Y(0) - 14, 28, 50, 'α, entre 3/2 et 2');
+        K.marque('alpha');
+        LC.segment(c, G, 1.5, 2, { couleur: 'jaune', largeur: 7, alpha: .55 });
+        colonne(c, K, COL, y + 4, [
+          { t: 'donc k(α) = 0, soit f(α) = α,', couleur: 'vert', pause: .3 },
+          { t: 'avec ⟦3|2⟧ < α < 2.', couleur: 'vert', cadre: 'vert', repere: 'conclusion', label: 'f(α) = α et 3/2 < α < 2', moment: 'conclusion' },
+        ], 40);
+      },
+      decrire: {
+        enonce: 'Un repère pour la courbe de k, de 3/2 à 2.',
+        k_def: 'Écrit : on pose k(x) = f(x) − x.',
+        continue: 'Écrit : k continue sur [3/2 ; 2].',
+        donnees: 'Écrit : f(3/2) ≈ 1,38 ; f(2) ≈ 2,37 (données du sujet). Les valeurs de k ne sont pas encore écrites.',
+        k_demi: 'Le point (3/2 ; −0,12) est marqué en rouge, sous l’axe : k(3/2) ≈ 1,38 − 1,5 = −0,12 < 0.',
+        k_deux: 'Le point (2 ; 0,37) est marqué en vert, au-dessus de l’axe : k(2) ≈ 2,37 − 2 = 0,37 > 0.',
+        produit: 'Écrit : k(3/2) × k(2) < 0.',
+        courbe: 'La courbe de k est tracée : elle passe du point rouge au point vert sans lever la craie.',
+        alpha: 'Elle coupe l’axe des abscisses entre 3/2 et 2, au point α ; le segment [3/2 ; 2] est colorié.',
+        conclusion: 'Écrit et encadré : donc k(α) = 0, soit f(α) = α, avec 3/2 < α < 2.',
+      },
+      motifs: { k_def: 'k(x) = f(x) − x', continue: 'k continue', donnees: 'les valeurs données', k_demi: 'k(3/2) négatif', k_deux: 'k(2) positif', produit: 'le produit négatif', courbe: 'la courbe de k', alpha: 'α entre 3/2 et 2', conclusion: 'f(α) = α' },
+      explication: [{ repere: 'k_def', texte: 'f(x) = x revient à k(x) = 0.' }, { repere: 'k_demi', texte: 'k(3/2) < 0 : sous l’axe.' }, { repere: 'k_deux', texte: 'k(2) > 0 : au-dessus.' }],
+    },
+
+    /* ── 4.a : φ, restriction de f à [1 ; +∞[, admet une réciproque définie sur J ── */
+    n26_q4a: {
+      titre: '4.a : φ admet une fonction réciproque',
+      dessiner(c, K) {
+        K.titre('4.a : φ⁻¹ est définie sur J = ?');
+        const COL = LC.col(K, 440), W = 340 + LC.e(K) * 0.4;
+        K.marque('enonce');
+        c.texte('le tableau de variations de f (question 2.b)', 30, 82, { couleur: 'faible', taille: T(K, 15) });
+        const tv = LC.tabVar(c, 30, 98, W, 'f', ['0', '1', '+∞'], [['+∞', 'h'], ['1', 'b'], ['+∞', 'h']], { h1: 36, h2: 96, taille: T(K, 18) });
+        c.repere('tableau', 30, 98, W, tv.h, 'le tableau de variations de f');
+        K.marque('tableau');
+        c.pause(.4);
+        c.rect(tv.X(1) - 26, 92, tv.X(2) - tv.X(1) + 50, tv.h + 12, { couleur: 'jaune', arrondi: 8, largeur: 2 });
+        c.texte('φ : la partie [1 ; +∞[', tv.X(1) - 20, 98 + tv.h + 40, { couleur: 'jaune', taille: T(K, 17) });
+        c.repere('restriction', tv.X(1) - 26, 92, tv.X(2) - tv.X(1) + 50, tv.h + 12, 'φ, la restriction de f à [1 ; +∞[');
+        K.marque('restriction');
+        let y = colonne(c, K, COL, 96, [
+          { t: 'φ continue sur [1 ; +∞[', couleur: 'cyan', pause: .4 },
+          { t: 'φ strictement croissante sur [1 ; +∞[', couleur: 'cyan', repere: 'conditions', label: 'les deux conditions', moment: 'conditions' },
+        ], 38);
+        // correction : J = φ([1 ; +∞[), ses deux bornes lues dans le tableau
+        c.pause(.6);
+        y = colonne(c, K, COL, y + 6, [{ t: 'J = φ([1 ; +∞[) = [φ(1) ; lim φ(x)[', couleur: 'blanc', repere: 'J_formule', label: 'J = [φ(1) ; lim φ(x)[', moment: 'J_formule' }], 40);
+        c.pause(.3);
+        c.cercle(tv.X(1), tv.Y('b') - 6, 18, { couleur: 'vert', largeur: 2 });
+        c.cercle(tv.X(2), tv.Y('h') - 6, 20, { couleur: 'vert', largeur: 2 });
+        y = colonne(c, K, COL, y, [{ t: 'φ(1) = f(1) = 1 ; en +∞ : +∞', couleur: 'vert', repere: 'valeurs', label: 'φ(1) = 1 et la limite +∞', moment: 'valeurs' }], 44);
+        c.pause(.3);
+        y = colonne(c, K, COL, y, [{ t: 'J = [1 ; +∞[', couleur: 'vert', taille: 21, cadre: 'vert', repere: 'J', label: 'J = [1 ; +∞[', moment: 'J' }], 46);
+        colonne(c, K, COL, y, [
+          { t: 'φ admet une fonction réciproque φ⁻¹', couleur: 'vert', pause: .3 },
+          { t: 'définie sur J = [1 ; +∞[.', couleur: 'vert', repere: 'conclusion', label: 'φ⁻¹ définie sur [1 ; +∞[', moment: 'conclusion' },
+        ], 34);
+      },
+      decrire: {
+        enonce: 'Le titre : φ⁻¹ est définie sur J = ?',
+        tableau: 'Le tableau de variations de f (question 2.b du sujet) : x de 0 à +∞ ; f descend de +∞ à 1 en x = 1, puis monte de 1 à +∞.',
+        restriction: 'La partie [1 ; +∞[ du tableau est encadrée en jaune : c’est φ.',
+        conditions: 'Écrit : φ continue sur [1 ; +∞[, φ strictement croissante sur [1 ; +∞[. J n’est pas encore écrit.',
+        J_formule: 'Écrit : J = φ([1 ; +∞[) = [φ(1) ; lim φ(x)[.',
+        valeurs: 'Dans le tableau, 1 et +∞ sont entourés en vert ; écrit : φ(1) = f(1) = 1 ; en +∞ : +∞.',
+        J: 'Écrit et encadré : J = [1 ; +∞[.',
+        conclusion: 'Écrit : φ admet une fonction réciproque φ⁻¹ définie sur J = [1 ; +∞[.',
+      },
+      motifs: { tableau: 'le tableau de f', restriction: 'la partie [1 ; +∞[', conditions: 'continue et strictement croissante', J_formule: 'J = φ([1 ; +∞[)', valeurs: 'φ(1) = 1', J: 'J = [1 ; +∞[', conclusion: 'φ⁻¹ définie sur J' },
+      explication: [{ repere: 'restriction', texte: 'Sur [1 ; +∞[, f monte : c’est φ.' }, { repere: 'J', texte: 'J : toutes les hauteurs atteintes par φ.' }],
+    },
+
+    /* ── 4.b : φ⁻¹ strictement croissante sur J ── */
+    n26_q4b: {
+      titre: '4.b : le sens de variation de φ⁻¹',
+      dessiner(c, K) {
+        K.titre('4.b : φ⁻¹ strictement croissante sur J ?');
+        const COL = LC.col(K, 440), W = 300 + LC.e(K) * 0.35;
+        K.marque('enonce');
+        const t1 = LC.tabVar(c, 30, 80, W, 'φ', ['1', '+∞'], [['1', 'b'], ['+∞', 'h']], { h1: 36, h2: 90, gauche: 70, taille: T(K, 18) });
+        c.repere('tab_phi', 30, 80, W, t1.h, 'le tableau de variations de φ');
+        K.marque('tab_phi');
+        let y = colonne(c, K, COL, 100, [
+          { t: 'φ strictement croissante sur [1 ; +∞[', couleur: 'cyan', pause: .3 },
+          { t: 'J = [1 ; +∞[ (question 4.a)', couleur: 'cyan', repere: 'rappel', label: 'φ strictement croissante, J = [1 ; +∞[', moment: 'rappel' },
+        ], 40);
+        // correction : même sens de variation, le tableau de φ⁻¹ sous celui de φ
+        c.pause(.6);
+        y = colonne(c, K, COL, y + 6, [
+          { t: 'φ⁻¹ a le même sens de variation que φ', couleur: 'jaune', repere: 'meme_sens', label: 'le même sens de variation', moment: 'meme_sens' },
+        ], 44);
+        c.pause(.3);
+        const t2 = LC.tabVar(c, 30, 80 + t1.h + 50, W, 'φ⁻¹', ['1', '+∞'], [['1', 'b'], ['+∞', 'h']], { h1: 36, h2: 90, gauche: 70, couleur: 'orange', taille: T(K, 18) });
+        c.texte('x ∈ J', 30 + W + 10, 80 + t1.h + 50 + 26, { couleur: 'faible', taille: T(K, 15) });
+        c.repere('tab_reciproque', 30, 80 + t1.h + 50, W, t2.h, 'le tableau de variations de φ⁻¹');
+        K.marque('tab_reciproque');
+        colonne(c, K, COL, y + 4, [
+          { t: 'donc φ⁻¹ est strictement', couleur: 'vert', pause: .3 },
+          { t: 'croissante sur J = [1 ; +∞[.', couleur: 'vert', cadre: 'vert', repere: 'conclusion', label: 'φ⁻¹ strictement croissante sur J', moment: 'conclusion' },
+        ], 36);
+      },
+      decrire: {
+        enonce: 'Le titre : φ⁻¹ strictement croissante sur J ?',
+        tab_phi: 'Le tableau de variations de φ : x de 1 à +∞, φ monte de 1 à +∞.',
+        rappel: 'Écrit : φ strictement croissante sur [1 ; +∞[ ; J = [1 ; +∞[ (question 4.a). La réponse n’est pas encore écrite.',
+        meme_sens: 'Écrit en jaune : φ⁻¹ a le même sens de variation que φ.',
+        tab_reciproque: 'Sous le premier, le tableau de φ⁻¹ (orange) : x dans J, de 1 à +∞, φ⁻¹ monte aussi.',
+        conclusion: 'Écrit et encadré : donc φ⁻¹ est strictement croissante sur J = [1 ; +∞[.',
+      },
+      motifs: { tab_phi: 'le tableau de φ', rappel: 'φ croissante, J', meme_sens: 'le même sens', tab_reciproque: 'le tableau de φ⁻¹', conclusion: 'φ⁻¹ strictement croissante' },
+      explication: [{ repere: 'tab_phi', texte: 'φ monte.' }, { repere: 'tab_reciproque', texte: 'φ⁻¹ monte aussi : même sens.' }],
+    },
+
+    /* ── 5.a : sur [1 ; α], (C_φ) est en dessous de (Δ) ── */
+    n26_q5a: {
+      titre: '5.a : lire φ(x) ≤ x sur le graphique',
+      dessiner(c, K) {
+        K.titre('5.a : sur [1 ; α], φ(x) ≤ x ?');
+        const COL = LC.col(K, 440);
+        const G = K.axes(REP26());
+        K.marque('enonce');
+        figure26(c, K, G);
+        c.pause(.3);
+        K.rond(G, 1, 1, true, 'vert');
+        K.proj(G, A26, A26, { couleur: 'faible' });
+        c.texte('α', G.X(A26), G.Y(0) + 22, { couleur: 'jaune', taille: T(K, 18), align: 'center' });
+        c.texte('α', G.X(0) - 10, G.Y(A26) + 6, { couleur: 'jaune', taille: T(K, 18), align: 'right' });
+        K.rond(G, A26, A26, true, 'jaune');
+        c.repere('points', G.X(1) - 12, G.Y(A26) - 12, G.X(A26) - G.X(1) + 24, G.Y(1) - G.Y(A26) + 24, 'les points (1 ; 1) et (α ; α)');
+        let y = colonne(c, K, COL, 100, [
+          { t: '(C_{φ}) et (Δ) se coupent', couleur: 'blanc' },
+          { t: 'en (1 ; 1) et en (α ; α)', couleur: 'blanc', repere: 'points_texte', label: 'les deux points communs', moment: 'points' },
+        ], 38);
+        // correction : entre 1 et α, la courbe passe sous la droite
+        c.pause(.6);
+        K.zone(G, x => x, F26, 1, A26, { couleur: 'vert', alpha: .35 * K.apparait(.8) });
+        LC.segment(c, G, 1, A26, { couleur: 'vert', largeur: 7, alpha: .55 });
+        y = colonne(c, K, COL, y + 8, [
+          { t: 'Sur [1 ; α], (C_{φ}) est', couleur: 'vert' },
+          { t: 'en dessous de (Δ).', couleur: 'vert', repere: 'dessous', label: '(C_φ) en dessous de (Δ)', moment: 'dessous' },
+        ], 38);
+        colonne(c, K, COL, y + 6, [
+          { t: 'donc pour tout x de [1 ; α] :', couleur: 'vert', pause: .3 },
+          { t: 'φ(x) ≤ x', couleur: 'vert', taille: 22, cadre: 'vert', repere: 'conclusion', label: 'φ(x) ≤ x sur [1 ; α]', moment: 'conclusion' },
+        ], 40);
+      },
+      decrire: {
+        enonce: 'Le repère orthonormé quadrillé du sujet, de −1 à 4.',
+        courbe: 'La courbe (C_φ) du sujet est tracée à partir du point (1 ; 1), avec la flèche de sa tangente horizontale.',
+        droite: 'La droite (Δ) : y = x est tracée.',
+        points: 'Les points (1 ; 1) et (α ; α) sont marqués, avec les pointillés de α sur les deux axes ; écrit : (C_φ) et (Δ) se coupent en (1 ; 1) et en (α ; α).',
+        dessous: 'L’espace entre la droite (au-dessus) et la courbe (en dessous), de 1 à α, est colorié en vert ; écrit : sur [1 ; α], (C_φ) est en dessous de (Δ).',
+        conclusion: 'Écrit et encadré : donc pour tout x de [1 ; α] : φ(x) ≤ x.',
+      },
+      motifs: { courbe: 'la courbe de φ', droite: 'la droite (Δ)', points: '(1 ; 1) et (α ; α)', dessous: 'la courbe sous la droite', conclusion: 'φ(x) ≤ x' },
+      explication: [{ repere: 'courbe', texte: 'La courbe du sujet.' }, { repere: 'droite', texte: 'y = x : la hauteur égale l’abscisse.' }],
+    },
+
+    /* ── 5.b : déduire φ⁻¹(x) ≥ x sur [1 ; α] ── */
+    n26_q5b: {
+      titre: '5.b : déduire φ⁻¹(x) ≥ x',
+      dessiner(c, K) {
+        K.titre('5.b : sur [1 ; α], φ⁻¹(x) ≥ x ?');
+        K.marque('enonce');
+        let y = colonne(c, K, 30, 96, [
+          { t: 'x ∈ [1 ; α] : φ(x) ≤ x (5.a)', couleur: 'cyan', pause: .3, repere: 'rappel', label: 'φ(x) ≤ x', moment: 'rappel' },
+          { t: 'x et φ(x) sont dans J = [1 ; +∞[', couleur: 'cyan', pause: .3, repere: 'dans_J', label: 'x et φ(x) dans J', moment: 'dans_J' },
+          { t: 'φ⁻¹ strictement croissante sur J (4.b)', couleur: 'cyan', pause: .3, repere: 'croissante', label: 'φ⁻¹ strictement croissante', moment: 'croissante' },
+        ], 42);
+        // correction : on applique φ⁻¹ aux deux membres, l’ordre est gardé
+        c.pause(.6);
+        y = colonne(c, K, 30, y + 8, [{ t: 'φ⁻¹(φ(x)) ≤ φ⁻¹(x)', couleur: 'jaune', taille: 21, repere: 'applique', label: 'φ⁻¹(φ(x)) ≤ φ⁻¹(x)', moment: 'applique' }], 44);
+        y = colonne(c, K, 30, y, [{ t: 'or φ⁻¹(φ(x)) = x', couleur: 'blanc', pause: .3, repere: 'simplifie', label: 'φ⁻¹(φ(x)) = x', moment: 'simplifie' }], 44);
+        colonne(c, K, 30, y + 4, [
+          { t: 'donc pour tout x de [1 ; α] :', couleur: 'vert', pause: .3 },
+          { t: 'x ≤ φ⁻¹(x), soit φ⁻¹(x) ≥ x', couleur: 'vert', taille: 21, cadre: 'vert', repere: 'conclusion', label: 'φ⁻¹(x) ≥ x sur [1 ; α]', moment: 'conclusion' },
+        ], 40);
+        // à droite : la courbe de φ⁻¹ au-dessus de (Δ) entre 1 et α
+        c.pause(.4);
+        const x0 = LC.col(K, 520);
+        const G = K.axes({ x0, y0: 70, w: 220, h: 220, xmin: 0.6, xmax: 2.2, ymin: 0.6, ymax: 2.2, gx: [[1, '1'], [A26, 'α']], gy: [[1, '1'], [A26, 'α']], origine: false });
+        c.ligne(G.X(0.6), G.Y(0.6), G.X(2.2), G.Y(2.2), { couleur: 'jaune', largeur: 1.6 });
+        c.texte('(Δ)', G.X(2.0), G.Y(1.75), { couleur: 'jaune', taille: T(K, 16) });
+        K.anime(1.2, p => K.courbePart(G, F26inv, 1, A26, p, { couleur: 'orange' }));
+        c.texte('(C_{φ}⁻¹)', G.X(0.9), G.Y(1.75), { couleur: 'orange', taille: T(K, 16) });
+        K.zone(G, F26inv, x => x, 1, A26, { couleur: 'vert', alpha: .3 * K.apparait(.8) });
+        c.repere('courbe_reciproque', G.x0, G.y0, G.w, G.h, 'φ⁻¹ au-dessus de (Δ) sur [1 ; α]');
+        K.marque('courbe');
+      },
+      decrire: {
+        enonce: 'Le titre : sur [1 ; α], φ⁻¹(x) ≥ x ?',
+        rappel: 'Écrit : x ∈ [1 ; α] : φ(x) ≤ x (5.a).',
+        dans_J: 'Écrit : x et φ(x) sont dans J = [1 ; +∞[.',
+        croissante: 'Écrit : φ⁻¹ strictement croissante sur J (4.b). La suite n’est pas encore écrite.',
+        applique: 'Écrit en jaune : φ⁻¹(φ(x)) ≤ φ⁻¹(x).',
+        simplifie: 'Écrit : or φ⁻¹(φ(x)) = x.',
+        conclusion: 'Écrit et encadré : donc pour tout x de [1 ; α] : x ≤ φ⁻¹(x), soit φ⁻¹(x) ≥ x.',
+        courbe: 'À droite, la courbe de φ⁻¹ (orange) entre 1 et α, au-dessus de la droite (Δ) ; l’espace entre les deux est colorié en vert.',
+      },
+      motifs: { rappel: 'φ(x) ≤ x', dans_J: 'x et φ(x) dans J', croissante: 'φ⁻¹ strictement croissante', applique: 'on applique φ⁻¹', simplifie: 'φ⁻¹(φ(x)) = x', conclusion: 'φ⁻¹(x) ≥ x', courbe: 'la courbe de φ⁻¹ au-dessus de (Δ)' },
+      explication: [{ repere: 'croissante', texte: 'Une fonction strictement croissante garde l’ordre.' }, { repere: 'simplifie', texte: 'φ⁻¹ défait φ.' }],
+    },
+
+    /* ── 5.c : tracer (C_φ⁻¹), symétrique de (C_φ) par rapport à (Δ) ── */
+    n26_q5c: {
+      titre: '5.c : tracer la courbe de φ⁻¹',
+      dessiner(c, K) {
+        K.titre('5.c : reproduire (C_{φ}) et tracer (C_{φ}⁻¹)');
+        const COL = LC.col(K, 440);
+        const G = K.axes(REP26());
+        K.marque('enonce');
+        figure26(c, K, G);
+        c.pause(.3);
+        K.rond(G, 1, 1, true, 'vert');
+        K.rond(G, A26, A26, true, 'jaune');
+        K.rond(G, 2, F26(2), true, 'rouge');
+        c.texte('M(2 ; 2,37)', G.X(2) - 12, G.Y(F26(2)) + 4, { couleur: 'rouge', taille: T(K, 15), align: 'right' });
+        c.repere('points', G.X(1) - 12, G.Y(F26(2)) - 12, G.X(2) - G.X(1) + 24, G.Y(1) - G.Y(F26(2)) + 24, 'des points de (C_φ)');
+        let y = colonne(c, K, COL, 100, [
+          { t: 'repère orthonormé', couleur: 'faible', taille: 17 },
+          { t: '(1 ; 1) et (α ; α) sont sur (Δ)', couleur: 'blanc', repere: 'points_texte', label: 'deux points de (Δ)', moment: 'points' },
+        ], 38);
+        // correction : un point et son symétrique, puis toute la courbe
+        c.pause(.6);
+        c.ligne(G.X(2), G.Y(F26(2)), G.X(F26(2)), G.Y(2), { couleur: 'rouge', largeur: 1.4, pointille: [4, 5] });
+        K.rond(G, F26(2), 2, true, 'orange');
+        c.texte('M’(2,37 ; 2)', G.X(F26(2)) + 8, G.Y(2) + 22, { couleur: 'orange', taille: T(K, 15) });
+        y = colonne(c, K, COL, y + 6, [{ t: 'M(2 ; 2,37) → M’(2,37 ; 2)', couleur: 'orange', repere: 'reflet', label: 'on échange les coordonnées', moment: 'reflet_m' }], 42);
+        c.pause(.3);
+        K.anime(1.8, p => K.courbePart(G, F26inv, 1, 4.75, p, { couleur: 'orange' }));
+        c.texte('(C_{φ}⁻¹)', G.X(3.85), G.Y(1.95), { couleur: 'orange', taille: T(K, 17) });
+        c.repere('courbe_reciproque', G.X(1), G.Y(2.3), G.X(4.75) - G.X(1), G.Y(1) - G.Y(2.3), 'la courbe de φ⁻¹');
+        K.marque('courbe_reciproque');
+        c.pause(.3);
+        c.fleche(G.X(1), G.Y(1), G.X(1), G.Y(1.45), { couleur: 'orange', largeur: 1.6, tete: 9 });
+        y = colonne(c, K, COL, y, [{ t: 'en (1 ; 1) : tangente verticale', couleur: 'orange', repere: 'tangente', label: 'la tangente verticale en (1 ; 1)', moment: 'tangente' }], 40);
+        colonne(c, K, COL, y + 4, [
+          { t: '(C_{φ}⁻¹) est la symétrique de (C_{φ})', couleur: 'vert', pause: .3 },
+          { t: 'par rapport à la droite (Δ).', couleur: 'vert', cadre: 'vert', repere: 'conclusion', label: 'la symétrie par rapport à (Δ)', moment: 'conclusion' },
+        ], 34);
+      },
+      decrire: {
+        enonce: 'Le repère orthonormé quadrillé du sujet.',
+        courbe: 'La courbe (C_φ) est reproduite, avec la flèche de sa tangente horizontale en (1 ; 1).',
+        droite: 'La droite (Δ) : y = x est tracée.',
+        points: 'Trois points de (C_φ) sont marqués : (1 ; 1) en vert, (α ; α) en jaune, M(2 ; 2,37) en rouge ; écrit : (1 ; 1) et (α ; α) sont sur (Δ). La courbe de φ⁻¹ n’est pas encore tracée.',
+        reflet_m: 'M’(2,37 ; 2) est marqué en orange, relié à M par un pointillé qui traverse (Δ) ; écrit : M(2 ; 2,37) → M’(2,37 ; 2).',
+        courbe_reciproque: 'La courbe de φ⁻¹ (orange) est tracée de (1 ; 1) vers la droite, symétrique de (C_φ) par rapport à (Δ).',
+        tangente: 'En (1 ; 1), une flèche orange verticale : la tangente horizontale de (C_φ) devient verticale ; écrit.',
+        conclusion: 'Écrit et encadré : (C_φ⁻¹) est la symétrique de (C_φ) par rapport à la droite (Δ).',
+      },
+      motifs: { courbe: 'la courbe de φ', droite: 'la droite (Δ)', points: 'les points sur (Δ)', reflet_m: 'M devient M’', courbe_reciproque: 'la courbe de φ⁻¹', tangente: 'la tangente verticale', conclusion: 'la symétrie' },
+      explication: [{ repere: 'droite', texte: 'Le miroir : (Δ).' }, { repere: 'reflet', texte: 'On échange abscisse et ordonnée.' }, { repere: 'courbe_reciproque', texte: 'Le reflet de (C_φ).' }],
+    },
+
+    /* ══ National 2020 rattrapage, problème II.4 : une solution unique dans ]3 ; 4[ ══ */
+    r20_q4: {
+      titre: '4 : une solution unique dans ]3 ; 4[',
+      dessiner(c, K) {
+        K.titre('4 : f(x) = 0, une solution unique dans ]3 ; 4[ ?');
+        const COL = LC.col(K, 476);
+        const G = K.axes({ x0: 70, y0: 62, w: LC.gw(K, 340), h: 280, xmin: 2.5, xmax: 4.35, ymin: -2.4, ymax: 1.2, gx: [[3, '3'], [4, '4']], gy: [], nomy: '' });
+        K.marque('enonce');
+        let y = colonne(c, K, COL, 96, [
+          { t: 'f continue et strictement', couleur: 'cyan', pause: .3 },
+          { t: 'décroissante sur [2 ; +∞[ (3.c)', couleur: 'cyan', repere: 'rappel', label: 'f continue et strictement décroissante', moment: 'rappel' },
+        ], 40);
+        c.pause(.4);
+        K.proj(G, 3, F20(3), { versY: false, couleur: 'vert' });
+        K.rond(G, 3, F20(3), true, 'vert');
+        c.texte('f(3) ≈ 0,5 > 0', G.X(3) + 14, G.Y(F20(3)) - 14, { couleur: 'vert', taille: T(K, 17) });
+        c.repere('f_trois', G.X(3) - 12, G.Y(F20(3)) - 12, 24, 24, 'f(3), au-dessus de l’axe');
+        K.marque('f_trois');
+        c.pause(.4);
+        K.proj(G, 4, F20(4), { versY: false, couleur: 'rouge' });
+        K.rond(G, 4, F20(4), true, 'rouge');
+        c.texte('f(4) ≈ −1,9 < 0', G.X(4) - 16, G.Y(F20(4)) + 6, { couleur: 'rouge', taille: T(K, 17), align: 'right' });
+        c.repere('f_quatre', G.X(4) - 12, G.Y(F20(4)) - 12, 24, 24, 'f(4), sous l’axe');
+        K.marque('f_quatre');
+        // correction : le produit, la courbe d’un trait qui descend, α unique
+        c.pause(.6);
+        y = colonne(c, K, COL, y + 8, [{ t: 'f(3) × f(4) ≈ −0,95 < 0', couleur: 'jaune', repere: 'produit', label: 'f(3) × f(4) < 0', moment: 'produit' }], 50);
+        c.pause(.3);
+        K.anime(1.6, p => K.courbePart(G, F20, 2.6, 4.25, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(2.75), G.Y(1.05), { couleur: 'cyan', taille: T(K, 17) });
+        c.repere('courbe', G.X(3), G.Y(F20(3)), G.X(4) - G.X(3), G.Y(F20(4)) - G.Y(F20(3)), 'la courbe entre 3 et 4');
+        K.marque('courbe');
+        c.pause(.3);
+        K.rond(G, A20, 0, true, 'jaune');
+        c.texte('α', G.X(A20) - 4, G.Y(0) + 30, { couleur: 'jaune', taille: T(K, 22) });
+        c.repere('alpha', G.X(A20) - 14, G.Y(0) - 14, 28, 50, 'la solution α, entre 3 et 4');
+        LC.segment(c, G, 3, 4, { couleur: 'jaune', largeur: 7, alpha: .55 });
+        K.marque('alpha');
+        colonne(c, K, COL, y + 4, [
+          { t: 'donc f(x) = 0 admet une solution', couleur: 'vert', pause: .3 },
+          { t: 'unique dans ]3 ; 4[.', couleur: 'vert', cadre: 'vert', repere: 'conclusion', label: 'solution unique dans ]3 ; 4[', moment: 'conclusion' },
+        ], 36);
+      },
+      decrire: {
+        enonce: 'Un repère pour la courbe de f, de 2,5 à 4,3.',
+        rappel: 'Écrit : f continue et strictement décroissante sur [2 ; +∞[ (3.c).',
+        f_trois: 'Le point (3 ; 0,5) est marqué en vert, au-dessus de l’axe : f(3) ≈ 0,5 > 0.',
+        f_quatre: 'Le point (4 ; −1,9) est marqué en rouge, sous l’axe : f(4) ≈ −1,9 < 0. La courbe n’est pas encore tracée.',
+        produit: 'Écrit : f(3) × f(4) ≈ −0,95 < 0.',
+        courbe: 'La courbe de f est tracée : elle descend du point vert au point rouge sans lever la craie.',
+        alpha: 'Elle coupe l’axe des abscisses une seule fois, au point α, entre 3 et 4 ; le segment [3 ; 4] est colorié.',
+        conclusion: 'Écrit et encadré : donc f(x) = 0 admet une solution unique dans ]3 ; 4[.',
+      },
+      motifs: { rappel: 'continue et strictement décroissante', f_trois: 'f(3) positif', f_quatre: 'f(4) négatif', produit: 'le produit négatif', courbe: 'la courbe descend', alpha: 'α entre 3 et 4', conclusion: 'solution unique' },
+      explication: [{ repere: 'f_trois', texte: 'f(3) > 0 : au-dessus.' }, { repere: 'f_quatre', texte: 'f(4) < 0 : en dessous.' }, { repere: 'courbe', texte: 'Elle descend toujours : un seul passage par 0.' }],
     },
   },
 });

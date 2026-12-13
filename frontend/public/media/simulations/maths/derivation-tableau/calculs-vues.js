@@ -1,6 +1,7 @@
 /* Écrit par maths_build/derivation_etude_fonctions/build.py depuis les p*.py du cours math_ch2_derivation_etude_fonctions : ne pas modifier à la main.
  * EXCEPTION (18 novembre 2026, 2ᵉ passe) : les vues aux_g et aux_f (fonction auxiliaire jouée pas à pas) sont ajoutées à la main ;
- * à reporter dans les sources du build (le build n'est pas dans le dépôt). */
+ * à reporter dans les sources du build (le build n'est pas dans le dépôt).
+ * EXCEPTION (13 décembre 2026) : les vues n18_* (national 2018 N, problème, partie II) sont ajoutées à la main, même règle. */
 window.CALCULS = {
  "carte": {
   "titre": "Cinq questions sur une courbe",
@@ -1471,6 +1472,560 @@ window.CALCULS = {
     "r": [
      "conclusion_f",
      "f strictement croissante"
+    ]
+   }
+  ]
+ },
+ "n18_1b": {
+  "titre": "National 2018 N, II-1-b : l’asymptote y = x",
+  "lignes": [
+   {
+    "t": "II-1-b :  f(x) = (x² − x)e^{−x} + x",
+    "c": "jaune",
+    "m": "enonce",
+    "r": [
+     "enonce",
+     "la fonction f du sujet"
+    ]
+   },
+   {
+    "t": "f(x) − x = (x² − x)e^{−x}",
+    "c": "cyan",
+    "m": "difference",
+    "r": [
+     "difference",
+     "l’écart entre (C) et (D)"
+    ]
+   },
+   {
+    "t": "lim_{x→+∞} (f(x) − x) = 0   (calcul admis : chapitre de l’exponentielle)",
+    "c": "cyan",
+    "m": "limite",
+    "taille": 18,
+    "r": [
+     "limite",
+     "la limite de l’écart : 0"
+    ]
+   },
+   {
+    "t": "donc (D) : y = x est asymptote à (C) au voisinage de +∞",
+    "c": "vert",
+    "cadre": "vert",
+    "m": "conclusion",
+    "r": [
+     "conclusion",
+     "l’asymptote y = x"
+    ]
+   }
+  ]
+ },
+ "n18_1d": {
+  "titre": "National 2018 N, II-1-d : la branche parabolique en −∞",
+  "lignes": [
+   {
+    "t": "II-1-c :  lim_{x→−∞} f(x) = +∞   (admis)",
+    "c": "jaune",
+    "m": "limite_f",
+    "r": [
+     "limite_f",
+     "la limite de f en −∞"
+    ]
+   },
+   {
+    "t": "II-1-d :  lim_{x→−∞} f(x)/x = −∞   (calcul admis : chapitre de l’exponentielle)",
+    "c": "cyan",
+    "m": "limite_rapport",
+    "taille": 18,
+    "r": [
+     "limite_rapport",
+     "la limite de f(x)/x"
+    ]
+   },
+   {
+    "t": "f(x)/x → ∞ : la courbe monte plus vite que toute droite",
+    "c": "cyan",
+    "m": "lecture"
+   },
+   {
+    "t": "donc (C) : branche parabolique de direction l’axe des ordonnées au voisinage de −∞",
+    "c": "vert",
+    "cadre": "vert",
+    "taille": 17,
+    "m": "conclusion",
+    "r": [
+     "conclusion",
+     "la branche parabolique de direction (Oy)"
+    ]
+   }
+  ]
+ },
+ "n18_2b": {
+  "titre": "National 2018 N, II-2-b : la position de (C) et de (D)",
+  "lignes": [
+   {
+    "t": "II-2-a (admis) :  f(x) − x a le signe de x² − x = x(x − 1)",
+    "c": "jaune",
+    "m": "signe_meme",
+    "taille": 18,
+    "r": [
+     "signe_meme",
+     "le signe de f(x) − x est celui de x(x − 1)"
+    ]
+   },
+   {
+    "t": "",
+    "tab": {
+     "w": 560,
+     "nomW": 110,
+     "cols": [
+      "−∞",
+      "0",
+      "1",
+      "+∞"
+     ],
+     "rows": [
+      {
+       "nom": "x",
+       "cells": [
+        [
+         0.5,
+         "−"
+        ],
+        [
+         1,
+         "0"
+        ],
+        [
+         1.5,
+         "+"
+        ],
+        [
+         2.5,
+         "+"
+        ]
+       ],
+       "m": "ligne_x"
+      },
+      {
+       "nom": "x − 1",
+       "cells": [
+        [
+         0.5,
+         "−"
+        ],
+        [
+         1.5,
+         "−"
+        ],
+        [
+         2,
+         "0"
+        ],
+        [
+         2.5,
+         "+"
+        ]
+       ],
+       "m": "ligne_x1"
+      },
+      {
+       "nom": "f(x) − x",
+       "cells": [
+        [
+         0.5,
+         "+",
+         "vert"
+        ],
+        [
+         1,
+         "0"
+        ],
+        [
+         1.5,
+         "−",
+         "rouge"
+        ],
+        [
+         2,
+         "0"
+        ],
+        [
+         2.5,
+         "+",
+         "vert"
+        ]
+       ],
+       "m": "ligne_signe",
+       "r": [
+        "ligne_signe",
+        "le signe de f(x) − x"
+       ]
+      }
+     ],
+     "r": [
+      "tableau",
+      "le tableau de signe de f(x) − x"
+     ]
+    }
+   },
+   {
+    "t": "sur ]−∞ ; 0] et [1 ; +∞[ :  f(x) − x ≥ 0 : (C) au-dessus de (D)",
+    "c": "vert",
+    "m": "dessus",
+    "taille": 18,
+    "r": [
+     "dessus",
+     "(C) au-dessus de (D)"
+    ]
+   },
+   {
+    "t": "sur [0 ; 1] :  f(x) − x ≤ 0 : (C) en dessous de (D)",
+    "c": "rouge",
+    "m": "dessous",
+    "taille": 18,
+    "r": [
+     "dessous",
+     "(C) en dessous de (D)"
+    ]
+   }
+  ]
+ },
+ "n18_3b": {
+  "titre": "National 2018 N, II-3-b : le sens de variation de f",
+  "lignes": [
+   {
+    "t": "Partie I :  g′(x) > 0, g croissante sur ℝ, et g(0) = 0",
+    "c": "jaune",
+    "m": "partie1",
+    "taille": 18,
+    "r": [
+     "partie1",
+     "la fonction g de la partie I"
+    ]
+   },
+   {
+    "t": "",
+    "tab": {
+     "w": 480,
+     "cols": [
+      "−∞",
+      "0",
+      "+∞"
+     ],
+     "rows": [
+      {
+       "nom": "g′(x)",
+       "cells": [
+        [
+         0.5,
+         "+"
+        ],
+        [
+         1.5,
+         "+"
+        ]
+       ]
+      },
+      {
+       "nom": "g(x)",
+       "var": [
+        [
+         0,
+         "−∞",
+         "b"
+        ],
+        [
+         1,
+         "0",
+         "m"
+        ],
+        [
+         2,
+         "+∞",
+         "h"
+        ]
+       ],
+       "m": "ligne_g",
+       "r": [
+        "ligne_g",
+        "g croissante, g(0) = 0"
+       ]
+      }
+     ],
+     "r": [
+      "tableau_g",
+      "le tableau de variations de g"
+     ]
+    }
+   },
+   {
+    "t": "x ≤ 0 ⇒ g(x) ≤ g(0) = 0  ;   x ≥ 0 ⇒ g(x) ≥ 0",
+    "c": "cyan",
+    "m": "signe_g",
+    "r": [
+     "signe_g",
+     "le signe de g"
+    ]
+   },
+   {
+    "t": "II-3-b :  f′(x) = g(x)e^{−x}  et  e^{−x} > 0 : f′(x) a le signe de g(x)",
+    "c": "cyan",
+    "m": "lien",
+    "taille": 18,
+    "r": [
+     "lien",
+     "le signe de f′(x) est celui de g(x)"
+    ]
+   },
+   {
+    "t": "f′ ≤ 0 sur ]−∞ ; 0] : f décroissante ;  f′ ≥ 0 sur [0 ; +∞[ : f croissante",
+    "c": "vert",
+    "cadre": "vert",
+    "taille": 17,
+    "m": "conclusion",
+    "r": [
+     "conclusion",
+     "les variations de f"
+    ]
+   }
+  ]
+ },
+ "n18_3c": {
+  "titre": "National 2018 N, II-3-c : le tableau de variations de f",
+  "lignes": [
+   {
+    "t": "II-3-c :  f(0) = (0² − 0)e^{0} + 0 = 0",
+    "c": "jaune",
+    "m": "f0",
+    "r": [
+     "f0",
+     "f(0) = 0"
+    ]
+   },
+   {
+    "t": "lim_{x→−∞} f(x) = +∞ (II-1-c)  ;  lim_{x→+∞} f(x) = +∞ (II-1-a)",
+    "c": "cyan",
+    "m": "limites",
+    "taille": 18,
+    "r": [
+     "limites",
+     "les limites aux bornes"
+    ]
+   },
+   {
+    "t": "",
+    "tab": {
+     "w": 480,
+     "cols": [
+      "−∞",
+      "0",
+      "+∞"
+     ],
+     "rows": [
+      {
+       "nom": "f′(x)",
+       "cells": [
+        [
+         0.5,
+         "−",
+         "rouge"
+        ],
+        [
+         1,
+         "0"
+        ],
+        [
+         1.5,
+         "+",
+         "vert"
+        ]
+       ],
+       "m": "ligne_signe",
+       "r": [
+        "ligne_signe",
+        "la ligne de f′(x)"
+       ]
+      },
+      {
+       "nom": "f(x)",
+       "var": [
+        [
+         0,
+         "+∞",
+         "h"
+        ],
+        [
+         1,
+         "0",
+         "b"
+        ],
+        [
+         2,
+         "+∞",
+         "h"
+        ]
+       ],
+       "m": "ligne_fleches",
+       "r": [
+        "ligne_fleches",
+        "les flèches : de +∞ à 0, puis à +∞"
+       ]
+      }
+     ],
+     "r": [
+      "tableau",
+      "le tableau de variations de f"
+     ]
+    }
+   },
+   {
+    "t": "f admet un minimum sur ℝ :  f(0) = 0",
+    "c": "vert",
+    "cadre": "vert",
+    "m": "minimum",
+    "r": [
+     "minimum",
+     "le minimum f(0) = 0"
+    ]
+   }
+  ]
+ },
+ "n18_4b": {
+  "titre": "National 2018 N, II-4-b : les points d’inflexion",
+  "lignes": [
+   {
+    "t": "II-4-a (admis) :  f″(x) = (x² − 5x + 4)e^{−x}",
+    "c": "jaune",
+    "m": "derivee2",
+    "r": [
+     "derivee2",
+     "f″(x) donnée par le sujet"
+    ]
+   },
+   {
+    "t": "e^{−x} > 0 : f″(x) a le signe de x² − 5x + 4 = (x − 1)(x − 4)",
+    "c": "cyan",
+    "m": "facteurs",
+    "taille": 18,
+    "r": [
+     "facteurs",
+     "la factorisation (x − 1)(x − 4)"
+    ]
+   },
+   {
+    "t": "",
+    "tab": {
+     "w": 560,
+     "nomW": 100,
+     "cols": [
+      "−∞",
+      "1",
+      "4",
+      "+∞"
+     ],
+     "rows": [
+      {
+       "nom": "x − 1",
+       "cells": [
+        [
+         0.5,
+         "−"
+        ],
+        [
+         1,
+         "0"
+        ],
+        [
+         1.5,
+         "+"
+        ],
+        [
+         2.5,
+         "+"
+        ]
+       ],
+       "m": "ligne_x1"
+      },
+      {
+       "nom": "x − 4",
+       "cells": [
+        [
+         0.5,
+         "−"
+        ],
+        [
+         1.5,
+         "−"
+        ],
+        [
+         2,
+         "0"
+        ],
+        [
+         2.5,
+         "+"
+        ]
+       ],
+       "m": "ligne_x4"
+      },
+      {
+       "nom": "f″(x)",
+       "cells": [
+        [
+         0.5,
+         "+",
+         "vert"
+        ],
+        [
+         1,
+         "0"
+        ],
+        [
+         1.5,
+         "−",
+         "rouge"
+        ],
+        [
+         2,
+         "0"
+        ],
+        [
+         2.5,
+         "+",
+         "vert"
+        ]
+       ],
+       "m": "ligne_signe",
+       "r": [
+        "ligne_signe",
+        "le signe de f″(x)"
+       ]
+      }
+     ],
+     "r": [
+      "tableau",
+      "le tableau de signe de f″"
+     ]
+    }
+   },
+   {
+    "t": "f″ s’annule en 1 et en 4 en changeant de signe",
+    "c": "cyan",
+    "m": "change",
+    "r": [
+     "change",
+     "f″ change de signe en 1 et en 4"
+    ]
+   },
+   {
+    "t": "donc (C) admet deux points d’inflexion d’abscisses 1 et 4 :  I(1 ; 1), J(4 ; f(4)), f(4) ≈ 4,2",
+    "c": "vert",
+    "cadre": "vert",
+    "taille": 17,
+    "m": "conclusion",
+    "r": [
+     "conclusion",
+     "les deux points d’inflexion"
     ]
    }
   ]
