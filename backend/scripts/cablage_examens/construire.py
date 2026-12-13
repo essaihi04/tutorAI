@@ -473,7 +473,18 @@ def regles_maths(u: dict, p: dict) -> dict:
     c = comps_de(cours)
     if not any(k.startswith(DER) for k in c):
         c = [f"{DER}/K4"] + c
-    return {"chs": chs, "c": c, "n": n[:8]}
+    # 13/12/2026 : les questions de réciproque et de valeurs intermédiaires d'un problème relèvent du ch1 (le cours de
+    # limites et continuité finit sur elles : 2026 N partie II, 2020 R II-4) ; le vocabulaire seul les rangeait en ch2.
+    force = []
+    for k, motif in ((f"{LIM}/K5", r"unique solution|admet une solution|solution unique|admet une unique"),
+                     (f"{LIM}/K7", r"r[ée]ciproque|(?<![e\d])\^\{-1\}"),
+                     (f"{LIM}/K8", r"(courbe|repr[ée]sentation)[^.]{0,80}(?<![e\d])\^\{-1\}")):
+        # (^{-1} précédé de « e » = le nombre e⁻¹, pas une réciproque)
+        if re.search(motif, brut, re.I | re.S):
+            if k not in c:
+                c.append(k)
+            force.append(k)
+    return {"chs": chs, "c": c, "n": n[:8], "force": force}
 
 
 # ─────────────────────────── corrections relues ───────────────────────────
@@ -582,7 +593,9 @@ def construire():
         comps = sorted(dict.fromkeys(comps), key=lambda c: chs.index(chap(c)) if chap(c) in chs else 99)
         if d and d.get("p"):
             comps = [_resoudre(d["p"])] + [c for c in comps if c != _resoudre(d["p"])]
+        garder = [c for c in p.get("force", []) if c in comps]
         comps = comps[:6]
+        comps += [c for c in garder if c not in comps][:3]  # 13/12/2026 : ch1 enseigné sur ces questions, au-delà des 6
         for c in comps:
             if c.split("/")[0] not in chs:
                 chs.append(c.split("/")[0])
