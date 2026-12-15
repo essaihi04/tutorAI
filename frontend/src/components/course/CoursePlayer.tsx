@@ -53,6 +53,8 @@ import type {
 interface CoursePlayerProps {
   deck: CourseDeck;
   progress?: CourseProgressSnapshot | null;
+  /** Lien libre (15/12/2026) : efface la mémoire de ce cours sur l'appareil ; affiche « Recommencer au début ». */
+  onRecommencer?: () => void;
   language: 'fr' | 'ar' | 'mixed';
   /** Ce que le professeur vient de dire, repris tel quel dans le chat. */
   onNarration?: (text: string) => void;
@@ -144,6 +146,7 @@ function LecteurCours({
   onSimulationUpdate,
   onComplete,
   onRestart,
+  onRecommencer,
   mode = 'tableau',
   tuteur3D = false,
   onSlideChange,
@@ -180,15 +183,24 @@ function LecteurCours({
     }
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      if (onRecommencer) {
+        // lien libre : pas de compte pour dire « terminé » ; et la diapositive est retrouvée par son nom, même si le cours a changé
+        if (saved.status === 'completed') return 0;
+        const i = saved.slide_id ? flatSlides.findIndex(f => f.slide.id === saved.slide_id) : -1;
+        if (i >= 0) return i;
+      }
       return clamp(Number(saved.index || 0), 0, Math.max(0, flatSlides.length - 1));
     } catch {
       return 0;
     }
-  }, [flatSlides, progress?.current_slide_id, progress?.status, storageKey, parcours]);
+  }, [flatSlides, progress?.current_slide_id, progress?.status, storageKey, parcours, onRecommencer]);
 
   const [index, setIndex] = useState(initialIndex);
   const [started, setStarted] = useState(demarrerSeul);
-  const [completedSlideIds, setCompletedSlideIds] = useState<string[]>(progress?.completed_slide_ids || []);
+  const [completedSlideIds, setCompletedSlideIds] = useState<string[]>(() => {
+    if (!onRecommencer) return progress?.completed_slide_ids || [];
+    try { const vues = JSON.parse(localStorage.getItem(storageKey) || '{}').completed_slide_ids; return Array.isArray(vues) ? vues : []; } catch { return []; }
+  });
   const [courseCompleted, setCourseCompleted] = useState(false);
   /** une manip du labo est ouverte par-dessus le cours : rien ne s'ouvre seul derrière elle (ManipDuLabo) */
   const [manipOuverte, setManipOuverte] = useState(false);
@@ -681,6 +693,11 @@ function LecteurCours({
             >
               {progress?.status === 'completed' ? '↺ Recommencer depuis le début' : initialIndex > 0 ? 'Reprendre le cours' : 'Commencer le cours'}
             </button>
+            {onRecommencer && initialIndex > 0 && (
+              <button onClick={() => { onRecommencer(); restartFromBeginning(); }} className="mt-3 block w-full text-sm text-white/60 underline underline-offset-4 hover:text-white court:mt-1">
+                ↺ Recommencer au début
+              </button>
+            )}
             {onChangerParcours && (
               <button onClick={onChangerParcours} className="mt-3 block w-full text-sm text-white/60 underline underline-offset-4 hover:text-white court:mt-1">
                 {parcours === 'revision' ? 'Passer au cours complet' : 'Passer à la révision'}
@@ -739,7 +756,7 @@ export default function CoursePlayer(props: CoursePlayerProps) {
   if (fiche === undefined) return <div className="h-full w-full bg-[#070718]" />;
   if (!fiche) return <LecteurCours {...props} />;
   if (!parcours) {
-    return <ChoixDuParcours deck={deck} fiche={fiche} progress={props.progress}
+    return <ChoixDuParcours deck={deck} fiche={fiche} progress={props.progress} onRecommencer={props.onRecommencer}
       onChoisir={p => {
         // téléphone : plein écran en paysage et écran allumé, sur le geste de l'élève (comme « Commencer le cours »)
         demarrerSurTelephone();

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CourseDeck, CourseProgressSnapshot } from '../types';
 import { deckDuParcours, nombreDeDiapos, type FicheRevision, type Parcours } from './fiches';
 
@@ -14,10 +15,24 @@ function dejaCommence(deck: CourseDeck, parcours: Parcours, progress?: CoursePro
   } catch { return false; }
 }
 
-export default function ChoixDuParcours({ deck, fiche, progress, onChoisir, onResume }: {
+/** Un des deux parcours a été ouvert au-delà de la première diapositive, terminé ou non. */
+const cartesCommencees = (deck: CourseDeck) => (['revision', 'complet'] as Parcours[]).some(p => dejaCommence(deck, p));
+/** Lien libre : la diapositive où l'élève s'est arrêté (« 12 »), ou 0. */
+function diapoGardee(deck: CourseDeck, parcours: Parcours): number {
+  try {
+    const x = JSON.parse(localStorage.getItem(`course-player:${deck.id}${parcours === 'revision' ? ':revision' : ''}`) || '{}');
+    return x.status !== 'completed' && Number(x.index) > 0 ? Number(x.index) + 1 : 0;
+  } catch { return 0; }
+}
+
+export default function ChoixDuParcours({ deck, fiche, progress, onChoisir, onResume, onRecommencer }: {
   deck: CourseDeck; fiche: FicheRevision; progress?: CourseProgressSnapshot | null;
   onChoisir: (p: Parcours) => void; onResume: (p: Parcours) => void;
+  /** lien libre (15/12/2026) : oublie ce cours sur l'appareil, l'élève repart de la première diapositive */
+  onRecommencer?: () => void;
 }) {
+  const [, redessiner] = useState(0);
+  const commence = !!onRecommencer && cartesCommencees(deck);
   const total = nombreDeDiapos(deck);
   const essentiel = nombreDeDiapos(deckDuParcours(deck, fiche, 'revision'));
   const minutes = Number((deck as { estimated_minutes?: number }).estimated_minutes || 0);
@@ -44,7 +59,9 @@ export default function ChoixDuParcours({ deck, fiche, progress, onChoisir, onRe
               <div className="mt-1 text-xs text-white/45">{c.detail}</div>
               <button data-parcours={c.p} onClick={() => onChoisir(c.p)}
                 className={`mt-3 rounded-xl bg-gradient-to-r ${c.couleur} px-4 py-2.5 text-sm font-semibold shadow-lg court:mt-2 court:py-1.5`}>
-                {dejaCommence(deck, c.p, progress) ? 'Reprendre' : 'Commencer'}
+                {onRecommencer
+                  ? (diapoGardee(deck, c.p) ? `Reprendre · diapo ${diapoGardee(deck, c.p)}` : 'Commencer')
+                  : dejaCommence(deck, c.p, progress) ? 'Reprendre' : 'Commencer'}
               </button>
               <button onClick={() => onResume(c.p)} className="mt-2 text-xs text-white/60 underline underline-offset-4 hover:text-white court:mt-1">
                 ✍️ Résumé à compléter
@@ -52,6 +69,12 @@ export default function ChoixDuParcours({ deck, fiche, progress, onChoisir, onRe
             </div>
           ))}
         </div>
+        {commence && (
+          <button data-recommencer onClick={() => { onRecommencer!(); redessiner(n => n + 1); }}
+            className="mt-4 min-h-10 px-3 text-sm text-white/60 underline underline-offset-4 hover:text-white court:mt-1 court:min-h-8">
+            ↺ Recommencer au début
+          </button>
+        )}
       </div>
     </div>
   );

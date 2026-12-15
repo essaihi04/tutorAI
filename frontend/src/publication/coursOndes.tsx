@@ -104,23 +104,54 @@ function Navigation({ id, matiere }: { id: string; matiere: string | null }) {
 const lire = (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const garder = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* navigation privée */ } };
 
-// ── Lien libre : chaque ouverture repart de zéro, comme la première fois (règle utilisateur, 14 novembre 2026 — « ne pas
-// garder les réponses à chaque rafraîchissement… pas comme les vrais comptes » qui suivent l'élève et enregistrent ses
-// réponses). Les réponses (`reponse:…`) et la progression (`course-player:…`) restent en mémoire le temps de la visite,
-// jamais dans le navigateur : le stockage est partagé avec le site (même domaine), on n'efface donc rien de celui d'un
-// élève connecté, on ne lit et n'écrit simplement pas ces clés ici.
-const PASSAGERES = ['reponse:', 'course-player:'];
+// ── Lien libre : l'élève reprend là où il s'est arrêté (règle utilisateur, 15 décembre 2026 — « le rester en mémoire dans
+// les cours de lien libre pour ne pas commencer de zéro à chaque fois » ; elle remplace celle du 14 novembre, où chaque
+// ouverture repartait de zéro). Place dans le cours, réponses et résumé restent dans le navigateur de l'appareil, sous un
+// préfixe à part : le stockage est partagé avec le site (même domaine), ni un compte ni le lien libre ne touche aux
+// données de l'autre. « Recommencer au début » (écran d'accueil du cours) efface tout ce qui concerne ce cours.
+// `?diapo=` (lien direct d'un prof vers une diapositive) ne lit ni n'écrit cette mémoire.
+const GARDEES = ['reponse:', 'course-player:', 'resume:'];
+const PREFIXE = 'cours-ondes:eleve:';
+const SANS_MEMOIRE = new URLSearchParams(window.location.search).has('diapo');
 const memoireDeVisite = new Map<string, string>();
 try {
   const proto = Storage.prototype, lireS = proto.getItem, ecrireS = proto.setItem, oterS = proto.removeItem;
-  const passagere = (k: string) => PASSAGERES.some(p => String(k).startsWith(p));
-  proto.getItem = function (this: Storage, k: string) { return passagere(k) ? (memoireDeVisite.get(k) ?? null) : lireS.call(this, k); };
-  proto.setItem = function (this: Storage, k: string, v: string) { if (passagere(k)) memoireDeVisite.set(k, String(v)); else ecrireS.call(this, k, v); };
-  proto.removeItem = function (this: Storage, k: string) { if (passagere(k)) memoireDeVisite.delete(k); else oterS.call(this, k); };
-  localStorage.removeItem('cours-ondes:visiteur');   // l'ancien identifiant gardé d'une visite à l'autre
+  const gardee = (k: string) => GARDEES.some(p => String(k).startsWith(p));
+  proto.getItem = function (this: Storage, k: string) {
+    if (!gardee(k)) return lireS.call(this, k);
+    return memoireDeVisite.get(k) ?? (SANS_MEMOIRE ? null : lireS.call(this, PREFIXE + k));
+  };
+  proto.setItem = function (this: Storage, k: string, v: string) {
+    if (!gardee(k)) { ecrireS.call(this, k, v); return; }
+    memoireDeVisite.set(k, String(v));   // le navigateur peut refuser d'écrire (privé, plein) : la visite marche quand même
+    if (!SANS_MEMOIRE) try { ecrireS.call(this, PREFIXE + k, v); } catch { /* stockage refusé ou plein */ }
+  };
+  proto.removeItem = function (this: Storage, k: string) {
+    if (!gardee(k)) { oterS.call(this, k); return; }
+    memoireDeVisite.delete(k);
+    if (!SANS_MEMOIRE) oterS.call(this, PREFIXE + k);
+  };
 } catch { /* navigation privée : rien n'est gardé de toute façon */ }
-// Le visiteur reçoit un identifiant neuf à chaque ouverture : le serveur ne lui retrouve ni acquis ni mémoire d'avant.
-const VISITEUR = crypto.randomUUID?.() || `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+/** « Recommencer au début » : la place, les réponses et le résumé de ce cours s'effacent de l'appareil. */
+function oublierLeCours(deck: CourseDeck) {
+  const debuts = [deck.id, deck.stable_id].filter(Boolean).flatMap(d => GARDEES.map(p => `${p}${d}`));
+  const concerne = (k: string) => debuts.some(d => k === d || k.startsWith(`${d}:`));
+  try {
+    const cles = new Set(memoireDeVisite.keys());
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (k.startsWith(PREFIXE)) cles.add(k.slice(PREFIXE.length)); }
+    cles.forEach(k => { if (concerne(k)) localStorage.removeItem(k); });
+  } catch { memoireDeVisite.clear(); }
+}
+
+// Le visiteur garde le même identifiant sur cet appareil : le bilan de fin de cours retrouve les réponses des jours d'avant.
+const VISITEUR = (() => {
+  const neuf = crypto.randomUUID?.() || `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  const garde = lire('cours-ondes:appareil');
+  if (/^[a-zA-Z0-9-]{8,40}$/.test(garde)) return garde;
+  garder('cours-ondes:appareil', neuf);
+  return neuf;
+})();
 const PUBLIC = '/api/v1/public/cours-ondes';
 /** Les routes publiques qui existent ; les autres appels du lecteur (progression d'un compte…) n'ont pas lieu ici. */
 const ROUTES = ['question-eleve', 'transcrire', 'ocr-reponse', 'reexplication', 'answer-reaction', 'sim-reaction', 'acquis', 'memoire', 'clavier-suggestions'];
@@ -297,7 +328,7 @@ function CoursOndes() {
       </div>
       <div className="min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-white/10">
         <Suspense fallback={<Attente />}>
-          <CoursePlayer deck={cours} language="mixed" mode="concentration" tuteur3D onSlideChange={setDiapo} />
+          <CoursePlayer deck={cours} language="mixed" mode="concentration" tuteur3D onSlideChange={setDiapo} onRecommencer={() => oublierLeCours(cours)} />
         </Suspense>
       </div>
     </div>
