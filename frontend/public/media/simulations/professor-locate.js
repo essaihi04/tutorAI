@@ -285,14 +285,20 @@
       if (petit.width !== gw || petit.height !== gh) { petit.width = gw; petit.height = gh; } else petitCtx.clearRect(0, 0, gw, gh);
       var d;
       try { origDrawImage.call(petitCtx, cv, 0, 0, W, H, 0, 0, gw, gh); d = petitCtx.getImageData(0, 0, gw, gh).data; } catch (e) { return; }
-      cv.__moalimFond = { d: d, gw: gw, gh: gh, f: f, v: ++edition, ed: lisEdition };
+      // le bout de craie du kit (tableau.js), s'il est dans l'image copiée : ce n'est pas un fond
+      cv.__moalimFond = { d: d, gw: gw, gh: gh, f: f, v: ++edition, ed: lisEdition, bout: cv.__moalimBout || null };
       // les décisions de la copie précédente disent quelle couleur l'écriture a prise dans l'image copiée
-      cv.__moalimAvant = cv.__moalimDecisions && cv.__moalimDecisions.size ? cv.__moalimDecisions : cv.__moalimAvant || null;
+      if (cv.__moalimDecisions && cv.__moalimDecisions.size) {
+        cv.__moalimAvant = cv.__moalimDecisions;
+        cv.__moalimSuspensAvant = cv.__moalimSuspens || null; cv.__moalimSuspens = null;
+      }
       cv.__moalimDecisions = new Map();
     }
     /* Le fond derrière une boîte (pixels du canevas) : la médiane, en luminosité affichée, de quelques points pris dans la
        boîte et sur son pourtour (là où l'écriture elle-même ne passe pas). Rend [couleur du canevas, couleur affichée]. */
     var lirePoint = function (fd, gx, gy, propres, dedans, vue) {
+      var bt = fd.bout;
+      if (bt && Math.hypot((gx + 0.5) * fd.f - bt[0], (gy + 0.5) * fd.f - bt[1]) < bt[2] + fd.f) return null;
       var k = 4 * (gy * fd.gw + gx), a = fd.d[k + 3] / 255;
       var c = [fd.d[k] / 255 * a + FOND_PAGE[0] * (1 - a), fd.d[k + 1] / 255 * a + FOND_PAGE[1] * (1 - a), fd.d[k + 2] / 255 * a + FOND_PAGE[2] * (1 - a)];
       var e = vue.aff(c[0], c[1], c[2]);
@@ -308,7 +314,7 @@
         var ax = Math.max(0, Math.floor(x0 / fd.f)), bx = Math.min(fd.gw - 1, Math.ceil(x1 / fd.f));
         var ay = Math.max(0, Math.floor(y0 / fd.f)), by = Math.min(fd.gh - 1, Math.ceil(y1 / fd.f));
         var px = Math.max(1, Math.floor((bx - ax) / 40)), py = Math.max(1, Math.floor((by - ay) / 8));
-        for (gy = ay; gy <= by; gy += py) for (gx = ax; gx <= bx; gx += px) if (libre(gx, gy)) pts.push(lirePoint(fd, gx, gy, propres, true, vue));
+        for (gy = ay; gy <= by; gy += py) for (gx = ax; gx <= bx; gx += px) if (libre(gx, gy)) { var pt = lirePoint(fd, gx, gy, propres, true, vue); if (pt) pts.push(pt); }
       }
       if (pts.length < 4) {
         pts = [];
@@ -317,7 +323,8 @@
           for (var i = 0; i < nx; i++) {
             gx = Math.floor((x0 + (x1 - x0) * (i + 0.5) / nx) / fd.f); gy = Math.floor((y0 + (y1 - y0) * RANGS[j]) / fd.f);
             if (gx < 0 || gy < 0 || gx >= fd.gw || gy >= fd.gh) continue;
-            pts.push(lirePoint(fd, gx, gy, propres, j > 0 && j < RANGS.length - 1, vue));
+            var pr = lirePoint(fd, gx, gy, propres, j > 0 && j < RANGS.length - 1, vue);
+            if (pr) pts.push(pr);
           }
         }
         // le fond juste derrière (rangées intérieures) ; les bords ne servent que s'il n'en reste pas assez
@@ -373,9 +380,11 @@
       if (k0 >= seuil) return null;
       // Ne pas nuire : on ne change l'encre que sur un fond franc, sombre (panneau peint) ou clair (papier) ; sur un fond
       // de luminosité moyenne, ni le clair ni le foncé n'est sûr : l'encre prévue reste. Et la nouvelle encre doit se lire
-      // mieux que l'ancienne sur tout le fond (ses parts sombre et claire), pas seulement sur sa médiane.
+      // mieux que l'ancienne sur le fond (sa médiane et le quart du même côté), pas seulement sur sa médiane.
       if (Lb > 0.15 && Lb < 0.4) return null;
-      var parts = fond[2] || [Db];
+      // les parts du fond qui comptent : la moitié sombre (quart sombre, médiane) pour une encre éclaircie, la moitié
+      // claire pour une encre foncée ; un petit objet clair sous un bout du texte (le haut d'une fente) ne bloque pas
+      var parts = fond[2] ? (Lb <= 0.15 ? [fond[2][0], fond[2][1]] : [fond[2][1], fond[2][2]]) : [Db];
       var surTout = function (affichee) { var k = 99; for (var i = 0; i < parts.length; i++) k = Math.min(k, contraste(affichee, parts[i])); return k; };
       // la teinte vue sur le papier, éclaircie (fond sombre) ou foncée (fond clair) pas à pas
       var teinte = vue.aff(S[0], S[1], S[2]), bout = Lb <= 0.15 ? [1, 1, 1] : [0, 0, 0], mieux = null, kMieux = k0;
@@ -402,8 +411,16 @@
       if (!fd || fd.ed !== lisEdition) { cv.__moalimAttente = true; return null; }
       if (dec.has(cle)) return dec.get(cle);
       if (dec.size > 3000) dec.clear();
-      var r = null, avant = cv.__moalimAvant && cv.__moalimAvant.get(cle);
+      var r = null, vu = cv.__moalimAvant, avant = vu && vu.get(cle);
       try { r = calcul(fd, avant ? couleurDe(avant) : null); } catch (e) { r = null; }
+      // Un texte qui se lisait sur la copie précédente ne change d'encre que si la copie suivante le confirme : un objet
+      // qui passe derrière lui (curseur, particule) ne doit pas le laisser éclairci sur le papier quand la figure
+      // s'arrête (15/12/2026, le « 8 » d'un axe). En attendant, une nouvelle image est demandée si la figure dort.
+      if (r && vu && vu.has(cle) && avant === null && !(cv.__moalimSuspensAvant && cv.__moalimSuspensAvant.has(cle))) {
+        (cv.__moalimSuspens || (cv.__moalimSuspens = new Set())).add(cle);
+        cv.__moalimAttente = true;
+        r = null;
+      }
       dec.set(cle, r);
       return r;
     };
@@ -631,7 +648,7 @@
     lisibiliteNeuve = function () {
       lisEdition++;
       var liste = document.querySelectorAll('canvas');
-      for (var i = 0; i < liste.length; i++) { liste[i].__moalimFond = liste[i].__moalimDecisions = liste[i].__moalimAvant = null; liste[i].__moalimSale = true; }
+      for (var i = 0; i < liste.length; i++) { liste[i].__moalimFond = liste[i].__moalimDecisions = liste[i].__moalimAvant = liste[i].__moalimSuspens = liste[i].__moalimSuspensAvant = null; liste[i].__moalimSale = true; }
       if (peintureVraie && !tourEnCours) tourEnCours = setTimeout(tour, 0);
     };
     /* Ce script est chargé en dernier : une page a pu déjà envelopper les méthodes de SON contexte (la caméra de
