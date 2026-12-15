@@ -189,6 +189,23 @@ def copier_audio() -> None:
     print(f"audio de la voix                 -> labo/audio/ ({n} MP3)")
 
 
+SITE_LABO = "https://moalim.online/labo/"
+
+
+def entete(page: str, publie: str, nom: str, groupe: str) -> str:
+    """Description, adresse de référence et aperçu de partage : ce que lisent Google, Bing et les robots d'IA."""
+    if 'rel="canonical"' in page:
+        return page
+    ech = lambda x: html.escape(x, quote=True)
+    niveau = groupe.split("·")[-1].strip()
+    desc = f"{nom}. Manipulation en 3D du labo virtuel Moalim ({niveau}) : à faire dans le navigateur, avec démonstration, mesures et bilan."
+    url = SITE_LABO + publie
+    balises = (f'<meta name="description" content="{ech(desc)}">\n<link rel="canonical" href="{url}">\n'
+               f'<meta property="og:title" content="{ech(nom)} — labo virtuel Moalim">\n<meta property="og:description" content="{ech(desc)}">\n'
+               f'<meta property="og:url" content="{url}">\n<meta property="og:type" content="website">\n')
+    return page.replace("</title>", "</title>\n" + balises.rstrip("\n"), 1)
+
+
 def titre(page: str) -> str:
     m = re.search(r"<title>([^<]*)</title>", page)
     return m.group(1).strip() if m else ""
@@ -213,6 +230,7 @@ def main() -> None:
     if not labs:
         sys.exit("labs-nav.html : tableau LABS introuvable")
 
+    noms = {publie_par_titre[t]: (g, n) for g, t, n, _u in labs if t in publie_par_titre}
     visibles = [l for l in labs if VISIBLE in l[0]]
     CIBLE.mkdir(parents=True, exist_ok=True)
     for ancien in CIBLE.glob("*.html"):
@@ -247,6 +265,9 @@ def main() -> None:
         sortie = bibliotheques_locales(sortie, nom)
         sortie = voix_et_tuteur(sortie, PAGES[nom])
         sortie = squelette(sortie)
+        g, n = noms.get(PAGES[nom]) or ANCIENNES.get(PAGES[nom], ("", ""))
+        if n:
+            sortie = entete(sortie, PAGES[nom], n, g)
         io.open(CIBLE / PAGES[nom], "w", encoding="utf-8", newline="\n").write(sortie)
         print(f"{nom:32s} -> labo/{PAGES[nom]}  ({len(sortie) // 1024} Ko)")
 
@@ -301,6 +322,10 @@ def sommaire(groupes: dict[str, list[tuple[str, str]]], pages: dict[str, str]) -
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Labo virtuel 3D · 2ᵉ Bac PC BIOF — Moalim</title>
 <meta name="description" content="Laboratoire virtuel 3D de physique-chimie et SVT pour le 2ᵉ Bac PC BIOF : manipulations libres, mesures, bilan.">
+<link rel="canonical" href="https://moalim.online/labo/">
+<meta property="og:title" content="Labo virtuel 3D — 2ᵉ Bac PC BIOF, Moalim">
+<meta property="og:url" content="https://moalim.online/labo/">
+<meta property="og:image" content="https://moalim.online/media/avatar/moalim-professeur.png">
 <link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">

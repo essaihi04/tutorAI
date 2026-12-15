@@ -20,7 +20,8 @@ export default defineConfig({
     },
     react(),
     tailwindcss(),
-    compression({ exclude: [/\.(png|jpg|jpeg|gif|webp|woff2?|ttf|eot)$/i] }),
+    // .txt compris : nginx (gzip_static) sert robots.txt.gz et llms.txt.gz, qui doivent suivre le fichier.
+    compression({ include: /\.(html|xml|css|json|js|mjs|svg|ya?ml|toml|txt)$/i, exclude: [/\.(png|jpg|jpeg|gif|webp|woff2?|ttf|eot)$/i] }),
   ],
   build: {
     rollupOptions: {
