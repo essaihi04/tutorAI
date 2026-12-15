@@ -265,27 +265,64 @@
     }
     /* Le fond derrière une boîte (pixels du canevas) : la médiane, en luminosité affichée, de quelques points pris dans la
        boîte et sur son pourtour (là où l'écriture elle-même ne passe pas). Rend [couleur du canevas, couleur affichée]. */
-    function fondDe(fd, x0, y0, x1, y1, propres) {
-      // cinq rangées : le bord haut, trois dans la boîte (elles font la médiane), le bord bas
-      var nx = Math.max(3, Math.min(9, Math.round((x1 - x0) / (fd.f * 3)))), RANGS = [0, 0.3, 0.5, 0.7, 1], pts = [];
-      for (var j = 0; j < RANGS.length; j++) {
-        for (var i = 0; i < nx; i++) {
-          var X = x0 + (x1 - x0) * (i + 0.5) / nx, Y = y0 + (y1 - y0) * RANGS[j];
-          var gx = Math.floor(X / fd.f), gy = Math.floor(Y / fd.f);
-          if (gx < 0 || gy < 0 || gx >= fd.gw || gy >= fd.gh) continue;
-          var k = 4 * (gy * fd.gw + gx), a = fd.d[k + 3] / 255;
-          var c = [fd.d[k] / 255 * a + FOND_PAGE[0] * (1 - a), fd.d[k + 1] / 255 * a + FOND_PAGE[1] * (1 - a), fd.d[k + 2] / 255 * a + FOND_PAGE[2] * (1 - a)];
-          var e = encre(c[0], c[1], c[2]);
-          pts.push([lum(e), c, e, a > 0.5 && propre(c, propres)]);
-        }
+    var lirePoint = function (fd, gx, gy, propres, dedans) {
+      var k = 4 * (gy * fd.gw + gx), a = fd.d[k + 3] / 255;
+      var c = [fd.d[k] / 255 * a + FOND_PAGE[0] * (1 - a), fd.d[k + 1] / 255 * a + FOND_PAGE[1] * (1 - a), fd.d[k + 2] / 255 * a + FOND_PAGE[2] * (1 - a)];
+      var e = encre(c[0], c[1], c[2]);
+      return [lum(e), c, e, a > 0.5 && propre(c, propres), dedans];
+    };
+    /* Le fond derrière une boîte (pixels du canevas), lu dans la copie réduite. `libre(gx, gy)`, quand il est donné, dit
+       les cases où l'écriture ne passe pas (son masque, voir masqueDe) : seules celles-là sont lues. Sinon, cinq rangées
+       de points : le bord haut, trois dans la boîte, le bord bas. Rend [couleur du canevas, couleur affichée, [affichés
+       du quart le plus sombre, de la médiane, du quart le plus clair]] ou null. */
+    function fondDe(fd, x0, y0, x1, y1, propres, libre) {
+      var pts = [], gx, gy;
+      if (libre) {
+        var ax = Math.max(0, Math.floor(x0 / fd.f)), bx = Math.min(fd.gw - 1, Math.ceil(x1 / fd.f));
+        var ay = Math.max(0, Math.floor(y0 / fd.f)), by = Math.min(fd.gh - 1, Math.ceil(y1 / fd.f));
+        var px = Math.max(1, Math.floor((bx - ax) / 40)), py = Math.max(1, Math.floor((by - ay) / 8));
+        for (gy = ay; gy <= by; gy += py) for (gx = ax; gx <= bx; gx += px) if (libre(gx, gy)) pts.push(lirePoint(fd, gx, gy, propres, true));
       }
-      // la copie vient de l'image précédente : l'écriture elle-même y est. Ses pixels (sa couleur) ne sont pas le fond.
+      if (pts.length < 4) {
+        pts = [];
+        var nx = Math.max(3, Math.min(9, Math.round((x1 - x0) / (fd.f * 3)))), RANGS = [0, 0.3, 0.5, 0.7, 1];
+        for (var j = 0; j < RANGS.length; j++) {
+          for (var i = 0; i < nx; i++) {
+            gx = Math.floor((x0 + (x1 - x0) * (i + 0.5) / nx) / fd.f); gy = Math.floor((y0 + (y1 - y0) * RANGS[j]) / fd.f);
+            if (gx < 0 || gy < 0 || gx >= fd.gw || gy >= fd.gh) continue;
+            pts.push(lirePoint(fd, gx, gy, propres, j > 0 && j < RANGS.length - 1));
+          }
+        }
+        // le fond juste derrière (rangées intérieures) ; les bords ne servent que s'il n'en reste pas assez
+        var dedans = pts.filter(function (p) { return p[4]; });
+        if (dedans.length >= 3) pts = dedans;
+      }
+      // la copie vient de l'image précédente : l'écriture y est déjà. Ses pixels (sa couleur) ne sont pas le fond.
       var fond = pts.filter(function (p) { return !p[3]; });
       if (fond.length >= 3) pts = fond;
       if (!pts.length) return null;
       pts.sort(function (p, q) { return p[0] - q[0]; });
-      var m = pts[pts.length >> 1];
-      return [m[1], m[2]];
+      var m = pts[pts.length >> 1], bas = pts[Math.floor(pts.length * 0.25)], haut = pts[Math.min(pts.length - 1, Math.floor(pts.length * 0.75))];
+      return [m[1], m[2], [bas[2], m[2], haut[2]]];
+    }
+    /* Le masque d'une écriture dans la grille de la copie réduite : le texte est récrit, épaissi d'une case, dans un petit
+       canevas à part. Rend libre(gx, gy) (vrai là où l'encre ne passe pas), ou null si la boîte est trop grande. */
+    var masque = null, masqueCtx = null, origFillText = C.fillText, origStrokeText = C.strokeText;
+    function masqueDe(ctx, m, s, x, y, fd, q) {
+      var ax = Math.floor(q[0] / fd.f) - 1, ay = Math.floor(q[1] / fd.f) - 1, w = Math.ceil(q[2] / fd.f) - ax + 2, h = Math.ceil(q[3] / fd.f) - ay + 2;
+      if (w < 1 || h < 1 || w * h > 60000) return null;
+      if (!masque) { masque = document.createElement('canvas'); masqueCtx = masque.getContext('2d', { willReadFrequently: true }); }
+      if (!masqueCtx) return null;
+      if (masque.width < w || masque.height < h) { masque.width = Math.max(masque.width, w); masque.height = Math.max(masque.height, h); }
+      var g = masqueCtx;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+      g.setTransform(m.a / fd.f, m.b / fd.f, m.c / fd.f, m.d / fd.f, m.e / fd.f - ax, m.f / fd.f - ay);
+      g.font = ctx.font; g.textAlign = ctx.textAlign; g.textBaseline = ctx.textBaseline; g.direction = ctx.direction;
+      g.fillStyle = g.strokeStyle = '#000'; g.lineJoin = 'round';
+      g.lineWidth = 2.2 * fd.f / (Math.hypot(m.a, m.b) || 1);
+      origFillText.call(g, s, x, y); origStrokeText.call(g, s, x, y);
+      var d = g.getImageData(0, 0, w, h).data;
+      return function (gx, gy) { var i = gx - ax, j = gy - ay; return i < 0 || j < 0 || i >= w || j >= h || d[4 * (j * w + i) + 3] < 10; };
     }
     var propre = function (c, propres) {
       if (!propres) return false;
@@ -300,14 +337,20 @@
        `peinte` : l'écriture passe par le retour (objet du lexique) et s'affiche dans sa vraie couleur. */
     function encreLisible(c, peinte, fond, seuil, seulementSombre) {
       var a = c[3], B = fond[0], Db = fond[1], Lb = lum(Db);
-      if (seulementSombre && Lb > 0.2) return null;
+      if (seulementSombre && Lb > 0.15) return null;
       var S = peinte ? retour(c[0], c[1], c[2]) : c;
       var affiche = function (x) { var m = melange(B, x, a); return encre(m[0], m[1], m[2]); };
       var k0 = contraste(affiche(S), Db);
       mesure[0] = mesure[1] = k0;
       if (k0 >= seuil) return null;
+      // Ne pas nuire : on ne change l'encre que sur un fond franc, sombre (panneau peint) ou clair (papier) ; sur un fond
+      // de luminosité moyenne, ni le clair ni le foncé n'est sûr : l'encre prévue reste. Et la nouvelle encre doit se lire
+      // mieux que l'ancienne sur tout le fond (ses parts sombre et claire), pas seulement sur sa médiane.
+      if (Lb > 0.15 && Lb < 0.4) return null;
+      var parts = fond[2] || [Db];
+      var surTout = function (affichee) { var k = 99; for (var i = 0; i < parts.length; i++) k = Math.min(k, contraste(affichee, parts[i])); return k; };
       // la teinte vue sur le papier, éclaircie (fond sombre) ou foncée (fond clair) pas à pas
-      var teinte = encre(S[0], S[1], S[2]), bout = Lb < 0.18 ? [1, 1, 1] : [0, 0, 0], mieux = null, kMieux = k0;
+      var teinte = encre(S[0], S[1], S[2]), bout = Lb <= 0.15 ? [1, 1, 1] : [0, 0, 0], mieux = null, kMieux = k0;
       // on vise un peu au-dessus du seuil : le fond n'est jamais tout à fait uni sous un texte. L'encre choisie est
       // pleine : une craie à demi transparente se mêle au fond peint (clair dans le canevas) et ne serait jamais lisible.
       for (var t = 0.15; t <= 1.001; t += 0.085) {
@@ -315,7 +358,9 @@
         if (k > kMieux + 0.01) { mieux = X; kMieux = k; }
         if (k >= seuil * 1.2) break;
       }
-      if (!(mieux && kMieux - k0 > 0.4)) return null;
+      if (!mieux) return null;
+      var tout0 = surTout(affiche(S)), tout1 = surTout(encre(mieux[0], mieux[1], mieux[2]));
+      if (tout1 < 3 || tout1 < tout0 + 1) return null;
       mesure[1] = kMieux;
       return enTexte(mieux);
     }
@@ -351,8 +396,10 @@
       return memoire(cv, cle, function (fd, prise) {
         var t = origMeasure.call(ctx, s), g = t.actualBoundingBoxLeft, d = t.actualBoundingBoxRight, h = t.actualBoundingBoxAscent, b = t.actualBoundingBoxDescent;
         if (!(g + d > 0) || !(h + b > 0)) return null;
-        var marge = Math.max(2, (h + b) * 0.35), q = boite(m, x - g - marge, y - h - marge, x + d + marge, y + b + marge);
-        var fond = fondDe(fd, q[0], q[1], q[2], q[3], [peinte ? retour(c[0], c[1], c[2]) : c, prise]);
+        // la boîte de l'écriture, à peine plus haute (un texte écrit au bord d'un panneau reste dans le panneau) ; pas plus
+        // large : à côté, il y a souvent un autre objet (un condensateur à gauche de son « C »)
+        var marge = Math.max(2, (h + b) * 0.15), q = boite(m, x - g, y - h - marge, x + d, y + b + marge);
+        var fond = fondDe(fd, q[0], q[1], q[2], q[3], [peinte ? retour(c[0], c[1], c[2]) : c, prise], masqueDe(ctx, m, s, x, y, fd, q));
         var r = fond ? encreLisible(c, peinte, fond, 4.5, false) : null;
         // contrôles automatiques (vérification du tableau clair) : la page qui pose ce tableau reçoit chaque décision
         if (window.__moalimJournalLisible && fond) window.__moalimJournalLisible.push({ texte: s, style: style, peinte: peinte, boite: q, fond: fond[1], choix: r, avant: mesure[0], apres: mesure[1] });
