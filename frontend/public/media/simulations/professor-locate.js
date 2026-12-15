@@ -428,11 +428,14 @@
         // la boîte de l'écriture, à peine plus haute (un texte écrit au bord d'un panneau reste dans le panneau) ; pas plus
         // large : à côté, il y a souvent un autre objet (un condensateur à gauche de son « C »)
         var marge = Math.max(2, (h + b) * 0.15), q = boite(m, x - g, y - h - marge, x + d, y + b + marge);
-        var vue = vueDe(cv, q);
-        var fond = fondDe(fd, q[0], q[1], q[2], q[3], [peinte ? retour(c[0], c[1], c[2]) : c, prise], masqueDe(ctx, m, s, x, y, fd, q), vue);
+        var vue = vueDe(cv, q), libre = masqueDe(ctx, m, s, x, y, fd, q);
+        // avec le masque, le fond se lit entre les lettres, dans la boîte exacte : sous un « y » ou un « p » écrit au ras
+        // d'un panneau, la marge tomberait sur le papier (15/12/2026, « synapse » sur un téléphone)
+        var lue = libre ? boite(m, x - g, y - h, x + d, y + b) : q;
+        var fond = fondDe(fd, lue[0], lue[1], lue[2], lue[3], [peinte ? retour(c[0], c[1], c[2]) : c, prise], libre, vue);
         var r = fond ? encreLisible(c, peinte, fond, 4.5, false, vue) : null;
         // contrôles automatiques (vérification du tableau clair) : la page qui pose ce tableau reçoit chaque décision
-        if (window.__moalimJournalLisible && fond) window.__moalimJournalLisible.push({ texte: s, style: style, peinte: peinte, voile: vue === VUE_VOILE, boite: q, fond: fond[1], choix: r, avant: mesure[0], apres: mesure[1] });
+        if (window.__moalimJournalLisible && fond) window.__moalimJournalLisible.push({ texte: s, style: style, peinte: peinte, voile: vue === VUE_VOILE, boite: q, fond: fond[1], parts: fond[2], choix: r, avant: mesure[0], apres: mesure[1] });
         return r;
       });
     }
