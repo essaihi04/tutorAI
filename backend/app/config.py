@@ -158,7 +158,7 @@ class Settings(BaseSettings):
     modal_voix_url: str = ""
     modal_voix_jeton: str = ""
     modal_voix_sommeil_s: int = 540          # Modal endort le conteneur après 600 s sans requête (scaledown_window)
-    modal_voix_demarrage_max_s: int = 240    # au-delà, Modal est tenu pour en panne : Kaggle prend la main
+    modal_voix_demarrage_max_s: int = 125    # (240 avant le 15/12/2026 ; réveil réel : 43 à 69 s, le relais abandonne à 120 s) au-delà, Modal est tenu pour en panne : Kaggle prend la main
     modal_voix_reveil_page_s: int = 1800     # (plus utilisé depuis le 11/12/2026 : une page ouverte ne réveille plus la carte)
     # (04/12/2026) La voix Modal se réveille en ~7 s (snapshot GPU) : la phrase en cours attend la voix du prof
     # jusqu'à ce délai au lieu de partir sur la voix Google ; au-delà (1er réveil après un déploiement, ~85 s), repli.

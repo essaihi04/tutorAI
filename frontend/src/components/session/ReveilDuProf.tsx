@@ -8,7 +8,7 @@ import api from '../../services/api';
  * dit avec sa vraie voix. L’élève peut passer (« Commencer sans attendre ») : le site garde alors ses voix de secours.
  */
 const ATTENDU_S = 60;     // réveil mesuré : 50 à 70 s
-const ABANDON_S = 240;    // au-delà, le backend tient la carte pour en panne et prend le secours
+const ABANDON_S = 130;    // au-delà, le backend tient la carte pour en panne et prend le secours
 
 type Etat = 'verif' | 'reveil' | 'fini';
 

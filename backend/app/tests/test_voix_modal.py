@@ -192,3 +192,25 @@ def test_une_page_ne_reveille_jamais_la_carte(tmp_path, modal, monkeypatch):
         p.besoin_de_voix("ouverture de séance")
         assert p._modal.etat == "eteint"         # (12/12) ouvrir un cours ou le mode libre : rien, réveil au 1er son IA
     asyncio.run(go())
+
+
+def test_carte_qui_ne_demarre_pas_ne_fait_plus_attendre(tmp_path, modal, monkeypatch):
+    """15/12/2026 : carte relouée. Après un réveil raté, la pause double et une réplique ne s'arrête plus 25 s."""
+    p = PiloteKaggle(tmp_path / "etat.json")
+    monkeypatch.setattr(kaggle_tts, "comptes_configures", lambda: [])
+    p._modal.echecs = 3
+    p._modal.dernier_echec = time.time() - 400          # pause : 3 x 4 = 12 min
+    assert not p._modal.disponible(time.time())
+    assert p._modal.disponible(time.time() + 400)
+    p._modal.dernier_echec = 0
+    p._modal.etat, p._modal.depuis = "demarrage", time.time()
+    debut = time.time()
+    asyncio.run(p.attendre_si_presque_pret())
+    assert time.time() - debut < 1
+
+
+def test_adresse_cloudflare_n_est_pas_une_voix():
+    assert not kaggle_tts._adresse_possible("https://api.trycloudflare.com")
+    assert not kaggle_tts._adresse_possible("")
+    assert kaggle_tts._adresse_possible("https://des-mots-au-hasard.trycloudflare.com")
+    assert kaggle_tts._adresse_possible("http://127.0.0.1:8095")

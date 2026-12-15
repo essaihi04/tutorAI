@@ -150,9 +150,12 @@ window.fetch = (entree: RequestInfo | URL, init?: RequestInit) => {
 // La voix Kaggle s'allume dès que le lien est ouvert (démarrage à froid ≈ 2 min 30, pendant la première diapositive),
 // puis reste éveillée tant que l'élève travaille ; sans activité depuis 10 min, on la laisse s'endormir (quota GPU).
 let derniereActivite = Date.now();
+let dernierEveil = 0;
 ['pointerdown', 'keydown', 'touchstart'].forEach(e => window.addEventListener(e, () => { derniereActivite = Date.now(); }, { passive: true, capture: true }));
 const eveiller = () => {
   if (document.visibilityState !== 'visible' || Date.now() - derniereActivite > 10 * 60_000) return;
+  if (Date.now() - dernierEveil < 60_000) return;   // 15/12/2026 : un téléphone en envoyait un toutes les 5 s (429)
+  dernierEveil = Date.now();
   void fetchOriginal(`${PUBLIC}/eveil`, { method: 'POST', headers: { 'X-Visiteur': VISITEUR } }).catch(() => { /* la page marche sans voix live */ });
 };
 eveiller();

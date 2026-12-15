@@ -230,6 +230,9 @@ class CompteKaggle:
         for k in CHAMPS_SAUVES:
             if k in d:
                 setattr(self, k, d[k])
+        if self.url and not _adresse_possible(self.url):     # fausse adresse gardée d'avant le 15/12/2026
+            self.url = self.jeton = ""
+            self.etat = "eteint"
 
     def en_dict(self) -> dict:
         return {k: getattr(self, k) for k in CHAMPS_SAUVES}
@@ -287,6 +290,7 @@ class VoixModal:
         self.dernier_echec = 0.0
         self.dernier_reveil_page = 0.0
         self.derniere_erreur = ""
+        self.echecs = 0                           # démarrages ratés de suite (15/12/2026)
         self.porte = _Porte(settings.modal_voix_paralleles)   # voix vLLM : 16 à la fois
         self._tache: Optional[asyncio.Task] = None
         self._apres_echec = apres_echec
@@ -301,7 +305,10 @@ class VoixModal:
 
     def disponible(self, maintenant: float) -> bool:
         """Configurée et pas en pause après un démarrage raté."""
-        return modal_actif() and maintenant - self.dernier_echec > PAUSE_APRES_ECHEC_S
+        # (15/12/2026) Carte relouée par un autre : 48 réveils ratés en un jour, l'élève attendait à chaque fois. La pause
+        # double à chaque échec de suite (3, 6, 12, 24, 30 min au plus).
+        pause = min(PAUSE_APRES_ECHEC_S * 2 ** max(0, self.echecs - 1), 1800)
+        return modal_actif() and maintenant - self.dernier_echec > pause
 
     def verifier(self, maintenant: float):
         if self.etat == "pret" and maintenant - self.derniere_activite > settings.modal_voix_sommeil_s:
@@ -336,12 +343,14 @@ class VoixModal:
                 self.etat = "pret"
                 self.activite()
                 self.derniere_erreur = ""
+                self.echecs = 0
                 import app.services.tts_service as voix
                 voix.reinitialiser_disjoncteur_academy()
                 log.info("[KaggleTTS] modal : voix prête en %.0f s", time.time() - self.depuis)
                 return
             await asyncio.sleep(1.0)      # réveil en ~7 s depuis le snapshot : on regarde chaque seconde
         self.etat, self.dernier_echec = "eteint", time.time()
+        self.echecs += 1
         self.derniere_erreur = f"pas de réponse après {settings.modal_voix_demarrage_max_s} s"
         log.warning("[KaggleTTS] modal : %s — Kaggle prend la main", self.derniere_erreur)
         if self._apres_echec:
@@ -596,6 +605,8 @@ class PiloteKaggle:
         # qui ne voyait donc jamais le démarrage) ; Modal se réveille en quelques secondes : on l'attend.
         self.besoin_de_voix()
         if modal_actif() and self._modal.etat == "demarrage":
+            if self._modal.echecs:
+                return      # le dernier réveil a raté : le texte part tout de suite, la voix revient si elle se réveille
             fin = time.time() + min(max_s, settings.modal_voix_attente_s)
             while self._modal.etat == "demarrage" and not self.cible() and time.time() < fin:
                 await asyncio.sleep(0.25)
@@ -678,7 +689,7 @@ class PiloteKaggle:
             self._sauver()
         elif etat == "pret":
             url, jeton = str(d.get("url", "")).rstrip("/"), str(d.get("jeton", ""))
-            if not url.startswith("https://") or not jeton:
+            if not url.startswith("https://") or not jeton or not _adresse_possible(url):
                 return False
             if not await _sante(url, jeton):
                 log.warning("[KaggleTTS] annonce « pret » mais %s/health ne répond pas", url)
@@ -842,8 +853,18 @@ async def _garder(url: str, jeton: str):
         pass
 
 
+def _adresse_possible(url: str) -> bool:
+    """(15/12/2026) `api.trycloudflare.com` est l'API de Cloudflare, pas un tunnel : elle répond 200 à /health et 405
+    à la voix. Prise pour un kernel vivant, elle rendait le prof muet pendant des jours."""
+    from urllib.parse import urlparse
+    hote = (urlparse(url or "").hostname or "").lower()
+    return bool(hote) and hote not in ("api.trycloudflare.com", "trycloudflare.com", "www.trycloudflare.com")
+
+
 async def _sante(url: str, jeton: str) -> bool:
     import httpx
+    if not _adresse_possible(url):
+        return False
     try:
         async with httpx.AsyncClient(timeout=15.0) as c:
             r = await c.get(f"{url}/health", headers={"Authorization": f"Bearer {jeton}"})

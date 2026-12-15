@@ -19,6 +19,7 @@ import ChampReponse, { BoutonPhoto, type ContexteOcr } from './SaisieReponse';
 import SansDefilement from './SansDefilement';
 import FiguresCahier from './FigureCahier';
 import { inscrireVoix } from './voixUnique';
+import { surveillerSon } from './sonRepris';
 import AssociationDiapo, { type FinAssociation } from './AssociationDiapo';
 import GlisserCode, { type GlisserCodeData } from './GlisserCode';
 import { basculerPleinEcran, usePleinEcran } from './pleinEcran';
@@ -280,6 +281,12 @@ function decouperParole(texte: string): string[] {
   return out;
 }
 /** Durée du coup de brosse (ms) : le temps de préparer l'explication et sa voix. */
+/** (15/12/2026) La voix du professeur peut être en panne : le tableau s'écrit au plus tard après ce temps, la voix le rejoint. */
+const VOIX_MAX_MS = 8000;
+const limite = (ms: number): AbortSignal | undefined => {
+  if (typeof AbortController === 'undefined') return undefined;
+  const c = new AbortController(); window.setTimeout(() => c.abort(), ms); return c.signal;
+};
 const BROSSE_MS = 3400;
 const attendre = (ms: number) => new Promise<void>(ok => window.setTimeout(ok, ms));
 
@@ -837,16 +844,29 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
 
   // Le tuteur lance la simulation dès que la voix commence (et que la page a déclaré son protocole).
   useEffect(() => {
-    if (!simPrete || !enLecture || demarree.current || !conc.demarrer) return;
+    if (!simPrete || !enLecture || demarree.current) return;
+    // (15/12/2026, animations figées) La page a fini de charger APRÈS le début de la voix (réseau lent) : les commandes
+    // déjà dites partent d'un coup, dans l'ordre, et la simulation rattrape la voix.
+    const t = audioRef.current?.currentTime || 0;
+    const retard = pointage.map((p, i) => ({ p, i })).filter(({ p, i }) => p.commande && !dejaFaits.current.has(i) && p.t < t - 1);
+    if (retard.length) {
+      demarree.current = true;
+      if (conc.demarrer) envoyerASim(conc.demarrer);
+      retard.forEach(({ p, i }) => { dejaFaits.current.add(i); if (!reservee(p.commande!, p.parametres)) envoyerASim(p.commande!, p.parametres || {}); });
+      return;
+    }
+    if (!conc.demarrer) return;
     demarree.current = true;
     parTuteur(conc.demarrer);
-  }, [simPrete, enLecture, conc.demarrer, parTuteur]);
+  }, [simPrete, enLecture, conc.demarrer, parTuteur, pointage, reservee, envoyerASim]);
 
   // Au rythme de la voix, il montre ce qu'il explique.
   useEffect(() => {
     if (!enLecture) return;
+    const simAbsente = visuel?.kind === 'simulation' && !simDispo;   // pas encore chargée : ses commandes l'attendent
     pointage.forEach((p, i) => {
       if (dejaFaits.current.has(i) || temps < p.t || temps > p.t + 4) return;
+      if (simAbsente && (p.commande || p.repere)) return;
       dejaFaits.current.add(i);
       if (p.commande && reservee(p.commande, p.parametres)) return;   // le résultat attend la réponse (`apres_reponse`)
       if (p.commande) {
@@ -864,7 +884,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         : visuelRef.current;
       if (element && tuteur3D) focusProfessor(element);
     });
-  }, [temps, enLecture, pointage, parTuteur, tuteur3D, reservee, duree]);
+  }, [temps, enLecture, pointage, parTuteur, tuteur3D, reservee, duree, visuel?.kind, simDispo]);
 
   // Le nombre que la voix dit s'allume au tableau ; le doigt du tuteur s'y pose (au plus un geste toutes les 2,5 s :
   // la lueur suit chaque nombre, la main ne court pas après eux), et seulement si le nombre s'est vraiment allumé.
@@ -899,7 +919,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     if (!voixIAAutorisee()) { signalerPremium('Voix de l’IA'); return null; }
     try {
       const r = await fetchEleve('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: texte, language: 'mixed' }) });
+        body: JSON.stringify({ text: texte, language: 'mixed' }), signal: limite(45_000) });
       return r.ok ? URL.createObjectURL(await r.blob()) : null;
     } catch { return null; }
   }, []);
@@ -950,7 +970,9 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    return inscrireVoix(audio, () => { coursEnPause.current = true; if (demarree.current) envoyerASim('pause'); });
+    const finSurveillance = surveillerSon(audio);
+    const desinscrire = inscrireVoix(audio, () => { coursEnPause.current = true; if (demarree.current) envoyerASim('pause'); });
+    return () => { finSurveillance(); desinscrire(); };
   }, [piste?.url, envoyerASim]);
   useEffect(() => {
     const voix = voixRef.current;
@@ -1270,7 +1292,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
           deck_id: deckId, slide_id: slide.id, title: slide.title, speech: parole, question, notion: r.notion,
         });
         const urls = preparerMorceaux(e.parole);
-        await urls[0];   // le premier morceau est prêt avant la fin de la brosse (ou juste après)
+        await Promise.race([urls[0], attendre(VOIX_MAX_MS)]);   // le premier morceau est prêt avant la fin de la brosse (ou juste après)
         return { e, urls };
       })();
       prepa.catch(() => { /* lu plus bas */ });
@@ -1315,7 +1337,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     ressentir('encourage');
     setTableauProf({ mode: 'diapo', etape: 'prepare', lignes: r.tableau || [], vues: 0, parole: r.parole, ecrit: r.ecrit, notion: r.notion, question, texte: false, debut: 0, exercice: r.exercice });
     const urls = preparerMorceaux(r.parole);
-    await urls[0];
+    await Promise.race([urls[0], attendre(VOIX_MAX_MS)]);   // voix en panne : le tableau s'écrit quand même
     if (!encore()) return;
     setTableauProf(t => t && { ...t, etape: 'ecrit', debut: performance.now() });
     void lancerExplication(urls, (r.tableau || []).length, tour);
@@ -2485,7 +2507,9 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         onEnded={() => {
           setVoixParle(false);
           void morceauFini();
-        }} />
+        }}
+        // un morceau illisible ne bloque pas la suite (15/12/2026)
+        onError={event => { const v = event.currentTarget; setVoixParle(false); window.setTimeout(() => { if (v.error) void morceauFini(); }, 400); }} />
 
       {/* ── Le titre et le sous-titre, seulement ── */}
       {/* Avec une simulation, titre et sous-titre tiennent sur une seule ligne (15 novembre 2026 : « la simulation n'occupe
@@ -2572,7 +2596,14 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                 // simulations (dessinées pour 760 × 470) gardent leur format
                 // la feuille d'un sujet du national se met elle-même à la taille du cadre : toute la place (06/12/2026)
                 style={simTel ? simTel.style : /-tableau\/|\/examen\/feuille\.html/.test(visuel.url) ? undefined : { aspectRatio: '760 / 470', maxHeight: '100%' }}
-                onLoad={() => { const url = visuel.url || null; window.setTimeout(() => { urlChargee.current = url; setSimPrete(true); }, 700); }}
+                onLoad={event => { const cadre = event.currentTarget, url = visuel.url || null;
+                  // (15/12/2026) page ou script perdu en route (réseau coupé) : on recharge, deux fois au plus
+                  const fenetre = cadre.contentWindow as (Window & { executeAICommand?: unknown }) | null;
+                  let chargee = false;
+                  try { chargee = !!cadre.contentDocument?.body && (!/-tableau\//.test(url || '') || typeof fenetre?.executeAICommand === 'function'); } catch { /* page d'erreur du navigateur */ }
+                  const essais = Number(cadre.dataset.essais || 0);
+                  if (!chargee && url && essais < 2) { cadre.dataset.essais = String(essais + 1); window.setTimeout(() => { if (cadre.isConnected) cadre.src = url; }, 1500); return; }
+                  window.setTimeout(() => { urlChargee.current = url; setSimPrete(true); }, 700); }}
               />
             )}
             {simTel && (
