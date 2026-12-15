@@ -141,7 +141,7 @@
      l'échographie sortaient brun foncé). Dans un canevas, la craie (traits, textes, couleurs unies de la palette) passe
      à l'encre avec toute la figure ; ce qui est PEINT — remplissage en dégradé ou en motif, photo ou image collée — est
      tracé à travers #moalim-encre-retour, qui annule d'avance le retournement de la page : il garde ses vraies couleurs. */
-  var peintureVraie = false, enveloppesInstance = function () {}, enPeinture = 0;
+  var peintureVraie = false, enveloppesInstance = function () {}, lisibiliteNeuve = function () {}, enPeinture = 0;
   (function () {
     var C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
     if (!C || C.__moalimPeinture) return;
@@ -192,20 +192,352 @@
         return !!src && !(window.HTMLCanvasElement && src instanceof HTMLCanvasElement) && !(window.OffscreenCanvas && src instanceof OffscreenCanvas);
       },
     };
+    /* ── Des écritures lisibles sur le papier (15/12/2026, captures de l'utilisateur : « enzyme AChE », « site actif »,
+       « synapse » sur le panneau violet de la synapse ; « R = 90 Ω » et « C » sur le panneau vert foncé du circuit ;
+       « 318 » et « 418 » flous au compteur de la datation).
+       Cause : la page retourne la luminosité de toute la figure. Un panneau PEINT (dégradé, image) passe par le retour
+       et garde ses vraies couleurs, sombres ; la craie posée dessus est retournée comme le reste : sombre sur sombre.
+       Et la lueur (`shadowBlur`) d'un texte, retournée elle aussi, devient un halo foncé qui brouille les chiffres.
+       Correction, une seule fois pour toutes les figures : au moment d'écrire (fillText, strokeText) et de tracer une
+       petite flèche ou un trait de légende (stroke, fill d'un petit chemin), on calcule la couleur AFFICHÉE de l'encre
+       et celle du fond AFFICHÉ derrière elle (modèle exact des deux filtres, plus bas) ; sous le contraste voulu
+       (4,5:1 pour un texte, 3:1 pour un trait), l'encre passe plus claire ou plus foncée en gardant sa teinte. En clair,
+       aucun texte n'a d'ombre ni de lueur. Le tableau sombre ne change pas.
+       Le fond n'est jamais lu dans le grand canevas (getImageData le ferait passer en rendu logiciel : 4 s par image) :
+       entre deux images, une copie réduite du canevas est faite par drawImage dans un petit canevas `willReadFrequently`,
+       au plus toutes les 300 ms et seulement s'il a été redessiné. Chaque décision est gardée par texte et par place
+       jusqu'à la copie suivante ; tout est oublié quand le tableau change de mode. */
+    // #encre (services/tableau.ts) et #moalim-encre-retour (RETOUR, plus haut), écrits en calcul : à changer avec eux.
+    var T_ENCRE = [0, 0.02, 0.18, 0.55, 0.8, 0.88, 0.92, 0.95, 0.97, 0.99, 1];
+    var T_RETOUR = [1, 1, 1, 1, 1, 0.7758, 0.6285, 0.5299, 0.4692, 0.4235, 0.3929, 0.3782, 0.3636, 0.3489, 0.3343, 0.3197,
+      0.3050, 0.2935, 0.2836, 0.2737, 0.2638, 0.2539, 0.2440, 0.2342, 0.2243, 0.2144, 0.2045, 0.1875, 0.1646, 0.1417, 0.1189, 0.0679, 0];
+    var c01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    var table = function (t, v) { v = c01(v); var n = t.length - 1, p = v * n, i = Math.min(n - 1, Math.floor(p)); return t[i] + (t[i + 1] - t[i]) * (p - i); };
+    // couleur du canevas (0..1) → couleur affichée à travers #encre
+    var encre = function (r, g, b) {
+      var f = table(T_ENCRE, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+      return [c01(c01(0.9922 - 0.9137 * f) + 3 * c01(0.3018 * r - 0.2742 * g - 0.0277 * b + 0.5) - 1.5),
+        c01(c01(0.9804 - 0.8510 * f) + 3 * c01(-0.0815 * r + 0.1092 * g - 0.0277 * b + 0.5) - 1.5),
+        c01(c01(0.9451 - 0.7059 * f) + 3 * c01(-0.0815 * r - 0.2742 * g + 0.3557 * b + 0.5) - 1.5)];
+    };
+    // couleur voulue à l'écran → couleur à mettre dans le canevas (#moalim-encre-retour : encre(retour(c)) ≈ c)
+    var retour = function (r, g, b) {
+      var y = table(T_RETOUR, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+      return [c01(y + 1.7391 * c01(0.3862 * r - 0.3827 * g - 0.0386 * b + 0.5285) - 0.8696),
+        c01(y + 1.7391 * c01(-0.1059 * r + 0.1436 * g - 0.0360 * b + 0.4983) - 0.8696),
+        c01(y + 1.7391 * c01(-0.0879 * r - 0.2956 * g + 0.4702 * b + 0.4327) - 0.8696)];
+    };
+    var lin = function (v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    var lum = function (c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); };
+    var contraste = function (a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    var melange = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+    // sous un canevas transparent, on voit le fond du tableau de la figure (vert presque noir)
+    var FOND_PAGE = [0.059, 0.114, 0.094];
+    var COULEURS_LUES = Object.create(null), nbLues = 0;
+    var couleurDe = function (s) {
+      if (typeof s !== 'string') return null;
+      var k = COULEURS_LUES[s];
+      if (k !== undefined) return k;
+      var m = /^#([0-9a-f]{6})$/i.exec(s), r = null;
+      if (m) r = [parseInt(m[1].slice(0, 2), 16) / 255, parseInt(m[1].slice(2, 4), 16) / 255, parseInt(m[1].slice(4, 6), 16) / 255, 1];
+      else if ((m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(s))) r = [m[1] / 255, m[2] / 255, m[3] / 255, m[4] === undefined ? 1 : +m[4]];
+      if (++nbLues > 400) { COULEURS_LUES = Object.create(null); nbLues = 0; }
+      COULEURS_LUES[s] = r;
+      return r;
+    };
+    var enTexte = function (c) { return 'rgb(' + Math.round(c01(c[0]) * 255) + ', ' + Math.round(c01(c[1]) * 255) + ', ' + Math.round(c01(c[2]) * 255) + ')'; };
+    var origDrawImage = C.drawImage, origGetTransform = C.getTransform, origMeasure = C.measureText;
+    var petit = null, petitCtx = null, edition = 0;
+    /* La copie réduite d'un canevas : une case pour f × f pixels (au plus 640 × 400 cases). */
+    function photographier(cv) {
+      var W = cv.width, H = cv.height;
+      if (!W || !H) return;
+      var f = Math.max(2, Math.ceil(Math.max(W / 640, H / 400))), gw = Math.ceil(W / f), gh = Math.ceil(H / f);
+      if (!petit) { petit = document.createElement('canvas'); petitCtx = petit.getContext('2d', { willReadFrequently: true }); }
+      if (!petitCtx) return;
+      if (petit.width !== gw || petit.height !== gh) { petit.width = gw; petit.height = gh; } else petitCtx.clearRect(0, 0, gw, gh);
+      var d;
+      try { origDrawImage.call(petitCtx, cv, 0, 0, W, H, 0, 0, gw, gh); d = petitCtx.getImageData(0, 0, gw, gh).data; } catch (e) { return; }
+      cv.__moalimFond = { d: d, gw: gw, gh: gh, f: f, v: ++edition, ed: lisEdition };
+      // les décisions de la copie précédente disent quelle couleur l'écriture a prise dans l'image copiée
+      cv.__moalimAvant = cv.__moalimDecisions && cv.__moalimDecisions.size ? cv.__moalimDecisions : cv.__moalimAvant || null;
+      cv.__moalimDecisions = new Map();
+    }
+    /* Le fond derrière une boîte (pixels du canevas) : la médiane, en luminosité affichée, de quelques points pris dans la
+       boîte et sur son pourtour (là où l'écriture elle-même ne passe pas). Rend [couleur du canevas, couleur affichée]. */
+    function fondDe(fd, x0, y0, x1, y1, propres) {
+      // cinq rangées : le bord haut, trois dans la boîte (elles font la médiane), le bord bas
+      var nx = Math.max(3, Math.min(9, Math.round((x1 - x0) / (fd.f * 3)))), RANGS = [0, 0.3, 0.5, 0.7, 1], pts = [];
+      for (var j = 0; j < RANGS.length; j++) {
+        for (var i = 0; i < nx; i++) {
+          var X = x0 + (x1 - x0) * (i + 0.5) / nx, Y = y0 + (y1 - y0) * RANGS[j];
+          var gx = Math.floor(X / fd.f), gy = Math.floor(Y / fd.f);
+          if (gx < 0 || gy < 0 || gx >= fd.gw || gy >= fd.gh) continue;
+          var k = 4 * (gy * fd.gw + gx), a = fd.d[k + 3] / 255;
+          var c = [fd.d[k] / 255 * a + FOND_PAGE[0] * (1 - a), fd.d[k + 1] / 255 * a + FOND_PAGE[1] * (1 - a), fd.d[k + 2] / 255 * a + FOND_PAGE[2] * (1 - a)];
+          var e = encre(c[0], c[1], c[2]);
+          pts.push([lum(e), c, e, a > 0.5 && propre(c, propres)]);
+        }
+      }
+      // la copie vient de l'image précédente : l'écriture elle-même y est. Ses pixels (sa couleur) ne sont pas le fond.
+      var fond = pts.filter(function (p) { return !p[3]; });
+      if (fond.length >= 3) pts = fond;
+      if (!pts.length) return null;
+      pts.sort(function (p, q) { return p[0] - q[0]; });
+      var m = pts[pts.length >> 1];
+      return [m[1], m[2]];
+    }
+    var propre = function (c, propres) {
+      if (!propres) return false;
+      for (var i = 0; i < propres.length; i++) {
+        var p = propres[i];
+        if (p && Math.abs(c[0] - p[0]) < 0.16 && Math.abs(c[1] - p[1]) < 0.16 && Math.abs(c[2] - p[2]) < 0.16) return true;
+      }
+      return false;
+    };
+    var mesure = [0, 0];   // contraste avant / après de la dernière décision (journal des contrôles)
+    /* L'encre qui se lit sur ce fond : null si la couleur prévue suffit, sinon la couleur à mettre dans le canevas.
+       `peinte` : l'écriture passe par le retour (objet du lexique) et s'affiche dans sa vraie couleur. */
+    function encreLisible(c, peinte, fond, seuil, seulementSombre) {
+      var a = c[3], B = fond[0], Db = fond[1], Lb = lum(Db);
+      if (seulementSombre && Lb > 0.2) return null;
+      var S = peinte ? retour(c[0], c[1], c[2]) : c;
+      var affiche = function (x) { var m = melange(B, x, a); return encre(m[0], m[1], m[2]); };
+      var k0 = contraste(affiche(S), Db);
+      mesure[0] = mesure[1] = k0;
+      if (k0 >= seuil) return null;
+      // la teinte vue sur le papier, éclaircie (fond sombre) ou foncée (fond clair) pas à pas
+      var teinte = encre(S[0], S[1], S[2]), bout = Lb < 0.18 ? [1, 1, 1] : [0, 0, 0], mieux = null, kMieux = k0;
+      // on vise un peu au-dessus du seuil : le fond n'est jamais tout à fait uni sous un texte. L'encre choisie est
+      // pleine : une craie à demi transparente se mêle au fond peint (clair dans le canevas) et ne serait jamais lisible.
+      for (var t = 0.15; t <= 1.001; t += 0.085) {
+        var D = melange(teinte, bout, Math.min(1, t)), X = retour(D[0], D[1], D[2]), k = contraste(encre(X[0], X[1], X[2]), Db);
+        if (k > kMieux + 0.01) { mieux = X; kMieux = k; }
+        if (k >= seuil * 1.2) break;
+      }
+      if (!(mieux && kMieux - k0 > 0.4)) return null;
+      mesure[1] = kMieux;
+      return enTexte(mieux);
+    }
+    var boite = function (m, x0, y0, x1, y1) {
+      var xs = [m.a * x0 + m.c * y0 + m.e, m.a * x1 + m.c * y0 + m.e, m.a * x0 + m.c * y1 + m.e, m.a * x1 + m.c * y1 + m.e];
+      var ys = [m.b * x0 + m.d * y0 + m.f, m.b * x1 + m.d * y0 + m.f, m.b * x0 + m.d * y1 + m.f, m.b * x1 + m.d * y1 + m.f];
+      return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
+    };
+    var memoire = function (cv, cle, calcul) {
+      var fd = cv.__moalimFond, dec = cv.__moalimDecisions;
+      if (!fd || fd.ed !== lisEdition) { cv.__moalimAttente = true; return null; }
+      if (dec.has(cle)) return dec.get(cle);
+      if (dec.size > 3000) dec.clear();
+      var r = null, avant = cv.__moalimAvant && cv.__moalimAvant.get(cle);
+      try { r = calcul(fd, avant ? couleurDe(avant) : null); } catch (e) { r = null; }
+      dec.set(cle, r);
+      return r;
+    };
+    /* Un texte : la couleur à prendre (ou null). Un texte en contour épais (halo autour d'un texte plein) n'est pas
+       touché ; le texte plein écrit ensuite au même endroit se lit sur son halo. */
+    function couleurTexte(ctx, s, x, y, plein, peinte) {
+      var style = plein ? ctx.fillStyle : ctx.strokeStyle, c = couleurDe(style), cv = ctx.canvas;
+      if (!c || c[3] < 0.3 || !cv || !s || !(isFinite(x) && isFinite(y))) return null;
+      if (!plein && ctx.lineWidth >= 2) { ctx.__moalimHalo = { s: s, x: x, y: y, c: c, peinte: peinte }; return null; }
+      var halo = ctx.__moalimHalo; ctx.__moalimHalo = null;
+      if (halo && halo.s === s && halo.x === x && halo.y === y && halo.c[3] >= 0.5) {
+        var H = halo.peinte ? retour(halo.c[0], halo.c[1], halo.c[2]) : halo.c;
+        return encreLisible(c, peinte, [H, encre(H[0], H[1], H[2])], 4.5, false);
+      }
+      var m = origGetTransform.call(ctx);
+      var cle = s + '\u0001' + style + '\u0001' + ctx.font + '\u0001' + ctx.textAlign + ctx.textBaseline + (peinte ? 'p' : '') + (plein ? 'f' : 's')
+        + '\u0001' + Math.round(m.a * x + m.c * y + m.e) + ',' + Math.round(m.b * x + m.d * y + m.f) + ',' + m.a.toFixed(3) + ',' + m.d.toFixed(3);
+      return memoire(cv, cle, function (fd, prise) {
+        var t = origMeasure.call(ctx, s), g = t.actualBoundingBoxLeft, d = t.actualBoundingBoxRight, h = t.actualBoundingBoxAscent, b = t.actualBoundingBoxDescent;
+        if (!(g + d > 0) || !(h + b > 0)) return null;
+        var marge = Math.max(2, (h + b) * 0.35), q = boite(m, x - g - marge, y - h - marge, x + d + marge, y + b + marge);
+        var fond = fondDe(fd, q[0], q[1], q[2], q[3], [peinte ? retour(c[0], c[1], c[2]) : c, prise]);
+        var r = fond ? encreLisible(c, peinte, fond, 4.5, false) : null;
+        // contrôles automatiques (vérification du tableau clair) : la page qui pose ce tableau reçoit chaque décision
+        if (window.__moalimJournalLisible && fond) window.__moalimJournalLisible.push({ texte: s, style: style, peinte: peinte, boite: q, fond: fond[1], choix: r, avant: mesure[0], apres: mesure[1] });
+        return r;
+      });
+    }
+    /* Un petit chemin de craie (flèche, trait de légende, pointe) tracé sur un panneau sombre : sa couleur, ou null.
+       Sur le papier, rien ne change (les traits faibles voulus, grilles et pointillés, gardent leur discrétion). */
+    function couleurForme(ctx, plein) {
+      var bb = ctx.__moalimChemin, cv = ctx.canvas;
+      if (!bb || !(bb[2] >= bb[0]) || !cv || enPeinture > 0 || ctx.globalAlpha < 0.5) return null;
+      var style = plein ? ctx.fillStyle : ctx.strokeStyle, c = couleurDe(style);
+      if (!c || c[3] < 0.5) return null;
+      var m = origGetTransform.call(ctx), e = plein ? 1 : Math.max(1, ctx.lineWidth / 2) + 2;
+      var q = boite(m, bb[0] - e, bb[1] - e, bb[2] + e, bb[3] + e);
+      var w = q[2] - q[0], h = q[3] - q[1];
+      if (w > cv.width * 0.25 || h > cv.height * 0.3 || (plein && w * h > cv.width * cv.height * 0.004)) return null;
+      var cle = '\u0002' + style + (plein ? 'f' : 's') + Math.round(q[0]) + ',' + Math.round(q[1]) + ',' + Math.round(w) + ',' + Math.round(h);
+      return memoire(cv, cle, function (fd, prise) {
+        var fond = fondDe(fd, q[0], q[1], q[2], q[3], [c, prise]);
+        mesure[0] = mesure[1] = 99;
+        var r = fond ? encreLisible(c, false, fond, 3, true) : null;
+        if (window.__moalimJournalLisible && fond && r) window.__moalimJournalLisible.push({ forme: plein ? 'fill' : 'stroke', style: style, boite: q, fond: fond[1], choix: r, avant: mesure[0], apres: mesure[1] });
+        return r;
+      });
+    }
+    /* Les grandes zones peintes de chaque canevas (écran d'oscilloscope, panneau en dégradé…), notées en clair pour le
+       repérage des feuilles claires (plus bas) : peintes, elles sont claires DANS le canevas (le retour les a éclaircies
+       d'avance) sans être des feuilles. Rectangles en pixels du canevas, avec l'heure du dernier dessin. */
+    function noterPeint(ctx, nom, a) {
+      var cv = ctx.canvas, r = null;
+      if (!cv || !cv.width) return;
+      if (nom === 'fill' && !a.length) { var b = ctx.__moalimChemin; if (b) r = [b[0], b[1], b[2], b[3]]; }
+      else if (nom === 'fillRect') r = [a[0], a[1], a[0] + a[2], a[1] + a[3]];
+      else if (nom === 'drawImage' && a[0]) {
+        var n = a.length, src = a[0];
+        if (n >= 9) r = [a[5], a[6], a[5] + a[7], a[6] + a[8]];
+        else if (n >= 5) r = [a[1], a[2], a[1] + a[3], a[2] + a[4]];
+        else r = [a[1], a[2], a[1] + (src.naturalWidth || src.videoWidth || src.width || 0), a[2] + (src.naturalHeight || src.videoHeight || src.height || 0)];
+      }
+      if (!r || !r.every(isFinite)) return;
+      var q = boite(origGetTransform.call(ctx), Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3]));
+      if ((q[2] - q[0]) * (q[3] - q[1]) < cv.width * cv.height * 0.01) return;
+      var liste = cv.__moalimPeints || (cv.__moalimPeints = []), t = Date.now();
+      for (var i = 0; i < liste.length; i++) {
+        var p = liste[i];
+        if (Math.abs(p[0] - q[0]) < 4 && Math.abs(p[1] - q[1]) < 4 && Math.abs(p[2] - q[2]) < 4 && Math.abs(p[3] - q[3]) < 4) { p[4] = t; return; }
+      }
+      q.push(t); liste.push(q);
+      if (liste.length > 40) cv.__moalimPeints = liste.filter(function (p) { return t - p[4] < 1500; }).slice(-40);
+    }
+    var RETOUR_FILTRE = 'url(#moalim-encre-retour)';
+    var avecRetour = function (ctx, orig, args) {
+      var avant = ctx.filter;
+      ctx.filter = (avant && avant !== 'none' ? avant + ' ' : '') + RETOUR_FILTRE;
+      try { return orig.apply(ctx, args); } finally { ctx.filter = avant; }
+    };
+    function ecrire(ctx, orig, args, plein) {
+      var nom = plein ? 'fillStyle' : 'strokeStyle', avant = ctx[nom], peinte = objetOpaque(ctx, avant), choix = null, ombre = null;
+      try { choix = couleurTexte(ctx, String(args[0]), +args[1], +args[2], plein, peinte); } catch (e) { choix = null; }
+      if (ctx.shadowBlur > 0 || ctx.shadowOffsetX || ctx.shadowOffsetY) { ombre = ctx.shadowColor; ctx.shadowColor = 'rgba(0, 0, 0, 0)'; }
+      try {
+        if (choix) { ctx[nom] = choix; return orig.apply(ctx, args); }
+        return peinte ? avecRetour(ctx, orig, args) : orig.apply(ctx, args);
+      } finally {
+        if (choix) ctx[nom] = avant;
+        if (ombre !== null) ctx.shadowColor = ombre;
+      }
+    }
+    function tracer(ctx, orig, args, plein, estPeint) {
+      if (estPeint(ctx, args)) { if (plein) noterPeint(ctx, 'fill', args); return avecRetour(ctx, orig, args); }
+      var choix = null;
+      if (!args.length) { try { choix = couleurForme(ctx, plein); } catch (e) { choix = null; } }
+      if (!choix) return orig.apply(ctx, args);
+      var nom = plein ? 'fillStyle' : 'strokeStyle', avant = ctx[nom];
+      ctx[nom] = choix;
+      try { return orig.apply(ctx, args); } finally { ctx[nom] = avant; }
+    }
+    // Une méthode enveloppée deux fois (sur l'objet et sur le prototype, quand une page recopie la méthode du prototype
+    // déjà enveloppée) ne passe qu'une fois par ici : sinon le retour serait appliqué deux fois.
     function envelopper(cible, nom) {
       var orig = cible[nom];
       if (typeof orig !== 'function' || orig.__moalimPeinture) return;
-      var estPeint = REGLES[nom];
-      var f = function () {
-        if (!peintureVraie || !estPeint(this, arguments)) return orig.apply(this, arguments);
-        var avant = this.filter;
-        this.filter = (avant && avant !== 'none' ? avant + ' ' : '') + 'url(#moalim-encre-retour)';
-        try { return orig.apply(this, arguments); } finally { this.filter = avant; }
-      };
+      var estPeint = REGLES[nom], f;
+      if (nom === 'fillText' || nom === 'strokeText') {
+        var plein = nom === 'fillText';
+        f = function () {
+          if (!peintureVraie || this.__moalimDedans) return orig.apply(this, arguments);
+          if (this.canvas) this.canvas.__moalimSale = true;
+          this.__moalimDedans = true;
+          try { return ecrire(this, orig, arguments, plein); } finally { this.__moalimDedans = false; }
+        };
+      } else if (nom === 'fill' || nom === 'stroke') {
+        var pleine = nom === 'fill';
+        f = function () {
+          if (!peintureVraie || this.__moalimDedans) return orig.apply(this, arguments);
+          if (this.canvas) this.canvas.__moalimSale = true;
+          this.__moalimDedans = true;
+          try { return tracer(this, orig, arguments, pleine, estPeint); } finally { this.__moalimDedans = false; }
+        };
+      } else {
+        f = function () {
+          if (!peintureVraie || this.__moalimDedans) return orig.apply(this, arguments);
+          if (this.canvas) this.canvas.__moalimSale = true;
+          if (!estPeint(this, arguments)) return orig.apply(this, arguments);
+          if (nom === 'fillRect' || nom === 'drawImage') noterPeint(this, nom, arguments);
+          this.__moalimDedans = true;
+          try { return avecRetour(this, orig, arguments); } finally { this.__moalimDedans = false; }
+        };
+      }
       f.__moalimPeinture = true;
       cible[nom] = f;
     }
+    /* La boîte du chemin en cours (repère de la page), pour les flèches et traits de légende. Seulement en clair. */
+    var CHEMIN = {
+      beginPath: function (ctx) { ctx.__moalimChemin = null; },
+      moveTo: function (ctx, a) { etendre(ctx, a[0], a[1], 0); },
+      lineTo: function (ctx, a) { etendre(ctx, a[0], a[1], 0); },
+      quadraticCurveTo: function (ctx, a) { etendre(ctx, a[0], a[1], 0); etendre(ctx, a[2], a[3], 0); },
+      bezierCurveTo: function (ctx, a) { etendre(ctx, a[0], a[1], 0); etendre(ctx, a[2], a[3], 0); etendre(ctx, a[4], a[5], 0); },
+      arcTo: function (ctx, a) { etendre(ctx, a[0], a[1], 0); etendre(ctx, a[2], a[3], 0); },
+      arc: function (ctx, a) { etendre(ctx, a[0], a[1], Math.abs(a[2])); },
+      ellipse: function (ctx, a) { etendre(ctx, a[0], a[1], Math.max(Math.abs(a[2]), Math.abs(a[3]))); },
+      rect: function (ctx, a) { etendre(ctx, a[0], a[1], 0); etendre(ctx, a[0] + a[2], a[1] + a[3], 0); },
+      roundRect: function (ctx, a) { etendre(ctx, a[0], a[1], 0); etendre(ctx, a[0] + a[2], a[1] + a[3], 0); },
+    };
+    function etendre(ctx, x, y, r) {
+      if (!(isFinite(x) && isFinite(y))) return;
+      var b = ctx.__moalimChemin;
+      if (!b) { ctx.__moalimChemin = [x - r, y - r, x + r, y + r]; return; }
+      if (x - r < b[0]) b[0] = x - r; if (y - r < b[1]) b[1] = y - r;
+      if (x + r > b[2]) b[2] = x + r; if (y + r > b[3]) b[3] = y + r;
+    }
+    function suivreChemin(cible, nom) {
+      var orig = cible[nom];
+      if (typeof orig !== 'function' || orig.__moalimChemin) return;
+      var noter = CHEMIN[nom];
+      var f = function () { if (peintureVraie) noter(this, arguments); return orig.apply(this, arguments); };
+      f.__moalimChemin = true;
+      cible[nom] = f;
+    }
     Object.keys(REGLES).forEach(function (nom) { envelopper(C, nom); });
+    Object.keys(CHEMIN).forEach(function (nom) { suivreChemin(C, nom); });
+    var envelopperInstance = function (x) {
+      Object.keys(REGLES).forEach(function (nom) { if (Object.prototype.hasOwnProperty.call(x, nom)) envelopper(x, nom); });
+      Object.keys(CHEMIN).forEach(function (nom) { if (Object.prototype.hasOwnProperty.call(x, nom)) suivreChemin(x, nom); });
+    };
+    /* Les copies réduites, entre deux images (rappel d'animation : chaque figure a fini son dessin). Un canevas qui ne
+       se redessine pas seul (figure immobile) et a écrit avant sa première copie est prié de se redessiner une fois. */
+    var lisEdition = 1, tourEnCours = null, dernierRedessin = 0;
+    function tour() {
+      tourEnCours = null;
+      if (!peintureVraie) return;
+      requestAnimationFrame(function () {
+        if (!peintureVraie) return;
+        var liste = document.querySelectorAll('canvas'), attente = [];
+        for (var i = 0; i < liste.length; i++) {
+          var cv = liste[i];
+          if (cv === petit || !cv.__moalimSale) continue;
+          var r = cv.getBoundingClientRect();
+          if (r.width < 24 || r.height < 24 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+          cv.__moalimSale = false;
+          var etaitEnAttente = cv.__moalimAttente;
+          cv.__moalimAttente = false;
+          photographier(cv);
+          if (etaitEnAttente) attente.push(cv);
+        }
+        if (attente.length) {
+          setTimeout(function () {
+            var immobile = attente.some(function (cv) { return !cv.__moalimSale; });
+            if (immobile && peintureVraie && Date.now() - dernierRedessin > 1500) {
+              dernierRedessin = Date.now();
+              try { window.dispatchEvent(new Event('resize')); } catch (e) { /* vieux navigateur */ }
+            }
+          }, 450);
+        }
+        tourEnCours = setTimeout(tour, 300);
+      });
+    }
+    lisibiliteNeuve = function () {
+      lisEdition++;
+      var liste = document.querySelectorAll('canvas');
+      for (var i = 0; i < liste.length; i++) { liste[i].__moalimFond = liste[i].__moalimDecisions = liste[i].__moalimAvant = null; liste[i].__moalimSale = true; }
+      if (peintureVraie && !tourEnCours) tourEnCours = setTimeout(tour, 0);
+    };
     /* Ce script est chargé en dernier : une page a pu déjà envelopper les méthodes de SON contexte (la caméra de
        commun.js recopie fill, stroke… sur l'objet), et celles-là ne passent plus par le prototype. On enveloppe aussi
        ces copies, sur les canevas 2D déjà dessinés (un canevas WebGL répond null : rien n'y est touché). */
@@ -247,7 +579,7 @@
         var x = null;
         try { x = liste[i].getContext('2d'); } catch (e) { x = null; }
         if (!x) continue;
-        Object.keys(REGLES).forEach(function (nom) { if (Object.prototype.hasOwnProperty.call(x, nom)) envelopper(x, nom); });
+        envelopperInstance(x);
       }
     };
   })();
@@ -258,6 +590,7 @@
     var avant = peintureVraie;
     peintureVraie = mode === 'clair';
     if (peintureVraie) enveloppesInstance();
+    if (avant !== peintureVraie) lisibiliteNeuve();
     // une figure immobile ne se redessine pas seule : on lui demande de le faire
     if (avant !== peintureVraie) setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { /* vieux navigateur */ } }, 0);
     if (mode !== 'clair' || document.getElementById('moalim-encre-retour')) return;
@@ -307,9 +640,25 @@
       for (a = x0; a <= x1; a++) { bord += clair[y0 * GW + a] + clair[y1 * GW + a]; tot += 2; }
       for (a = y0; a <= y1; a++) { bord += clair[a * GW + x0] + clair[a * GW + x1]; tot += 2; }
       if (bord < tot * 0.85) continue;
+      if (peinte(cv, x0 / GW, y0 / GH, w / GW, h / GH)) continue;
       out.push([x0 / GW, y0 / GH, w / GW, h / GH]);
     }
     return out;
+  }
+  /* En tableau clair, une zone PEINTE en sombre (écran d'oscilloscope, panneau en dégradé) est claire dans le canevas :
+     le retour l'a éclaircie d'avance pour qu'elle s'affiche dans ses vraies couleurs. Ce n'est pas une feuille : on la
+     laisse (15/12/2026 : l'écran de l'oscilloscope du circuit RLC passait sous un voile et sortait blanc). */
+  function peinte(cv, fx, fy, fw, fh) {
+    var liste = cv.__moalimPeints;
+    if (!liste || document.documentElement.getAttribute('data-tableau') !== 'clair') return false;
+    var x0 = fx * cv.width, y0 = fy * cv.height, x1 = x0 + fw * cv.width, y1 = y0 + fh * cv.height, aire = (x1 - x0) * (y1 - y0), t = Date.now();
+    for (var i = 0; i < liste.length; i++) {
+      var p = liste[i];
+      if (t - p[4] > 1500) continue;
+      var w = Math.min(x1, p[2]) - Math.max(x0, p[0]), h = Math.min(y1, p[3]) - Math.max(y0, p[1]);
+      if (w > 0 && h > 0 && w * h >= aire * 0.5) return true;
+    }
+    return false;
   }
   function passe() {
     var k = 0;
