@@ -2802,6 +2802,12 @@ class SessionHandler:
             from app.services import banque_exercices as _bx
             # la question d'examen affichée d'abord : son explication préparée nourrit la demande à rapprocher
             comp_examen = self._competence_de_l_examen()
+            if getattr(self, "_tour_exam_context", False) and not comp_examen and self.current_exam_view:
+                # (16/12/2026) une question d'un chapitre sans cours (géométrie dans l'espace, maths 2024) : la question
+                # affichée suffit (bloc « examen affiché ») ; ses mots ouvraient un cours voisin, les nombres complexes
+                self._competence_du_tour = self._notion_sans_cours = self._plan_a_envoyer = None
+                _safe_log("[Préparation] question d'examen affichée, chapitre sans cours : aucun cours ouvert")
+                return ""
             demande = self._demande_a_rapprocher()
             if not demande.strip():
                 return ""
@@ -4551,7 +4557,8 @@ class SessionHandler:
             # 07/12/2026 : un clic dans le plan de la matière envoie la compétence choisie (« deck_id:comp_id »)
             self._competence_forcee = str(message.get("competence") or "")[:200]
             from app.services.kaggle_tts import pilote
-            pilote.eleve_actif()
+            if not getattr(self, "_sans_voix", False):
+                pilote.eleve_actif()
             student_text = message.get("text", "")
             # (09/12/2026, l'utilisateur) un texte envoyé pendant que le prof parle : sa voix s'arrête, côté serveur aussi
             # (la synthèse de l'ancienne réponse n'envoie plus rien)
@@ -4716,7 +4723,8 @@ class SessionHandler:
             # on la réveille MAINTENANT (~7 s) plutôt qu'à la fin de sa phrase. Rien de plus : pas de veille gardée.
             try:
                 from app.services.kaggle_tts import pilote
-                pilote.eleve_actif()
+                if not getattr(self, "_sans_voix", False):
+                    pilote.eleve_actif()
             except Exception as e:  # noqa: BLE001
                 _safe_log(f"[TTS] réveil de la voix impossible : {e}")
 

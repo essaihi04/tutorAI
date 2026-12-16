@@ -115,3 +115,11 @@ def test_la_scene_demarre_sur_l_experience_de_son_adresse():
     asyncio.run(h._handle_simulation_manifest({"simulation_id": "x", "capabilities": {"config": {"variants": [
         {"id": "vma_2016", "label": "VMA"}, {"id": "manioc_2026", "label": "Manioc"}]}}}))
     assert envois[0] == ("set_variant", {"variant_id": "manioc_2026"})
+
+
+def test_question_d_un_chapitre_sans_cours_n_ouvre_aucun_cours():
+    h = _seance()
+    _ouvrir(h, "عطيني national maths 2024 rattrapage")
+    h._demande_de_sujet = False
+    h._question_d_examen_parlee("ما فهمتش la question 1")
+    assert h._bloc_preparation() == "" and h._competence_du_tour is None and h._tour_etape is None
