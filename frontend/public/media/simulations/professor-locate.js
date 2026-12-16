@@ -302,13 +302,16 @@
       var k = 4 * (gy * fd.gw + gx), a = fd.d[k + 3] / 255;
       var c = [fd.d[k] / 255 * a + FOND_PAGE[0] * (1 - a), fd.d[k + 1] / 255 * a + FOND_PAGE[1] * (1 - a), fd.d[k + 2] / 255 * a + FOND_PAGE[2] * (1 - a)];
       var e = vue.aff(c[0], c[1], c[2]);
-      return [lum(e), c, e, a > 0.5 && propre(c, propres), dedans];
+      // l'écriture elle-même (image précédente) se reconnaît à sa couleur brute, même à demi transparente (une craie à
+      // 50 % sur un canevas vide : sa couleur mêlée au tableau ne ressemble plus à son style)
+      var brute = a > 0.05 ? [fd.d[k] / 255, fd.d[k + 1] / 255, fd.d[k + 2] / 255] : c;
+      return [lum(e), c, e, a > 0.05 && (propre(brute, propres) || propre(c, propres)), dedans];
     };
     /* Le fond derrière une boîte (pixels du canevas), lu dans la copie réduite. `libre(gx, gy)`, quand il est donné, dit
        les cases où l'écriture ne passe pas (son masque, voir masqueDe) : seules celles-là sont lues. Sinon, cinq rangées
        de points : le bord haut, trois dans la boîte, le bord bas. Rend [couleur du canevas, couleur affichée, [affichés
        du quart le plus sombre, de la médiane, du quart le plus clair]] ou null. */
-    function fondDe(fd, x0, y0, x1, y1, propres, libre, vue) {
+    function fondDe(fd, x0, y0, x1, y1, propres, libre, vue, sansSecours) {
       var pts = [], gx, gy;
       if (libre) {
         var ax = Math.max(0, Math.floor(x0 / fd.f)), bx = Math.min(fd.gw - 1, Math.ceil(x1 / fd.f));
@@ -316,7 +319,9 @@
         var px = Math.max(1, Math.floor((bx - ax) / 40)), py = Math.max(1, Math.floor((by - ay) / 8));
         for (gy = ay; gy <= by; gy += py) for (gx = ax; gx <= bx; gx += px) if (libre(gx, gy)) { var pt = lirePoint(fd, gx, gy, propres, true, vue); if (pt) pts.push(pt); }
       }
-      if (pts.length < 4) {
+      var parMasque = pts.length >= 4;
+      if (!parMasque) {
+        if (sansSecours) return null;
         pts = [];
         var nx = Math.max(3, Math.min(9, Math.round((x1 - x0) / (fd.f * 3)))), RANGS = [0, 0.3, 0.5, 0.7, 1];
         for (var j = 0; j < RANGS.length; j++) {
@@ -334,6 +339,9 @@
       // la copie vient de l'image précédente : l'écriture y est déjà. Ses pixels (sa couleur) ne sont pas le fond.
       var fond = pts.filter(function (p) { return !p[3]; });
       if (fond.length >= 3) pts = fond;
+      // par rangées, presque tout ce qu'on lit peut être l'écriture elle-même : pas de décision. Hors des lettres (masque),
+      // une couleur proche de la craie est un fond de même clarté qu'elle : c'est le cas à corriger.
+      else if (!parMasque && fond.length < pts.length) return null;
       if (!pts.length) return null;
       pts.sort(function (p, q) { return p[0] - q[0]; });
       var m = pts[pts.length >> 1], bas = pts[Math.floor(pts.length * 0.25)], haut = pts[Math.min(pts.length - 1, Math.floor(pts.length * 0.75))];
@@ -406,19 +414,19 @@
       var ys = [m.b * x0 + m.d * y0 + m.f, m.b * x1 + m.d * y0 + m.f, m.b * x0 + m.d * y1 + m.f, m.b * x1 + m.d * y1 + m.f];
       return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
     };
+    var enRevue = false;   // la revue d'une figure arrêtée (verifier) : sa copie est une image stable, pas d'attente
     var memoire = function (cv, cle, calcul) {
       var fd = cv.__moalimFond, dec = cv.__moalimDecisions;
-      if (!fd || fd.ed !== lisEdition) { cv.__moalimAttente = true; return null; }
+      if (!fd || fd.ed !== lisEdition) return null;
       if (dec.has(cle)) return dec.get(cle);
       if (dec.size > 3000) dec.clear();
       var r = null, vu = cv.__moalimAvant, avant = vu && vu.get(cle);
       try { r = calcul(fd, avant ? couleurDe(avant) : null); } catch (e) { r = null; }
       // Un texte qui se lisait sur la copie précédente ne change d'encre que si la copie suivante le confirme : un objet
       // qui passe derrière lui (curseur, particule) ne doit pas le laisser éclairci sur le papier quand la figure
-      // s'arrête (15/12/2026, le « 8 » d'un axe). En attendant, une nouvelle image est demandée si la figure dort.
-      if (r && vu && vu.has(cle) && avant === null && !(cv.__moalimSuspensAvant && cv.__moalimSuspensAvant.has(cle))) {
+      // s'arrête (15/12/2026, le « 8 » d'un axe). Si la figure s'arrête là, la revue (verifier) tranche avec la copie suivante.
+      if (r && !enRevue && vu && vu.has(cle) && avant === null && !(cv.__moalimSuspensAvant && cv.__moalimSuspensAvant.has(cle))) {
         (cv.__moalimSuspens || (cv.__moalimSuspens = new Set())).add(cle);
-        cv.__moalimAttente = true;
         r = null;
       }
       dec.set(cle, r);
@@ -448,8 +456,9 @@
         var vue = vueDe(cv, q), libre = masqueDe(ctx, m, s, x, y, fd, q);
         // avec le masque, le fond se lit entre les lettres, dans la boîte exacte : sous un « y » ou un « p » écrit au ras
         // d'un panneau, la marge tomberait sur le papier (15/12/2026, « synapse » sur un téléphone)
-        var lue = libre ? boite(m, x - g, y - h, x + d, y + b) : q;
-        var fond = fondDe(fd, lue[0], lue[1], lue[2], lue[3], [peinte ? retour(c[0], c[1], c[2]) : c, prise], libre, vue);
+        var propres = [peinte ? retour(c[0], c[1], c[2]) : c, prise], lue = libre ? boite(m, x - g, y - h, x + d, y + b) : null;
+        // trop peu de fond entre les lettres (un « 8 » remplit sa boîte) : la boîte un peu plus haute, lue par rangées
+        var fond = (lue && fondDe(fd, lue[0], lue[1], lue[2], lue[3], propres, libre, vue, true)) || fondDe(fd, q[0], q[1], q[2], q[3], propres, null, vue);
         var r = fond ? encreLisible(c, peinte, fond, 4.5, false, vue) : null;
         // contrôles automatiques (vérification du tableau clair) : la page qui pose ce tableau reçoit chaque décision
         if (window.__moalimJournalLisible && fond) window.__moalimJournalLisible.push({ texte: s, style: style, peinte: peinte, voile: vue === VUE_VOILE, boite: q, fond: fond[1], parts: fond[2], choix: r, avant: mesure[0], apres: mesure[1] });
@@ -507,9 +516,79 @@
        panneau peint d'une figure finie, oublié au bout d'un temps, passait sous un voile et sortait beige). */
     function effacer(ctx, a, opaque) {
       var cv = ctx.canvas;
-      if (!cv || !cv.__moalimPeints || !cv.__moalimPeints.length || !opaque) return;
+      if (!cv || !opaque || !cv.width || !cv.height) return;
       var q = boite(origGetTransform.call(ctx), a[0], a[1], a[0] + a[2], a[1] + a[3]);
-      if ((Math.min(q[2], cv.width) - Math.max(q[0], 0)) * (Math.min(q[3], cv.height) - Math.max(q[1], 0)) >= cv.width * cv.height * 0.9) cv.__moalimPeints = [];
+      if ((Math.min(q[2], cv.width) - Math.max(q[0], 0)) * (Math.min(q[3], cv.height) - Math.max(q[1], 0)) < cv.width * cv.height * 0.9) return;
+      if (cv.__moalimPeints && cv.__moalimPeints.length) cv.__moalimPeints = [];
+      cv.__moalimImage = null; cv.__moalimImageTrop = false;
+    }
+    /* Les écritures de l'image en cours (depuis le dernier effacement), pour les revoir quand la figure s'arrête. */
+    function noterTexte(ctx, args, plein, style, choix, halo) {
+      var cv = ctx.canvas;
+      if (!cv || (!plein && ctx.lineWidth >= 2)) return;
+      var l = cv.__moalimImage || (cv.__moalimImage = []);
+      if (l.length >= 1500) { cv.__moalimImageTrop = true; return; }
+      var m = origGetTransform.call(ctx), s = String(args[0]), x = +args[1], y = +args[2];
+      l.push({ s: s, x: x, y: y, p: plein, st: style, f: ctx.font, al: ctx.textAlign, bl: ctx.textBaseline, di: ctx.direction,
+        m: [m.a, m.b, m.c, m.d, m.e, m.f], ga: ctx.globalAlpha, lw: ctx.lineWidth, gco: ctx.globalCompositeOperation, c: choix,
+        h: !!(halo && halo.s === s && halo.x === x && halo.y === y), mw: args.length > 3 ? args[3] : undefined });
+    }
+    /* L'écriture se voit-elle encore dans la copie (rien ne l'a recouverte depuis) ? Ses lettres y ont la couleur de son
+       encre plutôt que celle du fond. */
+    function encreVisible(ctx, r, fd) {
+      var m = origGetTransform.call(ctx), t = origMeasure.call(ctx, r.s);
+      var g = t.actualBoundingBoxLeft, d = t.actualBoundingBoxRight, h = t.actualBoundingBoxAscent, b = t.actualBoundingBoxDescent;
+      if (!(g + d > 0) || !(h + b > 0)) return false;
+      var q = boite(m, r.x - g, r.y - h - 2, r.x + d, r.y + b + 2), libre = masqueDe(ctx, m, r.s, r.x, r.y, fd, q);
+      if (!libre) return false;
+      var fond = fondDe(fd, q[0], q[1], q[2], q[3], null, libre, VUE), st = couleurDe(r.c || r.st);
+      if (!fond || !st) return false;
+      var a = r.c ? r.ga : st[3] * r.ga, B = fond[0], ink = melange(B, st, a);
+      var ecart = Math.abs(ink[0] - B[0]) + Math.abs(ink[1] - B[1]) + Math.abs(ink[2] - B[2]);
+      if (ecart < 0.06) return true;   // encre et fond trop proches pour en juger : l'écriture est là, illisible
+      var ax = Math.max(0, Math.floor(q[0] / fd.f)), bx = Math.min(fd.gw - 1, Math.ceil(q[2] / fd.f));
+      var ay = Math.max(0, Math.floor(q[1] / fd.f)), by = Math.min(fd.gh - 1, Math.ceil(q[3] / fd.f)), n = 0, k = 0;
+      for (var gy = ay; gy <= by; gy++) for (var gx = ax; gx <= bx; gx++) {
+        if (libre(gx, gy)) continue;
+        var i = 4 * (gy * fd.gw + gx), al = fd.d[i + 3] / 255;
+        var c = [fd.d[i] / 255 * al + FOND_PAGE[0] * (1 - al), fd.d[i + 1] / 255 * al + FOND_PAGE[1] * (1 - al), fd.d[i + 2] / 255 * al + FOND_PAGE[2] * (1 - al)];
+        n++;
+        if (Math.abs(c[0] - ink[0]) + Math.abs(c[1] - ink[1]) + Math.abs(c[2] - ink[2]) < Math.abs(c[0] - B[0]) + Math.abs(c[1] - B[1]) + Math.abs(c[2] - B[2])) k++;
+      }
+      return n >= 3 && k >= Math.max(2, n * 0.1);
+    }
+    /* Une figure arrêtée (saut dans le temps, pause, fin) a écrit sa dernière image avec la copie d'avant : un fond
+       qui venait de changer (une tranche qui jaunit, un panneau qui paraît, un objet qui passe) peut y avoir laissé une
+       encre qui ne se lit plus. Chaque écriture de cette image est revue avec la copie la plus récente ; si l'encre lisible
+       a changé et que l'écriture est au premier plan, elle est récrite par-dessus elle-même, avec la bonne encre.
+       Rien n'est demandé à la page : les figures du kit ne se redessinent pas sur commande. */
+    function verifier(cv) {
+      var l = cv.__moalimImage, fd = cv.__moalimFond, ctx = null;
+      if (!l || !l.length || cv.__moalimImageTrop || !fd || fd.ed !== lisEdition) return;
+      try { ctx = cv.getContext('2d'); } catch (e) { return; }
+      if (!ctx || ctx.__moalimDedans) return;
+      var change = false;
+      ctx.save();
+      ctx.__moalimDedans = true; enRevue = true;
+      try {
+        ctx.filter = 'none'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0; ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+        for (var i = 0; i < l.length; i++) {
+          var r = l[i];
+          if (r.h || r.revu) continue;   // une écriture revue une fois par image : pas de va-et-vient
+          ctx.setTransform(r.m[0], r.m[1], r.m[2], r.m[3], r.m[4], r.m[5]);
+          ctx.font = r.f; ctx.textAlign = r.al; ctx.textBaseline = r.bl; if (r.di) ctx.direction = r.di;
+          ctx.globalAlpha = r.ga; ctx.lineWidth = r.lw; ctx.globalCompositeOperation = r.gco;
+          if (r.p) ctx.fillStyle = r.st; else ctx.strokeStyle = r.st;
+          ctx.__moalimHalo = null;
+          var neu = couleurTexte(ctx, r.s, r.x, r.y, r.p, false);
+          if (neu === r.c || !encreVisible(ctx, r, fd)) continue;
+          if (r.p) ctx.fillStyle = neu || r.st; else ctx.strokeStyle = neu || r.st;
+          (r.p ? origFillText : origStrokeText).apply(ctx, r.mw === undefined ? [r.s, r.x, r.y] : [r.s, r.x, r.y, r.mw]);
+          if (window.__moalimJournalLisible) window.__moalimJournalLisible.push({ texte: r.s, style: 'revu ' + r.st, revu: true, boite: [r.m[4], r.m[5], r.m[4], r.m[5]], fond: [0, 0, 0], choix: neu, avant: 99, apres: 99 });
+          r.c = neu; r.revu = true; change = true;
+        }
+      } catch (e) { /* une écriture de moins */ } finally { ctx.__moalimDedans = false; enRevue = false; ctx.restore(); }
+      if (change) cv.__moalimSale = true;
     }
     var RETOUR_FILTRE = 'url(#moalim-encre-retour)';
     var avecRetour = function (ctx, orig, args) {
@@ -518,8 +597,9 @@
       try { return orig.apply(ctx, args); } finally { ctx.filter = avant; }
     };
     function ecrire(ctx, orig, args, plein) {
-      var nom = plein ? 'fillStyle' : 'strokeStyle', avant = ctx[nom], peinte = objetOpaque(ctx, avant), choix = null, ombre = null;
+      var nom = plein ? 'fillStyle' : 'strokeStyle', avant = ctx[nom], peinte = objetOpaque(ctx, avant), choix = null, ombre = null, halo = ctx.__moalimHalo;
       try { choix = couleurTexte(ctx, String(args[0]), +args[1], +args[2], plein, peinte); } catch (e) { choix = null; }
+      if (!peinte) { try { noterTexte(ctx, args, plein, avant, choix, halo); } catch (e) { /* rien */ } }
       if (ctx.shadowBlur > 0 || ctx.shadowOffsetX || ctx.shadowOffsetY) { ombre = ctx.shadowColor; ctx.shadowColor = 'rgba(0, 0, 0, 0)'; }
       try {
         if (choix) { ctx[nom] = choix; return orig.apply(ctx, args); }
@@ -610,36 +690,27 @@
       Object.keys(CHEMIN).forEach(function (nom) { if (Object.prototype.hasOwnProperty.call(x, nom)) suivreChemin(x, nom); });
     };
     /* Les copies réduites, entre deux images (rappel d'animation : chaque figure a fini son dessin). Un canevas qui ne
-       se redessine pas seul (figure immobile) et a écrit avant sa première copie est prié de se redessiner une fois. */
-    var lisEdition = 1, tourEnCours = null, dernierRedessin = 0;
+       s'est pas redessiné peu après sa copie est arrêté : ses écritures sont revues (verifier). */
+    var lisEdition = 1, tourEnCours = null;
     function tour() {
       tourEnCours = null;
       if (!peintureVraie) return;
       requestAnimationFrame(function () {
         if (!peintureVraie) return;
-        var liste = document.querySelectorAll('canvas'), attente = [];
+        var liste = document.querySelectorAll('canvas'), copies = [];
         for (var i = 0; i < liste.length; i++) {
           var cv = liste[i];
           if (cv === petit || !cv.__moalimSale) continue;
           var r = cv.getBoundingClientRect();
           if (r.width < 24 || r.height < 24 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
           cv.__moalimSale = false;
-          var etaitEnAttente = cv.__moalimAttente;
-          cv.__moalimAttente = false;
           photographier(cv);
-          if (etaitEnAttente) attente.push(cv);
+          copies.push(cv);
         }
-        if (attente.length) {
+        if (copies.length) {
           setTimeout(function () {
-            var immobile = attente.some(function (cv) { return !cv.__moalimSale; });
-            if (!immobile || !peintureVraie) return;
-            if (Date.now() - dernierRedessin > 1500) {
-              dernierRedessin = Date.now();
-              redessiner();
-            } else {
-              // trop tôt après le dernier : on réessaiera au tour suivant
-              attente.forEach(function (cv) { if (!cv.__moalimSale) { cv.__moalimSale = true; cv.__moalimAttente = true; } });
-            }
+            if (!peintureVraie) return;
+            copies.forEach(function (cv) { if (!cv.__moalimSale) verifier(cv); });
           }, 450);
         }
         tourEnCours = setTimeout(tour, 300);
@@ -780,11 +851,8 @@
       var r = cv.getBoundingClientRect(); if (r.width < 60 || r.height < 60) return;
       var rects = rectangles(cv), cle = rects.map(function (q) { return q.join(','); }).join(';');
       cv.__moalimVoiles = rects;
-      // un voile posé ou ôté change l'encre lisible : les décisions sont à reprendre (et la figure à redessiner si elle dort)
-      if (cle !== (cv.__moalimVoilesCle || '')) {
-        cv.__moalimVoilesCle = cle; cv.__moalimSale = true;
-        if ((cv.__moalimDecisions && cv.__moalimDecisions.size) || cv.__moalimAvant) cv.__moalimAttente = true;
-      }
+      // un voile posé ou ôté change l'encre lisible : une nouvelle copie, puis la revue des écritures (verifier)
+      if (cle !== (cv.__moalimVoilesCle || '')) { cv.__moalimVoilesCle = cle; cv.__moalimSale = true; }
       rects.forEach(function (q) {
         var v = voiles[k++];
         if (!v) {
