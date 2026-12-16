@@ -2552,11 +2552,73 @@ class SessionHandler:
             self.current_exam_view = vue
             self._tour_exam_context = True
 
+    async def _ouvrir_sujet_demande(self, texte: str) -> bool:
+        """(16/12/2026, prod) « داكشي exam ديال الوطني ديال SVT ألفين وستة وعشرين » : le sujet s'ouvre D'ABORD, puis le
+        tuteur dit ce qui est affiché (services/demande_examen.py). Avant, le modèle parlait sans avoir vu le sujet, avec
+        les documents du cours d'avant : il annonçait une question de chimie devant un examen de SVT.
+        Renvoie True si le tour s'arrête là."""
+        from app.services import aide_question, banque, demande_examen
+        vue = self.current_exam_view if isinstance(self.current_exam_view, dict) and self.current_exam_view.get("exam_id") \
+            else None
+        n = demande_examen.numero_exercice(texte)
+        meme_sujet = bool(vue and n and vue.get("year") and not getattr(self, "_tour_exam_context", False)
+                          and not getattr(self, "_demande_de_sujet", False) and len(texte.split()) <= 8
+                          and not demande_examen.parle_sur_l_examen(texte))       # « دوز ل l'exercice 2 »
+        if not meme_sujet and not (getattr(self, "_demande_de_sujet", False) and demande_examen.est_directe(texte)):
+            return False
+        try:
+            from app.services.exam_bank_service import exam_bank
+            langue = getattr(self, "language", "mixed")
+            if meme_sujet:
+                sujet = str(vue.get("subject") or "")
+                ex = demande_examen.choisir(exam_bank, f"{texte} {vue.get('year')} {vue.get('session') or ''}", sujet,
+                                            exam_id=str(vue["exam_id"]))
+                if not ex:
+                    return False
+            else:
+                sujet = (demande_examen.matiere(texte) or self._detect_subject_from_text(texte)
+                         or self._matiere_de_la_conversation())
+                if not sujet:
+                    return False                # aucune matière : le modèle la demande
+                ex = demande_examen.choisir(exam_bank, texte, sujet, exam_ouvert=str((vue or {}).get("exam_id") or ""))
+            if ex:
+                await self.websocket.send_json({"type": "hide_whiteboard"})
+                await self.websocket.send_json({"type": "hide_media", "oublier": True})
+                await self._envoyer_examen({"type": "exam_exercise", "exercises": [ex], "query": texte})
+                affichee = self._memoire().vue_question()
+                self.current_exam_view = affichee
+                # la suite de la conversation porte sur ce sujet, plus sur le cours d'avant
+                comp = aide_question.competence_de_la_question(affichee or {})[0]
+                self._competence_du_tour = comp
+                self._examen_competence = banque.cle_competence(comp) or "?"
+                self._tour_etape = None
+                reponse = demande_examen.annonce(ex, (affichee or {}).get("question_number") or 1, langue)
+                _safe_log(f"[Sujet demandé] ouvert avant de parler : {ex.get('subject')} {ex.get('year')} {ex.get('session')} "
+                          f"— {ex.get('exercise_name') or ex.get('part_name')}")
+            else:
+                reponse = demande_examen.absent(texte, sujet, demande_examen.annees(exam_bank, sujet), langue)
+                _safe_log(f"[Sujet demandé] absent de la banque : {sujet} {texte[:60]!r}")
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Sujet demandé] non ouvert, le modèle prend la suite : {e!r}")
+            return False
+        self._append_history("user", texte)
+        self._append_history("assistant", reponse)
+        await self.websocket.send_json({"type": "ai_response", "text": reponse})
+        try:
+            asyncio.create_task(self.generate_and_send_audio_chunks(reponse))
+        except RuntimeError:
+            pass
+        return True
+
     def _question_d_examen_parlee(self, texte: str) -> None:
         """(07/12/2026, prod) « explique la question deux » à la voix : la question de l'examen ouvert (ou du dernier
         examen), comme un clic dans le panneau. Avant, seul le panneau rattachait la demande à une question."""
-        from app.services import memoire_seance
-        if getattr(self, "_examen_rouvert_ce_tour", False) or not memoire_seance.parle_d_une_question_d_examen(texte):
+        from app.services import demande_examen, memoire_seance
+        # (16/12/2026) l'examen ouvert devant lui, « ما فهمتش », « شرح ليا هاد السؤال » visent la question affichée
+        devant = bool(isinstance(self.current_exam_view, dict) and self.current_exam_view.get("exam_id")
+                      and demande_examen.vise_la_question_affichee(texte))
+        if getattr(self, "_examen_rouvert_ce_tour", False) or not (
+                devant or memoire_seance.parle_d_une_question_d_examen(texte)):
             return
         mem = self._memoire()
         n = memoire_seance.numero_de_question(texte)
@@ -2987,6 +3049,7 @@ class SessionHandler:
             if (comp and not comp_examen and self.session_mode == "libre" and not sans_cours
                     and not self._plan_a_envoyer and not getattr(self, "_profil_seulement", None)
                     and not getattr(self, "_photo_ce_tour", False)
+                    and not getattr(self, "_demande_de_sujet", False)    # 16/12/2026 : un sujet demandé, pas la diapo
                     # « j'ai fermé l'exercice », « il ne s'est pas ouvert » : la consigne des exercices répond, pas une étape
                     and not (getattr(self, "_exercice_ouvert", None) and _bx.fermeture(demande))):
                 # 08/12/2026 (l'utilisateur) : le cours particulier — la diapositive du mode cours qui répond à sa
@@ -4464,7 +4527,11 @@ class SessionHandler:
             # Le GPU Kaggle met une à deux minutes à s'allumer : on le réveille
             # dès l'ouverture, pour que la voix du prof soit prête au 1er mot.
             from app.services.kaggle_tts import pilote
-            pilote.besoin_de_voix("ouverture de séance")
+            # (16/12/2026, l'utilisateur : « tester sans voix ») séance de test muette : aucune voix produite, la carte
+            # louée n'est pas réveillée
+            self._sans_voix = bool(message.get("sans_voix"))
+            if not self._sans_voix:
+                pilote.besoin_de_voix("ouverture de séance")
             await self._init_session(message)
         elif msg_type == "text_input":
             self._derniere_entree_eleve = time.time()
@@ -5347,17 +5414,20 @@ class SessionHandler:
             self._dernier_texte_libre = student_text
         # (07/12/2026, campagne des 66 examens) « examen SVT 2019 rattrapage », « le bac PC deux mille vingt-cinq » :
         # un sujet du national est demandé, même si le modèle oublie sa balise
+        from app.services import demande_examen as _dem_ex
         from app.services import sujets_national as _sn
         self._demande_de_sujet = bool(
             self.session_mode == "libre" and not exam_context and not self._fermeture_examen_ce_tour
             and not getattr(self, "_examen_rouvert_ce_tour", False) and not getattr(self, "_tour_exam_context", False)
-            and _sn.demande_de_sujet(student_text))
+            and _sn.demande_de_sujet(student_text) and not _dem_ex.parle_sur_l_examen(student_text))
         if await self._securite_du_tour(student_text, exam_context):
             return
         if self.session_mode == "libre" and not exam_context and await self._commande_ecran(student_text):
             return
         self._consigne_rappel = self._rappel_demande(student_text) if self.session_mode == "libre" and not exam_context else ""
         if await self._porte_des_matieres(student_text, exam_context):
+            return
+        if self.session_mode == "libre" and not exam_context and await self._ouvrir_sujet_demande(student_text):
             return
 
         # ⚠️ Compteur de relances REMIS À ZÉRO À CHAQUE TOUR.
@@ -5810,6 +5880,9 @@ RÈGLES:
                 _safe_log(f"[Cours] consigne courte du cours particulier : {len(system_prompt) + len(geste)} caractères "
                           f"(au lieu de {avant + len(geste)})")
         system_prompt += geste
+        if getattr(self, "_demande_de_sujet", False):
+            from app.services import demande_examen
+            system_prompt += demande_examen.CONSIGNE
 
         decision = resource_decision_service.decide(
             phase=self.current_phase,
@@ -5985,7 +6058,7 @@ RÈGLES:
                 # le nettoie elle-même (clean_for_tts : markdown, commandes).
                 if reste_a_dire is None and _filter.brut:
                     coupe = self._fin_de_premiere_phrase(_filter.brut)
-                    if coupe and tts_service.academy_stream_ready():
+                    if coupe and not getattr(self, "_sans_voix", False) and tts_service.academy_stream_ready():
                         coupe_ouverture = coupe
                         reste_a_dire = asyncio.get_running_loop().create_future()
                         _safe_log(f"[TTS][flux] voix anticipée : 1re phrase ({coupe} car.) "
@@ -6163,7 +6236,7 @@ RÈGLES:
 
     def _voix_coupee(self, coupure: int) -> bool:
         """(07/12/2026) L'élève a pris la parole depuis que `coupure` a été lue."""
-        return getattr(self, "_coupure_voix", 0) != coupure
+        return getattr(self, "_sans_voix", False) or getattr(self, "_coupure_voix", 0) != coupure
 
     async def generate_and_send_audio_chunks(self, ai_response: str, coupure: Optional[int] = None):
         """
