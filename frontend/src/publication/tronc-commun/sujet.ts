@@ -61,7 +61,7 @@ export const EXAMEN = {
             { texte: 'L’eau du sol utilisable par les plantes est', choix: ['l’eau de gravité', 'l’eau hygroscopique', 'l’eau capillaire', 'toute l’eau du sol'], bonne: 2,
               explication: 'L’eau capillaire reste dans les fins pores après le drainage : la succion des racines est plus forte que l’attraction des particules, la plante l’absorbe. L’eau de gravité s’écoule ; l’eau hygroscopique est trop retenue.' },
             { texte: 'Lors d’une sortie écologique, la croix du bûcheron sert à', choix: ['capturer les insectes des branches', 'mesurer la hauteur d’un arbre', 'délimiter l’aire minimale', 'conserver les animaux récoltés'], bonne: 1,
-              explication: 'Avec deux baguettes égales en T couché, on recule jusqu’à viser la base et le sommet de l’arbre : la distance D à l’arbre est égale à sa hauteur H.' },
+              explication: 'Avec deux baguettes égales en T couché, au niveau des yeux, on se déplace jusqu’à viser le sommet de l’arbre : sa hauteur est H = D + h (D : distance à l’arbre ; h : hauteur des yeux).' },
           ],
         },
         {
