@@ -2325,6 +2325,11 @@ class SessionHandler:
 
     def _bloc_banque(self) -> str:
         """Les quelques figures de la banque les plus proches de la question, proposées au tuteur."""
+        if getattr(self, "_examen_competence", None) == "?" and not getattr(self, "_competence_du_tour", None):
+            # (16/12/2026) l'examen porte sur un chapitre sans cours (la sphère, maths 2025) : ses « figures proches »
+            # étaient d'un autre cours, et un croquis du dipôle RL s'ouvrait
+            self._banque_proposes = []
+            return ""
         if self._une_seule_figure_ce_tour():
             # 08/12/2026 (prod, l'utilisateur : « plusieurs schémas ou des diapos sans relation avec ce qui est dit ») :
             # la figure de la diapositive est ouverte par la séance ; le tuteur n'en choisit pas une deuxième
@@ -2552,6 +2557,34 @@ class SessionHandler:
             self.current_exam_view = vue
             self._tour_exam_context = True
 
+    async def _repondre_statistiques(self, texte: str) -> bool:
+        """(16/12/2026, l'utilisateur : « qu'il sache tout, toutes les statistiques, comme un ordinateur de bac »)
+        « شحال من مرة طاحت la génétique ؟ » : compté sur les 66 sujets et dit tel quel, sans le modèle, avec son tableau
+        (services/statistiques_bac.py). Renvoie True si le tour s'arrête là."""
+        try:
+            from app.services import lexique_ia, statistiques_bac
+            d = getattr(self, "_diapo", None) or getattr(self, "_competence_du_tour", None) or {}
+            r = statistiques_bac.repondre(texte, str(d.get("deck_id") or ""), getattr(self, "language", "mixed"))
+            if not r:
+                return False
+            if r.get("inconnu"):
+                lexique_ia.noter("notion absente des examens", texte)
+            _safe_log(f"[Statistiques] {texte[:60]!r} → {r['texte'][:90]}")
+            self._append_history("user", texte)
+            self._append_history("assistant", r["texte"])
+            if r["lignes"]:
+                await self.websocket.send_json({"type": "hide_exercise"})
+                await self.websocket.send_json({"type": "hide_media"})
+                await self.websocket.send_json({"type": "clear_whiteboard"})
+                await self.websocket.send_json({"type": "whiteboard_board", "title": r["titre"], "lines": r["lignes"]})
+                self._remember_mode("whiteboard")
+            await self.websocket.send_json({"type": "ai_response", "text": r["texte"]})
+            asyncio.create_task(self.generate_and_send_audio_chunks(r["texte"]))
+            return True
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Statistiques] non calculées, le modèle répond : {e!r}")
+            return False
+
     async def _ouvrir_sujet_demande(self, texte: str) -> bool:
         """(16/12/2026, prod) « داكشي exam ديال الوطني ديال SVT ألفين وستة وعشرين » : le sujet s'ouvre D'ABORD, puis le
         tuteur dit ce qui est affiché (services/demande_examen.py). Avant, le modèle parlait sans avoir vu le sujet, avec
@@ -2600,6 +2633,8 @@ class SessionHandler:
             else:
                 reponse = demande_examen.absent(texte, sujet, demande_examen.annees(exam_bank, sujet), langue)
                 _safe_log(f"[Sujet demandé] absent de la banque : {sujet} {texte[:60]!r}")
+                from app.services import lexique_ia
+                lexique_ia.noter("examen absent", texte)
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Sujet demandé] non ouvert, le modèle prend la suite : {e!r}")
             return False
@@ -2876,6 +2911,9 @@ class SessionHandler:
             if comp is None and matiere and not sans_cours:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
+            if comp is None and not sans_cours and fiche_libre.nouvelle_question(demande):
+                from app.services import lexique_ia
+                lexique_ia.noter("notion non trouvée", demande)
             if (self.session_mode == "libre" and not comp_examen and not getattr(self, "_competence_du_tour", None)
                     and (getattr(self, "_apres_coupure", False) or getattr(self, "_retour_comprehension", None))):
                 # 09/12/2026 (prod, l'utilisateur : « la connexion est rétablie, il est retourné tout seul aux limites ») :
@@ -3715,7 +3753,7 @@ class SessionHandler:
                             deja.add(plan_du_cours.cle(notion))
                             self._exercice_propose = {**ex, "notion": notion}
                             self._diapo_en_attente = True          # la suivante attend : pas encore expliquée
-                            self._replique_fixe = ec.replique_proposer_exercice(ex)
+                            self._replique_fixe = ec.replique_proposer_exercice(ex, d)
                             self._tour_etape = "propose_exercice"
                             self._bloc_etape = ec.bloc_proposer_exercice(notion, ex, d)
                             _safe_log(f"[Cours] notion finie : exercice proposé ({ex['id']})")
@@ -3900,17 +3938,23 @@ class SessionHandler:
             # (09/12/2026, test de conformité) la voix part parfois bien après ces trois secondes (10 s relevées en
             # prod) : le doigt attend le premier son de ce tour, douze secondes au plus
             if not getattr(self, "_gestes_sans_attente", False):
-                while (getattr(self, "_t_premier_son", 0) < t_llm and time.time() < t_llm + 12.0
+                while (not getattr(self, "_sans_voix", False) and getattr(self, "_t_premier_son", 0) < t_llm and time.time() < t_llm + 12.0
                        and getattr(self, "_coupure_voix", 0) == coupure):
                     await asyncio.sleep(0.2)
                 son = getattr(self, "_t_premier_son", 0)
-                if son >= t_llm:
-                    depart = son + 0.3
+                # (16/12/2026) sans son (carte en veille, séance muette), tous les gestes en retard partaient d'un coup :
+                # la règle suit alors la lecture du texte, à partir de maintenant
+                depart = son + 0.3 if son >= t_llm else time.time() + 0.5
+            from app.services import enchainement_cours as _ecv
             for t, commande, parametres in gestes:
-                attente = depart + t - time.time()
-                if (attente > 0 and not getattr(self, "_gestes_sans_attente", False)
-                        and getattr(self, "_coupure_voix", 0) == coupure):
-                    await asyncio.sleep(min(attente, 60.0))
+                # la vraie durée du son (connue dès qu'il est fabriqué) remplace les treize caractères par seconde
+                while (not getattr(self, "_gestes_sans_attente", False)
+                       and getattr(self, "_coupure_voix", 0) == coupure):
+                    attente = depart + t * _ecv.facteur_de_la_voix(
+                        x for d0, *x in getattr(self, "_sons_du_tour", []) if d0 >= t_llm) - time.time()
+                    if attente <= 0:
+                        break
+                    await asyncio.sleep(min(attente, 0.4))
                 if getattr(self, "_coupure_voix", 0) != coupure:
                     # l'élève a coupé le tuteur : plus de doigt, mais la scène finit dans l'état que la diapositive
                     # explique (ses réglages et ses moments restants partent tout de suite)
@@ -5444,6 +5488,8 @@ class SessionHandler:
         self._consigne_rappel = self._rappel_demande(student_text) if self.session_mode == "libre" and not exam_context else ""
         if await self._porte_des_matieres(student_text, exam_context):
             return
+        if self.session_mode == "libre" and not exam_context and await self._repondre_statistiques(student_text):
+            return
         if self.session_mode == "libre" and not exam_context and await self._ouvrir_sujet_demande(student_text):
             return
 
@@ -6060,6 +6106,9 @@ RÈGLES:
                         question=getattr(self, "_question_du_tableau", "") or "",
                         sans_non=bool(self._tour_etape == "explique"
                                       and getattr(self, "_question_ouverte", False)))
+            if self.session_mode == "libre" and not re.search(r"philo|arabe|islam|anglais", str(getattr(self, "session_context", {}).get("subject") or ""), re.I):
+                from app.services import enchainement_cours as _ecr
+                flux = _ecr.flux_retouche(flux)
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
@@ -6376,6 +6425,9 @@ RÈGLES:
             if time.time() - emise > self._RATTRAPAGE_MAX_S:
                 return
             _safe_log(f"[TTS] rattrapage de la réplique muette ({time.time() - emise:.0f} s plus tard)")
+            # la voix arrive enfin : la règle refait ses gestes avec elle
+            self._t_llm = time.time()
+            self._lancer_les_gestes(texte)
             try:
                 await self.generate_and_send_audio_chunks(texte, coupure=coupure)
             except Exception as e:
@@ -6468,6 +6520,8 @@ RÈGLES:
 
         ouvert = False
         blocs = 0
+        son = [time.time(), ai_response, 0.0, False]        # (début, texte, secondes de son, fini) : la règle s'y cale
+        self._sons_du_tour = [*getattr(self, "_sons_du_tour", [])[-3:], son]
         try:
             async for sample_rate, pcm in tts_service.stream_academy_pcm(cleaned, lang):
                 if self._voix_coupee(coupure):
@@ -6494,6 +6548,8 @@ RÈGLES:
                     "pcm": base64.b64encode(pcm).decode("ascii"),
                 })
                 blocs += 1
+                son[2] += len(pcm) / 2 / max(sample_rate, 1)
+            son[3] = blocs > 0
         except Exception as e:
             _safe_log(f"[TTS][flux] interrompu après {blocs} blocs: {e}")
 

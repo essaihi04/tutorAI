@@ -241,16 +241,16 @@ def test_le_doigt_se_pose_sur_le_nom_de_sa_cible_meme_sans_accent():
 
 
 def test_le_doigt_ne_montre_pas_ce_dont_il_n_a_pas_parle():
-    """Après le dernier geste retrouvé, les réglages partent (la scène finit dans son état), pas les pointages."""
+    """Les réglages partent tous (la scène finit dans son état) ; le doigt, seulement sur ce qui est dit (16/12/2026)."""
     gestes = ec.gestes_du_tour(_PKA, _DIT)
     montres = [p["target"] for _, c, p in gestes if c == "highlight"]
-    assert montres == ["definition", "inverse", "ethanoique", "methanoique"]      # « sens » n'est pas montré
+    assert montres == ["ethanoique", "methanoique"]      # ni « definition », ni « inverse », ni « sens » : pas dits
     assert [p.get("moment") for _, c, p in gestes if c == "play_until"][-1] == "sens"
     assert gestes[0] == (0.0, "start", {})
     temps = [t for t, _, _ in gestes]
     assert temps == sorted(temps)
-    # rien n'est retrouvé : on garde tout, réparti sur la réponse (aucune information pour trier)
-    assert len([1 for _, c, _ in ec.gestes_du_tour(_PKA, "واخا، نكملو") if c == "highlight"]) == 5
+    # rien n'est dit de la diapositive : le doigt ne montre rien
+    assert len([1 for _, c, _ in ec.gestes_du_tour(_PKA, "واخا، نكملو") if c == "highlight"]) == 0
 
 
 def test_une_diapositive_sans_scene_a_quand_meme_un_ecran():

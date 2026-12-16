@@ -378,6 +378,14 @@ class ExamBankService:
             content = self._avec_sous_questions(content, q["sub_questions"])
         q_type = q.get("type", parent_q.get("type", "open") if parent_q else "open")
         points = q.get("points", 0)
+        if not points and parent_q and parent_q.get("points"):
+            # (16/12/2026) SVT 2023 N et 2025 R : le barème est écrit sur la question entière (« 1 pt », « 2 pts »), ses
+            # quatre propositions affichaient 0 point et le sujet ne faisait plus 20
+            soeurs = parent_q.get("sub_questions") or []
+            sans = [s for s in soeurs if not s.get("points")]
+            reste = float(parent_q["points"]) - sum(float(s.get("points") or 0) for s in soeurs)
+            if sans and reste > 0:
+                points = round(reste / len(sans), 3)
 
         # Get correction text. The schema can be:
         #   {"content": "..."}                         → open / step-by-step

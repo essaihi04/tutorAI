@@ -114,6 +114,15 @@ def competences() -> tuple:
 def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
             _sans_chapitre_s2: bool = False, matiere_sure: bool = True) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
+    from app.services import notions_directes
+    directe = notions_directes.diapo_directe(demande)
+    if directe:
+        # (16/12/2026) la phrase n'est QUE la notion (« شنو هي l'ADN ») : la compétence de la diapositive qui la définit
+        from app.services import enchainement_cours
+        d = next((x for x in enchainement_cours.diapos_du_cours(directe[0]) if x["id"] == directe[1]), None)
+        comp = next((c for c in competences() if d and c["deck_id"] == directe[0] and c["id"] == d["competence"]), None)
+        if comp:
+            return comp
     demande = elargie(demande)                               # « λ », « Qr », « MnO4- » : les mots de leur cours
     m_demande = banque.mots(demande) - _MOTS_DE_METHODE      # « avec le dessin » ne nomme aucune notion
     m_contexte = banque.mots(contexte) - m_demande - _MOTS_DE_METHODE

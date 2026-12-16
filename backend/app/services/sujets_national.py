@@ -74,6 +74,8 @@ _PARTIE_2 = re.compile(r"deuxi[eè]me partie|seconde partie|partie (2|deux)\b|pa
 
 def annee_session_partie(texte: str) -> dict:
     """{'annee': 2026|None, 'session': 'Normale'|'Rattrapage'|None, 'partie': 'part1'|'part2'|None}"""
+    from app.services.lexique_ia import traduire_examen
+    texte = traduire_examen(texte or "")          # « السنة الفارطة » → le dernier national (data/lexique_ia.json)
     t = _sans_accents(texte)
     brut = (texte or "").lower()
     annee = None
@@ -122,6 +124,8 @@ def demande_de_sujet(texte: str) -> bool:
     """L'élève demande un sujet du national : « examen SVT 2019 », « بغيت امتحان الفيزياء ديال 2026 », « le bac SVT
     deux mille vingt-cinq normal ». Un mot du bac seul (« c'est au bac ? ») ne suffit pas : il faut une année ou une
     session avec lui. « exercice » seul non plus : c'est la banque d'exercices."""
+    from app.services.lexique_ia import traduire_examen
+    texte = traduire_examen(texte or "")
     t = _sans_accents(texte or "")
     brut = (texte or "").lower()
     cible = annee_session_partie(texte or "")

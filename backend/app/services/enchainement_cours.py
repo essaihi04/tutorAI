@@ -138,6 +138,22 @@ def _gestes_de_la_diapo(s: dict) -> list:
 
 #: la voix dit à peu près treize caractères par seconde
 CARACTERES_PAR_SECONDE = 13.0
+#: le temps que le doigt reste sur un élément avant de montrer le suivant
+ECART_DU_DOIGT = 1.2
+
+
+def facteur_de_la_voix(sons: Iterable[tuple]) -> float:
+    """(16/12/2026) De combien étirer les instants calculés à treize caractères par seconde : `sons` = [(texte dit,
+    secondes de son produites, fini)] de ce tour. Le son est fabriqué plus vite qu'il n'est joué : sa vraie durée est
+    connue avant que le doigt parte. Sans mesure sûre : 1."""
+    n = s = 0.0
+    for texte, secondes, fini in sons:
+        if fini and secondes > 0:
+            n += len(_plat_geste(re.sub(r"<[^>]+>", " ", texte or "")))
+            s += secondes
+    if n < 25 or s < 1.5:
+        return 1.0
+    return min(max(s * CARACTERES_PAR_SECONDE / n, 0.6), 2.2)
 
 
 #: mots trop communs pour situer un geste dans la réponse
@@ -211,14 +227,15 @@ def places_des_gestes(diapo: Optional[dict], texte: str) -> list:
 
 def gestes_du_tour(diapo: Optional[dict], texte: str) -> list:
     """[(seconde depuis le début de la voix, commande, paramètres)] : les gestes de la diapositive, placés là où la
-    réponse du tuteur les dit ; un geste qui n'est pas dit garde sa place dans l'ordre (la scène doit finir dans
-    l'état que la diapositive explique). Le doigt, lui, ne montre pas ce dont le tuteur n'a pas parlé : après le
-    dernier geste retrouvé, les réglages restants partent, pas les pointages."""
+    réponse du tuteur les dit ; un RÉGLAGE qui n'est pas dit garde sa place dans l'ordre (la scène doit finir dans
+    l'état que la diapositive explique). Le doigt, lui, ne montre QUE ce que le tuteur dit (16/12/2026, l'utilisateur :
+    « la mise au point par la règle sur ce qu'il dit ») : avant, « la glycolyse » faisait montrer le noyau, jamais
+    nommé. Et il reste ECART_DU_DOIGT secondes sur un élément avant de passer au suivant."""
     gestes = (diapo or {}).get("gestes") or []
     if not gestes:
         return [(0.0, diapo["demarrer"], {})] if (diapo or {}).get("demarrer") else []
     places = places_des_gestes(diapo, texte)
-    dernier_dit = max((i for i, p in enumerate(places) if p is not None), default=None)
+    dits = [p is not None for p in places]
     # les gestes sans place : répartis entre leurs voisins placés (ou sur toute la réponse)
     fin = max(len(_plat_geste(re.sub(r"<[^>]+>", " ", texte or ""))), 1)
     for i, p in enumerate(places):
@@ -231,11 +248,18 @@ def gestes_du_tour(diapo: Optional[dict], texte: str) -> list:
     out = []
     if (diapo or {}).get("demarrer"):
         out.append((0.0, diapo["demarrer"], {}))        # la scène démarre quand il commence à parler
+    doigt, montre = None, None
     for i, (g, p) in enumerate(zip(gestes, places)):
         if g.get("commande"):
-            out.append((round(p / CARACTERES_PAR_SECONDE, 1), g["commande"], g.get("parametres") or {}))
-        elif dernier_dit is None or i <= dernier_dit:
-            out.append((round(p / CARACTERES_PAR_SECONDE, 1), "highlight", {"target": g["repere"]}))
+            # jamais avant le geste qui le précède (le doigt a pu être retenu sur un élément)
+            out.append((max(round(p / CARACTERES_PAR_SECONDE, 1), out[-1][0] if out else 0.0), g["commande"],
+                        g.get("parametres") or {}))
+        elif dits[i] and g["repere"] != montre:
+            t = p / CARACTERES_PAR_SECONDE
+            if doigt is not None:
+                t = max(t, doigt + ECART_DU_DOIGT)
+            doigt, montre = t, g["repere"]
+            out.append((round(t, 1), "highlight", {"target": g["repere"]}))
     return out
 
 
@@ -266,7 +290,8 @@ def premiere_de_la_competence(comp: Optional[dict], faites: Iterable[str] = ()) 
         return None
     faites = set(faites)
     diapos = diapos_du_cours(str(comp.get("deck_id") or ""))
-    for d in diapos:
+    # (16/12/2026) « علاش le RLC كيتخمد » ouvrait l'énoncé d'un national : une page qui explique d'abord
+    for d in [*(x for x in diapos if not _annexe(x, "")), *diapos]:
         if d["competence"] == comp.get("id") and d["id"] not in faites:
             return d
     return next((d for d in diapos if d["id"] not in faites), None)
@@ -406,6 +431,12 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     (la définition vient avant ses applications) ; un rappel ou un exercice du national seulement s'il est demandé."""
     if not comp:
         return None
+    from app.services import notions_directes
+    directe = notions_directes.diapo_directe(demande or "")
+    if directe and directe[0] == str(comp.get("deck_id") or ""):
+        d = next((x for x in diapos_du_cours(directe[0]) if x["id"] == directe[1]), None)
+        if d:
+            return d
     ses_mots = banque.mots(demande or "")       # ce qu'il a dit lui-même, avant les mots ajoutés
     demande = fiche_libre.elargie(demande)       # « λ », « θ », « Qr » : les mots du cours qu'ils désignent
     diapos = diapos_du_cours(str(comp.get("deck_id") or ""))
@@ -1007,9 +1038,34 @@ def bloc_exercice_reussi(resultat: str) -> str:
     ]).replace("@", "\n")
 
 
-def replique_proposer_exercice(exercice: dict) -> str:
+#: un morceau qui peut encore devenir une faute connue (data/lexique_ia.json) : on attend la suite avant de le montrer.
+#: Le dernier mot arabe attend aussi : « الفيز » + « ياء » arrivent en deux jetons.
+_EN_SUSPENS = re.compile(r"(?:\[[^\]\n]{0,70}|الدرجة(?:\s+هي)?\s*\$?\s*(?:\d+\s*[ء-ي]*|[fxy]\s*|l'?[ée]?\w*)?|[ء-ي\u064b-\u0652\u0670\u0671]{1,20})$")
+
+
+async def flux_retouche(flux):
+    """Le flux du modèle, retouché au fil de l'eau (services/lexique_ia.py) : seul un morceau encore ambigu attend."""
+    from app.services.lexique_ia import retoucher
+    reste = ""
+    async for jeton in flux:
+        reste += jeton
+        m = _EN_SUSPENS.search(reste)
+        pret, garde = (reste[:m.start()], reste[m.start():]) if m else (reste, "")
+        if pret:
+            yield retoucher(pret)
+        reste = garde
+    if reste:
+        yield retoucher(reste)
+
+
+def replique_proposer_exercice(exercice: dict, suite: Optional[dict] = None) -> str:
     """Dite telle quelle, sans le modèle : la notion est finie, l'exercice ou la suite du cours."""
     quoi = "exercice ديال le bac" if exercice.get("national") else "واحد l'exercice"
+    if suite:
+        # (16/12/2026) le tour d'avant promettait « نكملو ل Élongation؟ » : sa promesse reste dite
+        titre = fin_du_tour("explique", None, suite, None).removeprefix("نكملو ل ").rstrip("؟")
+        return (f"<eval>aucune</eval>\nمزيان، سالينا هاد la notion. قبل ما ندوزو ل {titre}، بغيتي نديرو {quoi} باش نتأكدو، "
+                "ولا نكملو الدرس؟")
     return f"<eval>aucune</eval>\nمزيان، سالينا هاد la notion. بغيتي نديرو {quoi} عليها باش نتأكدو، ولا نكملو الدرس؟"
 
 
