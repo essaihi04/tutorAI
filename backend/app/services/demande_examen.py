@@ -88,6 +88,12 @@ def vise_la_question_affichee(texte: str) -> bool:
                 and not sujets_national.demande_de_sujet(t))
 
 
+def demande_d_aide(texte: str) -> bool:
+    """« شرح ليا هاد السؤال », « ما فهمتش », « explique la question 2 » : une aide, pas une réponse à corriger."""
+    return bool(re.search(r"شرح|فهمت|عرفت|عاون|كيفاش|\b(?:expliqu\w*|aide\w*|compr\w*|bloqu\w*|m[ée]thode)\b",
+                          texte or "", re.IGNORECASE))
+
+
 def annees(banque, sujet: str) -> list[int]:
     from app.services.exam_bank_service import _question_matches_subject
     banque._ensure_loaded()

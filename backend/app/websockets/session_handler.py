@@ -2560,6 +2560,8 @@ class SessionHandler:
         from app.services import aide_question, banque, demande_examen
         vue = self.current_exam_view if isinstance(self.current_exam_view, dict) and self.current_exam_view.get("exam_id") \
             else None
+        if not vue and getattr(self, "_examen_competence", None):
+            vue = self._memoire().vue_question()    # rangé derrière une figure, l'examen reste le sujet en cours
         n = demande_examen.numero_exercice(texte)
         meme_sujet = bool(vue and n and vue.get("year") and not getattr(self, "_tour_exam_context", False)
                           and not getattr(self, "_demande_de_sujet", False) and len(texte.split()) <= 8
@@ -2632,6 +2634,11 @@ class SessionHandler:
             return
         self.current_exam_view = vue
         self._tour_exam_context = True
+        if demande_examen.demande_d_aide(texte):
+            # (16/12/2026) « شرح ليا هاد السؤال » dit ou écrit vaut le bouton « Aide au tableau » : la méthode et la scène
+            # préparées de la question, sans donner la réponse
+            self._tour_aide_question = True
+            mem.question_expliquee(vue)
         mem.vue(vue)
         _safe_log(f"[Mémoire] question d'examen parlée : {vue.get('subject')} {vue.get('year')} {vue.get('session')} "
                   f"— question {vue.get('question_number')}")
@@ -4189,6 +4196,8 @@ class SessionHandler:
             # (09/12/2026) pendant une étape du cours, la séance conduit la scène (démarrage, moments, réglages) au
             # rythme de ce que dit le tuteur : elle ne se dessine alors pas toute seule d'un coup.
             pilotee, self._scene_pilotee = getattr(self, "_scene_pilotee", False), False
+            m_vue = re.search(r"[?&]vue=([^&#]+)", o["url"])
+            self._vue_de_la_scene = m_vue.group(1) if m_vue else ""
             url = o["url"] if pilotee else o["url"] + ("&" if "?" in o["url"] else "?") + "lecture=auto"
             await self.websocket.send_json({"type": "show_media", "media": {
                 "type": "simulation", "url": url, "caption": o.get("caption") or it["titre"]}})
@@ -5599,7 +5608,7 @@ class SessionHandler:
             # la session pour un sujet du national
             from app.services import numero_au_tableau
             exam_view_block += numero_au_tableau.consigne(v)
-            if exam_context and getattr(self, "_tour_aide_question", False):
+            if getattr(self, "_tour_aide_question", False):
                 # 05/12/2026 : « Aide au tableau » — l'introduction, les questions d'avant en résumé, la question
                 # affichée et son explication préparée ; jamais les questions suivantes (services/aide_question.py).
                 from app.services import aide_question
@@ -8081,7 +8090,7 @@ RÈGLES :
                 choix = None
                 ai_response = banque.BALISE_MONTRER.sub("", ai_response or "")
                 banque_ouverte = not tableau_du_tuteur      # son tableau, permis ce tour, n'est pas supprimé
-            if exam_context and getattr(self, "_animation_examen", None):
+            if getattr(self, "_animation_examen", None):
                 # 06/12/2026 : la scène préparée de la question est déjà ouverte (avant la réponse) ; elle reste à
                 # l'écran. Pas d'autre figure, et le tableau attend la suite (<suite>) : il la remplacerait.
                 choix = None
@@ -11576,7 +11585,11 @@ RÈGLES :
         orch = self.simulation_orchestration[simulation_id]
         variants = self._get_simulation_variants(orch)
         if variants:
-            first = variants[0]
+            # (16/12/2026) une scène à plusieurs expériences s'ouvre sur celle de SON adresse (« vue=manioc_2026 ») : la
+            # première de la liste (la VMA de 2016) démarrait pendant que le tuteur expliquait le manioc
+            vue = getattr(self, "_vue_de_la_scene", "")
+            first = next((v for v in variants if vue and (v.get("params") or {}).get("variant_id") == vue), variants[0])
+            orch['current_variant_index'] = variants.index(first)
             _safe_log(f"[Simulation] Auto-starting first variant: {first['label']} ({first['command']})")
             await asyncio.sleep(1.5)  # Give iframe time to fully initialize
             await self._send_simulation_control(

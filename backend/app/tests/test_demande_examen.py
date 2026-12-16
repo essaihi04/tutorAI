@@ -67,7 +67,7 @@ def test_puis_exercice_2_et_question_affichee():
     assert _ouvrir(h, "دوز ل l'exercice 2")
     assert h.current_exam_view["exercise_name"] == "Exercice 2" and h.current_exam_view["year"] == 2026
     h._question_d_examen_parlee("ما فهمتش هاد السؤال")
-    assert h._tour_exam_context and h.current_exam_view["exercise_name"] == "Exercice 2"
+    assert h._tour_aide_question and h._tour_exam_context and h.current_exam_view["exercise_name"] == "Exercice 2"
 
 
 @pytest.mark.parametrize("texte", ["شحال من مرة طاح le RC فالوطني ؟", "عندي examen غدا وخايف", "كيفاش نوجد للوطني",
@@ -92,3 +92,26 @@ def test_tous_les_sujets_s_ouvrent_sur_la_bonne_session(sujet):
         ex = d.choisir(exam_bank, f"بغيت examen {nom} {annee} {session}", sujet)
         assert ex and (ex["year"], ex["session"]) == (annee, session), (annee, session)
         assert str(annee) in d.annonce(ex, 1, "mixed")
+
+
+def test_exercice_2_meme_si_une_figure_a_range_l_examen():
+    h = _seance()
+    _ouvrir(h, DEMANDE)
+    h._demande_de_sujet, h.current_exam_view = False, None       # la figure de l'explication a fermé le panneau
+    assert _ouvrir(h, "دوز ل l'exercice 2")
+    assert (h.current_exam_view["year"], h.current_exam_view["exercise_name"]) == (2026, "Exercice 2")
+
+
+def test_la_scene_demarre_sur_l_experience_de_son_adresse():
+    h = _seance(simulation_orchestration={}, _vue_de_la_scene="manioc_2026")
+    envois = []
+
+    async def controle(ident, commande, params, *a):
+        envois.append((commande, params))
+
+    async def rien(*a, **k):
+        return None
+    h._send_simulation_control, h._aligner_simulation_sur_la_parole = controle, rien
+    asyncio.run(h._handle_simulation_manifest({"simulation_id": "x", "capabilities": {"config": {"variants": [
+        {"id": "vma_2016", "label": "VMA"}, {"id": "manioc_2026", "label": "Manioc"}]}}}))
+    assert envois[0] == ("set_variant", {"variant_id": "manioc_2026"})
