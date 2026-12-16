@@ -136,6 +136,8 @@
    Les photos et les vidéos de la figure, elles, doivent garder leurs vraies couleurs : on les rétablit ici. */
 (function () {
   /* Même filtre que #encre-retour dans index.html : à changer ensemble. */
+  // #encre (services/tableau.ts), recopié : il retrouve dans le canevas les couleurs affichées d'un panneau (lumières, plus bas)
+  var ALLER = '<filter id="moalim-encre-aller" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000" result="y"/><feComponentTransfer in="y" result="f"><feFuncR type="table" tableValues="0 0.02 0.18 0.55 0.8 0.88 0.92 0.95 0.97 0.99 1"/><feFuncG type="table" tableValues="0 0.02 0.18 0.55 0.8 0.88 0.92 0.95 0.97 0.99 1"/><feFuncB type="table" tableValues="0 0.02 0.18 0.55 0.8 0.88 0.92 0.95 0.97 0.99 1"/></feComponentTransfer><feColorMatrix in="f" type="matrix" values="-0.9137 0.0000 0.0000 0.0000 0.9922 -0.8510 0.0000 0.0000 0.0000 0.9804 -0.7059 0.0000 0.0000 0.0000 0.9451 0.0000 0.0000 0.0000 1.0000 0.0000" result="base"/><feColorMatrix in="SourceGraphic" type="matrix" values="0.3018 -0.2742 -0.0277 0.0000 0.5000 -0.0815 0.1092 -0.0277 0.0000 0.5000 -0.0815 -0.2742 0.3557 0.0000 0.5000 0.0000 0.0000 0.0000 1.0000 0.0000" result="c"/><feComposite in="base" in2="c" operator="arithmetic" k1="0" k2="1" k3="3" k4="-1.5"/></filter>';
   var RETOUR = '<filter id="moalim-encre-retour" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000" result="yo"/><feComponentTransfer in="yo" result="y"><feFuncR type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/><feFuncG type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/><feFuncB type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/></feComponentTransfer><feColorMatrix in="SourceGraphic" type="matrix" values="0.3862 -0.3827 -0.0386 0.0000 0.5285 -0.1059 0.1436 -0.0360 0.0000 0.4983 -0.0879 -0.2956 0.4702 0.0000 0.4327 0.0000 0.0000 0.0000 1.0000 0.0000" result="d"/><feComposite in="y" in2="d" operator="arithmetic" k1="0" k2="1" k3="1.7391" k4="-0.8696"/></filter>';
   /* La peinture garde ses couleurs (12/12/2026, capture de l'utilisateur : en clair, le ventre et le fœtus peints de
      l'échographie sortaient brun foncé). Dans un canevas, la craie (traits, textes, couleurs unies de la palette) passe
@@ -593,6 +595,7 @@
     var RETOUR_FILTRE = 'url(#moalim-encre-retour)';
     var avecRetour = function (ctx, orig, args) {
       var avant = ctx.filter;
+      if (ctx.canvas) ctx.canvas.__moalimRetourne = true;
       ctx.filter = (avant && avant !== 'none' ? avant + ' ' : '') + RETOUR_FILTRE;
       try { return orig.apply(ctx, args); } finally { ctx.filter = avant; }
     };
@@ -620,6 +623,74 @@
     }
     // Une méthode enveloppée deux fois (sur l'objet et sur le prototype, quand une page recopie la méthode du prototype
     // déjà enveloppée) ne passe qu'une fois par ici : sinon le retour serait appliqué deux fois.
+    /* Les lumières (16/12/2026 : le centre de la tache de diffraction sortait bleu nuit, l'arc-en-ciel du prisme perdait
+       son rouge). Un laser, un éclat s'AJOUTENT au dessin (`lighter`). Dans le canevas retourné, un panneau sombre est
+       clair : y ajouter de la lumière assombrit l'écran. Le temps de ces tracés, le panneau est donc remis dans ses
+       couleurs affichées, la lumière s'y ajoute en vraies couleurs, puis le panneau repart à travers le retour. Le
+       panneau reste ouvert d'un tracé de lumière à l'autre ; il se referme au premier autre tracé, avant un clip ou un
+       restore qui change la zone de dessin, et au plus tard à la fin de l'image. Sur le papier, rien ne change. */
+    var LUMIERES = { lighter: 1, multiply: 1, screen: 1 }, ALLER_FILTRE = 'url(#moalim-encre-aller)';   // `multiply` : l'ombre qui affaiblit un faisceau
+    var origSave = C.save, origRestore = C.restore, origClip = C.clip;
+    function retourner(ctx, z, filtre) {
+      origSave.call(ctx);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowColor = 'rgba(0, 0, 0, 0)'; ctx.filter = filtre;
+      ctx.globalCompositeOperation = 'source-atop';
+      origDrawImage.call(ctx, ctx.canvas, z[0], z[1], z[2], z[3], z[0], z[1], z[2], z[3]);
+      origRestore.call(ctx);
+    }
+    function fermerLumiere(ctx) {
+      var z = ctx.__moalimPanneau;
+      if (!z) return;
+      ctx.__moalimPanneau = null;
+      retourner(ctx, z, RETOUR_FILTRE);
+    }
+    /* Vrai si ce tracé est une lumière sur un panneau peint (ouvert au besoin) : il se fait alors tel quel. `q` : sa boîte. */
+    function enLumiere(ctx, q) {
+      var cv = ctx.canvas, l = cv && cv.__moalimPeints, p = null;
+      if (!LUMIERES[ctx.globalCompositeOperation]) { fermerLumiere(ctx); return false; }
+      if (q && l && l.length && cv.__moalimPeintsTaille === cv.width + 'x' + cv.height) {
+        var b = boite(origGetTransform.call(ctx), q[0], q[1], q[2], q[3]);
+        var x = (Math.max(0, b[0]) + Math.min(cv.width, b[2])) / 2, y = (Math.max(0, b[1]) + Math.min(cv.height, b[3])) / 2;
+        l.forEach(function (o) { if (x >= o[0] && x <= o[2] && y >= o[1] && y <= o[3] && (!p || (o[2] - o[0]) * (o[3] - o[1]) > (p[2] - p[0]) * (p[3] - p[1]))) p = o; });
+      }
+      if (!p) { fermerLumiere(ctx); return false; }
+      var X = Math.max(0, Math.floor(p[0])), Y = Math.max(0, Math.floor(p[1])), z = [X, Y, Math.min(cv.width, Math.ceil(p[2])) - X, Math.min(cv.height, Math.ceil(p[3])) - Y], a = ctx.__moalimPanneau;
+      if (a && a.join() === z.join()) return true;
+      fermerLumiere(ctx);
+      if (z[2] < 1 || z[3] < 1) return false;
+      retourner(ctx, z, ALLER_FILTRE);
+      ctx.__moalimPanneau = z;
+      Promise.resolve().then(function () { fermerLumiere(ctx); });   // l'image est finie : rien ne reste ouvert
+      return true;
+    }
+    function boiteDe(ctx, nom, a) {
+      if (nom === 'fill' || nom === 'stroke') return a.length && typeof a[0] === 'object' ? null : ctx.__moalimChemin;
+      if (nom === 'fillRect' || nom === 'strokeRect') return [a[0], a[1], a[0] + a[2], a[1] + a[3]];
+      if (nom === 'fillText' || nom === 'strokeText') return [+a[1], +a[2], +a[1], +a[2]];
+      var s = a[0] || {}, n = a.length;
+      return n >= 9 ? [a[5], a[6], a[5] + a[7], a[6] + a[8]] : n >= 5 ? [a[1], a[2], a[1] + a[3], a[2] + a[4]] : [a[1], a[2], a[1] + (s.width || 0), a[2] + (s.height || 0)];
+    }
+    // une lumière sur un panneau : tracée ici, en vraies couleurs (vrai), ou laissée à la suite (faux)
+    function lumiereFaite(ctx, nom, orig, a) {
+      if (!ctx.__moalimPanneau && !LUMIERES[ctx.globalCompositeOperation]) return false;
+      if (!enLumiere(ctx, boiteDe(ctx, nom, a))) return false;
+      if (ctx.canvas) ctx.canvas.__moalimSale = true;
+      // une image préparée à part (la bande du spectre) est déjà passée par le retour : on lui rend ses couleurs
+      if (nom === 'drawImage' && a[0] && a[0].__moalimRetourne) {
+        var avant = ctx.filter;
+        ctx.filter = ALLER_FILTRE;
+        try { orig.apply(ctx, a); } finally { ctx.filter = avant; }
+      } else orig.apply(ctx, a);
+      return true;
+    }
+    C.save = function () { (this.__moalimPile || (this.__moalimPile = [])).push(!!this.__moalimClip); return origSave.apply(this, arguments); };
+    C.restore = function () {
+      if (this.__moalimPanneau && this.__moalimClip) fermerLumiere(this);
+      var r = origRestore.apply(this, arguments), p = this.__moalimPile;
+      if (p && p.length) this.__moalimClip = p.pop();
+      return r;
+    };
+    C.clip = function () { if (this.__moalimPanneau) fermerLumiere(this); this.__moalimClip = true; return origClip.apply(this, arguments); };
     function envelopper(cible, nom) {
       var orig = cible[nom];
       if (typeof orig !== 'function' || orig.__moalimPeinture) return;
@@ -628,6 +699,7 @@
         var plein = nom === 'fillText';
         f = function () {
           if (!peintureVraie || this.__moalimDedans) return orig.apply(this, arguments);
+          if (lumiereFaite(this, nom, orig, arguments)) return;
           if (this.canvas) this.canvas.__moalimSale = true;
           this.__moalimDedans = true;
           try { return ecrire(this, orig, arguments, plein); } finally { this.__moalimDedans = false; }
@@ -636,6 +708,7 @@
         var pleine = nom === 'fill';
         f = function () {
           if (!peintureVraie || this.__moalimDedans) return orig.apply(this, arguments);
+          if (lumiereFaite(this, nom, orig, arguments)) return;
           if (this.canvas) this.canvas.__moalimSale = true;
           this.__moalimDedans = true;
           try { return tracer(this, orig, arguments, pleine, estPeint); } finally { this.__moalimDedans = false; }
@@ -643,6 +716,7 @@
       } else {
         f = function () {
           if (!peintureVraie || this.__moalimDedans) return orig.apply(this, arguments);
+          if (lumiereFaite(this, nom, orig, arguments)) return;
           if (this.canvas) this.canvas.__moalimSale = true;
           if (nom === 'fillRect' && arguments.length >= 4 && this.globalAlpha >= 0.99) { var fs = couleurDe(this.fillStyle); effacer(this, arguments, fs && fs[3] >= 0.99); }
           if (!estPeint(this, arguments)) return orig.apply(this, arguments);
@@ -780,7 +854,7 @@
     if (mode !== 'clair' || document.getElementById('moalim-encre-retour')) return;
     var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
-    svg.innerHTML = RETOUR;
+    svg.innerHTML = RETOUR + ALLER;
     (document.body || racine).appendChild(svg);
     var style = document.createElement('style');
     style.textContent = 'html[data-tableau="clair"] :is(img,video,[data-couleurs-vraies]):not([data-couleurs-vraies] *){filter:url(#moalim-encre-retour)}';
