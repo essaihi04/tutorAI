@@ -104,10 +104,15 @@
       }
       // Un repère d'une variante précédente, non redessiné dans cette image, n'est plus pointable.
       if (this._reperesImage) for (const id of Object.keys(REPERES)) { if (REPERES[id].craie === this && !this._reperesImage.has(id)) delete REPERES[id]; }
+      // Le bout de craie (pixels du canevas) : le tableau clair (professor-locate.js) ne le prend pas pour le fond d'un
+      // texte, il passe (15/12/2026 : sous un petit « − » en cours d'écriture, il faisait choisir une encre claire).
+      this.canvas.__moalimBout = null;
       if (this.tip) {
         const c = this.ctx, [x, y] = this.tip;
         c.globalAlpha = .9; c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 8;
         c.beginPath(); c.arc(x, y, 2.2, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0; c.globalAlpha = 1;
+        const m = c.getTransform();
+        this.canvas.__moalimBout = [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, 2.2 * Math.hypot(m.a, m.b) + 12];
       }
       return this.complet;
     }
