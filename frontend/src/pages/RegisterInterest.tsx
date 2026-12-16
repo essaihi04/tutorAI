@@ -101,18 +101,19 @@ export default function RegisterInterest() {
         <div className="space-y-6 lg:sticky lg:top-8 anim-fade-up">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-amber-200 font-semibold">BAC {BAC_YEAR} — inscription prioritaire</span>
+            <span className="text-amber-200 font-semibold">BAC {BAC_YEAR} — essai gratuit</span>
           </div>
 
           <h1 className="text-4xl lg:text-5xl font-black leading-[1.05] tracking-tight">
-            Démarre l'aventure.
+            Essaie Moalim
             <br />
-            <span className="gradient-text">Le BAC en poche.</span>
+            <span className="gradient-text">gratuitement.</span>
           </h1>
 
           <p className="text-base text-white/60 leading-relaxed">
             Ton tuteur IA personnel pour le 2<sup>ème</sup> BAC PC BIOF — adapté au cadre de
-            référence officiel et aux 60 examens nationaux corrigés.
+            référence officiel et aux 60 examens nationaux corrigés. Tu essaies d'abord, sans payer et
+            sans carte bancaire.
           </p>
 
           <ul className="space-y-3">
@@ -147,8 +148,8 @@ export default function RegisterInterest() {
             <div className="inline-flex w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 items-center justify-center shadow-lg shadow-indigo-500/40 mb-3">
               <Rocket className="w-7 h-7 text-white" />
             </div>
-            <h2 className="text-2xl font-black text-white">Demande d'inscription</h2>
-            <p className="text-sm text-white/50 mt-1">Remplis ce court formulaire — réponse sous 24h.</p>
+            <h2 className="text-2xl font-black text-white">Ton essai gratuit</h2>
+            <p className="text-sm text-white/50 mt-1">Remplis ce court formulaire : on te contacte sous 24h pour ouvrir ton compte d'essai.</p>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
@@ -235,14 +236,14 @@ export default function RegisterInterest() {
             ) : (
               <>
                 <Rocket className="w-5 h-5" />
-                Démarrer l'aventure
+                Essayer gratuitement
                 <ArrowRight className="w-5 h-5" />
               </>
             )}
           </button>
 
           <p className="text-center text-xs text-white/35 pt-1">
-            En envoyant ce formulaire, tu acceptes d'être contacté par l'équipe pour activer ton compte.
+            En envoyant ce formulaire, tu acceptes d'être contacté par l'équipe pour ouvrir ton compte d'essai. Aucun paiement n'est demandé.
           </p>
         </form>
       </div>
@@ -284,7 +285,7 @@ function Field({
 
 // ─── Vue de succès ────────────────────────────────────────────
 function SuccessView({ prenom }: { prenom: string }) {
-  const waMsg = `Salam, je viens de m'inscrire sur Moalim (${prenom}). J'aimerais activer mon compte.`;
+  const waMsg = `Salam, je viens de m'inscrire sur Moalim (${prenom}). Je voudrais commencer mon essai gratuit.`;
   return (
     <MoalimShell>
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
@@ -301,8 +302,8 @@ function SuccessView({ prenom }: { prenom: string }) {
             Bienvenue, {prenom || 'futur bachelier'} ! 🎉
           </h1>
           <p className="text-base sm:text-lg text-white/65 max-w-2xl mx-auto">
-            Ta demande a bien été reçue. Notre équipe t'appelle très bientôt ; après ton paiement,{' '}
-            <strong className="text-emerald-300">ton compte est activé</strong>.
+            Ta demande a bien été reçue. Notre équipe te contacte très bientôt pour ouvrir{' '}
+            <strong className="text-emerald-300">ton compte d'essai gratuit</strong>.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-3">
@@ -322,7 +323,7 @@ function SuccessView({ prenom }: { prenom: string }) {
 
           <div className="inline-flex items-center gap-2 text-sm text-white/45 pt-3">
             <Clock className="w-4 h-4" />
-            On t'appelle sous 24h ; ton compte est activé dès le paiement.
+            On te contacte sous 24h. Tu ne paies rien pour essayer.
           </div>
         </div>
 
@@ -339,10 +340,10 @@ function SuccessView({ prenom }: { prenom: string }) {
           <h2 className="text-lg font-bold text-white mb-5">La suite ?</h2>
           <ol className="space-y-4">
             {[
-              { t: 'On t\'appelle', d: 'Par téléphone ou WhatsApp, sous 24h ouvrables, pour répondre à tes questions.' },
-              { t: 'Tu règles ton inscription', d: 'On t\'explique comment payer pendant l\'appel.' },
-              { t: 'On active ton compte', d: 'Tu reçois ton identifiant et ton mot de passe sur WhatsApp.' },
+              { t: 'On te contacte', d: 'Par téléphone ou WhatsApp, sous 24h ouvrables, pour répondre à tes questions.' },
+              { t: 'On ouvre ton compte d\'essai', d: 'C\'est gratuit. Tu reçois ton identifiant et ton mot de passe sur WhatsApp.' },
               { t: 'Tu te connectes & démarres', d: 'Diagnostic → plan d\'étude → première leçon. En avant !' },
+              { t: 'Tu décides après', d: 'Si Moalim te plaît, on t\'explique comment continuer. Sinon, tu ne paies rien.' },
             ].map((s, i) => (
               <li key={i} className="flex items-start gap-4">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-lg shadow-indigo-500/30">
