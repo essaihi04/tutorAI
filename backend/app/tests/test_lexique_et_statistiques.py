@@ -88,3 +88,25 @@ def test_restes_de_l_essai_du_17_12():
     t = "عطيني exercice 2 ديال PC 2030"                # pas encore passé : dit absent, jamais promis
     assert sujets_national.annee_session_partie(t)["annee"] == 2030 and demande_examen.est_directe(t)
     assert lexique_ia.retoucher("الكود الجيني هو القاعدة") == "le code génétique هو القاعدة"
+
+
+@pytest.mark.parametrize("phrase, question", [
+    ("شرح ليا les acides", False), ("شرح ليا le pH", False), ("ما فهمتش la glycolyse", False),
+    ("شرح ليا هاد السؤال", True), ("ما فهمتش la question 1", True), ("شرح ليا", True), ("ما فهمتش", True),
+    ("كيفاش نجاوب", True), ("شرح ليا le document 2", True), ("je ne comprends pas", True), ("aide-moi", True)])
+def test_devant_un_examen_une_notion_nommee_n_est_pas_la_question(phrase, question):
+    from app.services import demande_examen
+    assert demande_examen.vise_la_question_affichee(phrase) is question
+
+
+@pytest.mark.parametrize("phrase, oui", [
+    ("واش نقدر ننجح ف الباك ؟", True), ("أنا خايف من الوطني", True), ("je suis stressé", True), ("j'ai peur du bac", True),
+    ("شرح ليا le muscle", False), ("عطيني exercice du bac", False), ("واخا", False)])
+def test_un_eleve_inquiet_n_entend_pas_la_page_ouverte(phrase, oui):
+    assert ec.est_inquiet(phrase) is oui
+
+
+def test_phrase_a_completer_et_termes_en_francais():
+    assert lexique_ia.retoucher("un ARN t porte, trois petits points؟") == "un ARNt porte…؟"
+    assert lexique_ia.retoucher("الترجمة هي المرحلة") == "la traduction هي المرحلة"
+    assert lexique_ia.retoucher("l'ARN messager") == "l'ARN messager"

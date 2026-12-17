@@ -14,9 +14,9 @@ from typing import Optional
 
 _DEMANDE = re.compile(
     r"(?<![^\s])(?:شنو|اشنو|أشنو|شنهي|شنهو|واش|هي|هو|هوما|هاد|هادي|شرح|شرحي|شرحها|لي|ليا|ليك|ليه|فهمني|عاود|بغيت|نفهم|نقرا|نعرف|"
-    r"ما|مافهمتش|فهمتش|مفهمتش|كيفاش|نلقا|نحسب|نبين|ندرس|نديرو|علاش|ديال|د|ف|فـ|في|فيها|على|عن|من|بلي|الدرس|درس|تعريف|"
+    r"ما|مافهمتش|فهمتش|مفهمتش|كيفاش|نلقا|نحسب|نبين|ندرس|نديرو|نحسبو|كنحسب|كنحسبو|كنلقاو|نلقاو|كنبينو|نبينو|كنديرو|كنعرفو|نعرفو|كنستعملو|علاش|ديال|د|ف|فـ|في|فيها|على|عن|من|بلي|الدرس|درس|تعريف|"
     r"c'?est|quoi|qu'?est|ce|que|quel|quelle|est|sont|explique|expliquez|moi|definir|definis|definition|comprends?|compris|"
-    r"je|j'?ai|pas|n'?ai|comment|calculer|trouver|montrer|le|la|les|un|une|du|des|de|d|l|svp|stp|s'?il|te|plait|cours|notion|"
+    r"je|j'?ai|pas|n'?ai|comment|calculer|trouver|montrer|le|la|les|un|une|du|des|de|d|l|svp|stp|aide|aider|s'?il|te|plait|cours|notion|"
     r"role)(?![^\s])")
 
 

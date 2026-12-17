@@ -2891,6 +2891,11 @@ class SessionHandler:
                     self._tour_etape = "hors_programme"
                     self._replique_fixe = enchainement_cours.replique_salut()
                     return ""
+                if enchainement_cours.est_inquiet(dit_a_ce_tour):
+                    self._tour_etape = "hors_programme"
+                    self._replique_fixe = enchainement_cours.replique_inquiet()
+                    self._hors_programme_avant = True
+                    return ""
                 if enchainement_cours.veut_une_autre_matiere(dit_a_ce_tour):
                     # « est-ce que je peux passer à une autre matière ? » : oui — laquelle ? (prod, 08/12 : le tuteur
                     # répondait « الدرس اللي عندنا دابا هو la SVT » et continuait)

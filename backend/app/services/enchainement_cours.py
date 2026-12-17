@@ -1195,6 +1195,25 @@ def est_un_salut(demande: str) -> bool:
     return bool(_SALUT.match(demande or ""))
 
 
+_INQUIET = re.compile(
+    r"(?:ن|غن|كن|ت)?(?:نجح|نجحو|ننجح|ننجحو)(?![ء-ي])|خايف|خايفة|مقلق|مقلقة|مضغوط|فات(?:ني)? (?:ليا )?الحال|"
+    r"\b(?:réussir|reussir|avoir|rater|peur d[ue]|stress\w*|angoiss\w*)\b.{0,20}\b(?:bac|examen|national)\b|\bstress[ée]e?\b", re.I)
+
+
+def est_inquiet(demande: str) -> bool:
+    """« واش نقدر ننجح ف الباك ؟ », « خايف من الوطني » : il parle de lui, pas du cours ouvert."""
+    d = (demande or "").strip()
+    return len(d.split()) <= 12 and bool(_INQUIET.search(d))
+
+
+def replique_inquiet() -> str:
+    """(17/12/2026, simulé) le modèle répondait « إيوا، نقدر ننجحو » puis récitait la page ouverte. Le
+    chemin, et un premier pas tout de suite."""
+    return ("<eval>aucune</eval>\nإيه، تقدر تنجح، وماشي بوحدك. "
+            "الباك كيتوجد بشوية كل نهار: ندوزو le cours، من بعد un exercice، ومن بعد des questions ديال الوطني. "
+            "قول ليا شنو la matière اللي كتخلعك أكثر، ونبداو بيها دابا.")
+
+
 def replique_salut() -> str:
     """Il redit bonjour après l'accueil : pas un deuxième accueil du modèle, la question tout de suite."""
     return ("<eval>aucune</eval>\nأهلا. قول ليا شنو بغيتي نراجعو اليوم: la physique، la chimie، les maths ولا SVT؟ "

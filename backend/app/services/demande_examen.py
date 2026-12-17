@@ -34,11 +34,18 @@ _LA_QUESTION_AFFICHEE = re.compile(
     r"ما\s?فهمت|مافهمت|ما\s?عرفت|ماعرفت|شرح ليا|شرحها|شرحو|عاون|كيفاش نجاوب|كيفاش ن(?:دير|حل)|"
     r"\b(?:aide[- ]moi|je ne comprends pas|j'ai pas compris|pas compris|explique[- ]moi|je suis bloqu\w*)\b",
     re.IGNORECASE)
+_NOMME_LA_QUESTION = re.compile(r"سؤال|وثيقة|\bquestions?\b|\bdocuments?\b|\bexercices?\b|\bénoncé\b", re.IGNORECASE)
 _AUTRE_CHOSE = re.compile(r"آخر|اخر|أخرى|\bautres?\b|\bcours\b|الدرس|درس", re.IGNORECASE)
 
 _NOM = {"SVT": "SVT", "Physique-Chimie": "physique-chimie", "Mathematiques": "maths", "Physique": "physique",
         "Chimie": "chimie"}
 _SUJET = {"svt": "SVT", "pc": "Physique-Chimie", "maths": "Mathematiques"}
+
+
+def _nomme_une_notion(texte: str) -> bool:
+    from app.services import fiche_libre, notions_directes
+    noyau = notions_directes._noyau(texte)
+    return bool(re.search(r"[a-z]{2}", noyau) and (notions_directes.diapo_directe(texte) or fiche_libre.trouver(noyau)))
 
 
 def parle_sur_l_examen(texte: str) -> bool:
@@ -84,8 +91,12 @@ def est_directe(texte: str) -> bool:
 
 def vise_la_question_affichee(texte: str) -> bool:
     t = (texte or "").strip()
-    return bool(t and len(t) < 160 and _LA_QUESTION_AFFICHEE.search(t) and not _AUTRE_CHOSE.search(t)
-                and not sujets_national.demande_de_sujet(t))
+    if not (t and len(t) < 160 and _LA_QUESTION_AFFICHEE.search(t) and not _AUTRE_CHOSE.search(t)
+            and not sujets_national.demande_de_sujet(t)):
+        return False
+    # (17/12/2026) « شرح ليا les acides » devant SVT 2024 : il nomme une notion, pas la question affichée (le schéma de la
+    # souris s'ouvrait). « شرح ليا هاد السؤال », « ما فهمتش la question 1 » restent sur la question.
+    return bool(_NOMME_LA_QUESTION.search(t)) or not _nomme_une_notion(t)
 
 
 def demande_d_aide(texte: str) -> bool:
