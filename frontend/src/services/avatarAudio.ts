@@ -7,6 +7,15 @@ let analyser: AnalyserNode | null = null;
 const lips = new LipSyncAnalyser();
 const attached = new WeakSet<HTMLMediaElement>();
 const waveform = new Float32Array(1024);
+const spectrum = new Float32Array(512);
+const bands = { low: 0, mid: 0, front: 0, high: 0 };
+/** Puissance moyenne du spectre entre deux fréquences (les valeurs de l'analyseur sont en dB). */
+function band(from: number, to: number, hertzPerBin: number) {
+  const start = Math.max(1, Math.round(from / hertzPerBin)), end = Math.min(spectrum.length, Math.round(to / hertzPerBin));
+  let sum = 0;
+  for (let i = start; i < end; i++) sum += 10 ** (Math.max(-120, spectrum[i]) / 10);
+  return end > start ? sum / (end - start) : 0;
+}
 let envelope = 0;
 let lastSample = 0;
 
@@ -65,6 +74,9 @@ export function sampleAvatarAudio() {
   if (analyser && analyser.context.state === 'running') {
     analyser.getFloatTimeDomainData(waveform);
     for (const value of waveform) energy += value * value;
+    analyser.getFloatFrequencyData(spectrum);
+    const hertz = analyser.context.sampleRate / analyser.fftSize;
+    bands.low = band(250, 600, hertz); bands.mid = band(600, 1100, hertz); bands.front = band(1700, 2900, hertz); bands.high = band(4200, 8000, hertz);
   }
   // Waveform RMS follows syllables and closures faster than smoothed FFT magnitude.
   const rms = Math.sqrt(energy / waveform.length);
@@ -73,5 +85,5 @@ export function sampleAvatarAudio() {
   // Le bus d'analyse voit le son avant sa sortie au haut-parleur : la latence permet de s'y caler.
   const context = analyser?.context as (AudioContext & { outputLatency?: number }) | undefined;
   const latency = context ? (context.outputLatency || 0) + (context.baseLatency || 0) : 0;
-  return { weights, amplitude: envelope, rms, latency };
+  return { weights, amplitude: envelope, rms, latency, bands };
 }

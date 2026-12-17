@@ -1229,6 +1229,8 @@ function Footer() {
         </div>
         <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/40">
           <span>© {new Date().getFullYear()} Moalim · معلم — Fait avec ❤️ au Maroc 🇲🇦</span>
+          {/* Licence CC BY 4.0 du modèle du professeur : cette mention est obligatoire. */}
+          <span>Modèle 3D du prof créé avec <a href="https://www.meshy.ai" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Meshy</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">CC BY 4.0</a>), puis animé par Moalim</span>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Année {ANNEE_SCOLAIRE}</span>
             <span className="flex items-center gap-1"><Globe className="w-3.5 h-3.5" /> moalim.online</span>

@@ -25,7 +25,7 @@ SORTIE = Path(tempfile.gettempdir()) / "moalim-2bacpcf"
 PREFIXE = "/2bacpcf"
 DEST = "/var/www/moalim/2bacpcf"
 DOSSIERS = ["media/simulations/shared/tableau", "media/audio/reactions"]
-FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-professeur.png",
+FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-prof-3d.glb", "media/avatar/moalim-professeur.png",
             "media/audio/reactions/manifest.json"]
 TEXTE = {".js", ".html", ".css", ".json", ".mjs"}
 REF = re.compile(r"/media/[A-Za-z0-9_\-./%]+")

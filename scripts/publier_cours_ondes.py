@@ -40,7 +40,7 @@ DEST = "/var/www/moalim/cours-ondes"
 #: sujet (`/media/examens/<matière>/<année>-<session>.json`), que la recherche des chemins cités ne peut pas trouver.
 DOSSIERS = ["media/simulations/physics/ondes-tableau", "media/simulations/shared/tableau", "media/audio/reactions",
             "media/examens"]
-FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-professeur.png",
+FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-prof-3d.glb", "media/avatar/moalim-professeur.png",
             "media/audio/reactions/manifest.json"]
 TEXTE = {".js", ".html", ".css", ".json", ".mjs"}
 REF = re.compile(r"/media/[A-Za-z0-9_\-./%]+")

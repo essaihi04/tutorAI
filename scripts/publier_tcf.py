@@ -41,7 +41,7 @@ DOSSIERS = ["media/simulations/shared/tableau", "media/audio/reactions",
             "media/simulations/physics/tc_mouvement_inertie-tableau",
             "media/simulations/physics/tc_equilibre_deux_forces-tableau",
             *[f"media/audio/courses/{d}" for d in DECKS]]
-FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-professeur.png",
+FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-prof-3d.glb", "media/avatar/moalim-professeur.png",
             "media/audio/reactions/manifest.json"]
 TEXTE = {".js", ".html", ".css", ".json", ".mjs"}
 REF = re.compile(r"/media/[A-Za-z0-9_\-./%]+")

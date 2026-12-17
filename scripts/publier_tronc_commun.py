@@ -38,7 +38,7 @@ DOSSIERS = ["media/simulations/shared/tableau", "media/audio/reactions", "media/
             # voix Bodi (MP3) : l'évaluation compose ses chemins, les cours les citent
             "media/audio/courses/tc_svt_examen", "media/audio/courses/tc_svt_revision",
             "media/audio/courses/tc_svt_sortie_ecologique", "media/audio/courses/tc_svt_facteurs_edaphiques"]
-FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-professeur.png",
+FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-prof-3d.glb", "media/avatar/moalim-professeur.png",
             "media/audio/reactions/manifest.json"]
 TEXTE = {".js", ".html", ".css", ".json", ".mjs"}
 REF = re.compile(r"/media/[A-Za-z0-9_\-./%]+")
