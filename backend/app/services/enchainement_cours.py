@@ -378,13 +378,16 @@ _MOTS_SUITE = set("""آه اه إيه ايه اييه واخا اوكي ok okay 
 الدرس دابا j'ai jai ai compris فهمتي واضح واضحة clair c'est est نعم بلى نمشيو سير a à من بعد التالية التالي لي موراها""".split())
 
 
+_ARTICLES = {"la", "le", "les", "l", "de", "du", "des", "d", "un", "une", "ال", "ل", "ف", "د", "ديال", "هاد"}
+
+
 def accepte_la_suite(demande: str) -> bool:
     """« واخا », « كمل », « oui vas-y », « نكملو الدرس » : il accepte la suite, sans rien demander d'autre."""
     mots = re.findall(r"[\w'’-]+", (demande or "").lower().replace("✅", " "))
     if not mots or len(mots) > 6:
         return False
-    if not any(m in _MOTS_SUITE for m in mots):
-        return False
+    if not any(m in _MOTS_SUITE and m not in _ARTICLES for m in mots):
+        return False                        # (17/12/2026) « la physique » passait pour « continue », par son article
     return sum(1 for m in mots if m not in _MOTS_SUITE) <= 1 and "?" not in demande and "؟" not in demande
 
 

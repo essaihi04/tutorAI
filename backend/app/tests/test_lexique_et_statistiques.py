@@ -110,3 +110,9 @@ def test_phrase_a_completer_et_termes_en_francais():
     assert lexique_ia.retoucher("un ARN t porte, trois petits points؟") == "un ARNt porte…؟"
     assert lexique_ia.retoucher("الترجمة هي المرحلة") == "la traduction هي المرحلة"
     assert lexique_ia.retoucher("l'ARN messager") == "l'ARN messager"
+
+
+@pytest.mark.parametrize("phrase, oui", [("la physique", False), ("la glycolyse", False), ("les suites", False), ("واخا", True),
+                                         ("oui vas-y", True), ("نكملو الدرس", True), ("la suite", True), ("كمل", True)])
+def test_un_article_n_est_pas_un_oui(phrase, oui):
+    assert ec.accepte_la_suite(phrase) is oui

@@ -3078,7 +3078,7 @@ class SessionHandler:
             # 08/12/2026 (l'utilisateur) : « une continuité de cours : il tourne sur la même activité, il doit avoir un
             # plan en tête pour le finir ». Compétence réussie, ou « passe à autre chose » sans rien nommer : la
             # suivante du plan du cours devient le sujet (services/plan_du_cours.py).
-            from app.services import plan_du_cours
+            from app.services import notions_directes, plan_du_cours
             if ((precedente_tour or getattr(self, "_a_suivre", None)) and not comp_examen
                     and not getattr(self, "_tour_exam_context", False)
                     and not choisie and not self._plan_a_envoyer and not sans_cours
@@ -3096,6 +3096,7 @@ class SessionHandler:
                     self._a_suivre = None
             if (not comp_examen and not getattr(self, "_tour_exam_context", False) and not choisie
                     and not self._plan_a_envoyer
+                    and not notions_directes.diapo_directe(demande)     # la notion est nommée telle quelle : on y va
                     and fiche_libre.reste_sur_le_sujet(demande, precedente_tour, comp, matiere, sans_cours)):
                 # 07/12/2026 (l'utilisateur, prod) : une réponse, un calcul, « continuer » restent sur le sujet en
                 # cours ; un seul mot commun (« trois », « résultat ») n'ouvre plus un autre cours.
