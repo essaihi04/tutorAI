@@ -7,7 +7,7 @@ const ITEMS = [
   { key: 'courses' as const, icon: BookOpen, label: 'Cours', path: '/courses' },
   { key: 'exercices' as const, icon: PencilLine, label: 'Exercices', path: '/exercices' },
   { key: 'labo' as const, icon: FlaskConical, label: 'Labo', path: '/laboratoire' },
-  { key: 'tutor' as const, icon: MessageCircle, label: 'Mon tuteur', path: '/tutor' },
+  { key: 'tutor' as const, icon: MessageCircle, label: 'Tuteur', path: '/tutor' },
   { key: 'exam' as const, icon: FileCheck2, label: 'Examens', path: '/exam' },
 ];
 
@@ -35,7 +35,7 @@ export default function MobileBottomNav({ active }: { active: StudentNavKey }) {
             >
               {isActive && <span className="absolute -top-1.5 court:-top-0.5 h-0.5 w-10 rounded-full bg-gradient-to-r from-indigo-400 to-cyan-300" />}
               <Icon className="h-5 w-5 court:h-4 court:w-4 shrink-0" />
-              <span className="max-w-full truncate text-[10px] court:text-[12px] font-bold">{item.label}</span>
+              <span className="max-w-full whitespace-nowrap text-[10px] tracking-tight court:text-[12px] court:tracking-normal font-bold">{item.label}</span>
             </button>
           );
         })}

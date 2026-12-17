@@ -80,3 +80,11 @@ def test_devant_un_examen_hadchi_est_son_exercice():
     ch = sb.chapitre_de({"exam_id": "mathematiques_2025_normale", "exercise_name": "Exercice 1 — Géométrie dans l'espace"})
     assert ch == "math_prog_geometrie_espace"
     assert "Géométrie" in sb.repondre("واش هادشي كيطيح بزاف ف الباك ؟", ch)["texte"]
+
+
+def test_restes_de_l_essai_du_17_12():
+    from app.services import demande_examen, sujets_national
+    assert "« laser »" in sb.repondre("شحال من مرة طاح le laser ف الوطني ؟")["texte"]
+    t = "عطيني exercice 2 ديال PC 2030"                # pas encore passé : dit absent, jamais promis
+    assert sujets_national.annee_session_partie(t)["annee"] == 2030 and demande_examen.est_directe(t)
+    assert lexique_ia.retoucher("الكود الجيني هو القاعدة") == "le code génétique هو القاعدة"

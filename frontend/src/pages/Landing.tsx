@@ -7,7 +7,7 @@ import extraits from '../components/landing/extraits.json';
 /** Le survol 3D (three.js) ouvre la page ; il est chargé à part pour ne pas alourdir le reste. */
 const VolDesMatieres = lazy(() => import('../components/landing/VolDesMatieres'));
 import { ANNEE_SCOLAIRE, BAC_YEAR, joursAvantBac } from '../config/bac';
-import { AFFICHER_PRIX } from '../config/vitrine';
+import { AFFICHER_PRIX, AFFICHER_TEMOIGNAGES } from '../config/vitrine';
 import {
   Brain, Trophy, ArrowRight, Check, Star, GraduationCap, MessageCircle, ChevronDown, Zap,
   Clock, Target, BookOpen, FlaskConical, Calculator, PenLine, BarChart3, Award, Users, Globe,
@@ -223,7 +223,7 @@ export default function Landing() {
       <HowItWorksSection />
       <FilieresSection />
       <StatsSection />
-      <TestimonialsSection />
+      {AFFICHER_TEMOIGNAGES && <TestimonialsSection />}
       <SubjectsSection />
       <FAQSection />
       <FinalCTASection />
@@ -568,14 +568,14 @@ function ExamensSection() {
       exercices: [['Exercice 1', "Géométrie dans l'espace", '3 pts'], ['Exercice 2', 'Nombres complexes', '3,5 pts'],
         ['Exercice 3', 'Calcul des probabilités', '2,5 pts'], ['Problème', "Étude d'une fonction — parties I, II et III", '11 pts']] },
   ];
-  const annees = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+  const annees = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
   return (
     <section id="examens" className="relative z-10 py-20 sm:py-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <SectionHeader
           eyebrow="Les vrais sujets du national"
           title={<>Je connais <span className="craie text-yellow-300">tous les examens</span>.<br />On va tous les comprendre.</>}
-          subtitle="60 sujets officiels, sessions normale et rattrapage, saisis question par question avec leurs figures. Voici ceux de juin 2025."
+          subtitle="66 sujets officiels, sessions normale et rattrapage, saisis question par question avec leurs figures. Voici ceux de juin 2025."
         />
 
         {/* Trois copies posées sur le tableau */}
@@ -625,7 +625,7 @@ function ExamensSection() {
             <img src="/media/avatar/moalim-professeur.png" alt="" className="w-16 h-24 object-contain shrink-0 hidden lg:block" />
             <div className="flex-1 min-w-0">
               <p className="craie text-2xl sm:text-3xl leading-tight text-white mb-3">
-                Dix ans de sujets, <span className="text-yellow-300">deux sessions par an</span>, trois matières.
+                Onze ans de sujets, <span className="text-yellow-300">deux sessions par an</span>, trois matières.
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {annees.map(a => (
@@ -670,13 +670,13 @@ function FeaturesSection() {
             desc="Une formule à comprendre, une notion qui bloque ? Demande, il répond au tableau avec un exemple concret."
             features={['Français, arabe ou darija', 'Schémas dessinés à la demande', 'Disponible 24 h/24']} />
           <FeatureCard c="#f472b6" icon={Trophy} tag="Mode Examen réel"
-            title="60 examens réels du bac, corrigés en direct"
+            title="66 examens réels du bac, corrigés en direct"
             desc="Les sujets nationaux (sessions normale et rattrapage). Correction et explication immédiates, question par question."
-            features={['60 sujets officiels', 'Correction + méthode', 'Bilan chapitre par chapitre']} />
+            features={['66 sujets officiels', 'Correction + méthode', 'Bilan chapitre par chapitre']} />
           <FeatureCard c={MATIERE.svt} icon={Pencil} tag="Mode Cours"
             title="Le cours expliqué au tableau"
             desc="Chaque chapitre du programme, en darija, pas à pas : il dessine, anime, te fait manipuler et vérifie que tu as compris avant d'avancer."
-            features={['Tout le programme PC et SVT', 'Simulations et manips', 'Cahier de cours à garder']} />
+            features={['Tout le premier semestre, la suite arrive', 'Simulations et manips', 'Cahier de cours à garder']} />
         </div>
       </div>
     </section>
@@ -727,7 +727,7 @@ function DashboardPreviewSection() {
             </div>
             <div className="flex items-center gap-2 px-3 py-1 rounded-md bg-white/5 text-[11px] text-white/50">
               <Globe className="w-3 h-3" />
-              moalim.online/dashboard
+              moalim.online/dashboard · exemple
             </div>
             <div className="w-12" />
           </div>
@@ -884,7 +884,7 @@ function DashboardMock() {
    ════════════════════════════════════════════════════════════ */
 function HowItWorksSection() {
   const steps = [
-    { n: '1', icon: GraduationCap, title: 'Crée ton compte', desc: 'Inscription en 30 secondes, choisis ta filière et tes matières.' },
+    { n: '1', icon: GraduationCap, title: 'Demande ton essai gratuit', desc: 'Le formulaire prend une minute : on ouvre ton compte et on t\'envoie ton accès sur WhatsApp.' },
     { n: '2', icon: Target, title: 'On part de zéro', desc: "Chaque prérequis est réexpliqué : tu avances seulement quand c'est clair." },
     { n: '3', icon: Pencil, title: 'Cours au tableau', desc: "Il t'explique, te fait manipuler, te pose des questions et corrige en direct." },
     { n: '4', icon: Trophy, title: 'Sujets du national', desc: 'Tu t\'entraînes sur les vrais sujets jusqu\'à viser ta mention.' },
@@ -977,9 +977,9 @@ function FilieresSection() {
    ════════════════════════════════════════════════════════════ */
 function StatsSection() {
   const stats = [
-    { v: '+1 200', l: 'élèves actif·ves', sub: 'partout au Maroc', c: MATIERE.maths },
-    { v: '94 %', l: 'élèves satisfait·es', sub: 'note 4 ou 5/5', c: MATIERE.svt },
-    { v: '+2,3', l: 'points en moyenne', sub: 'gagnés en 6 semaines', c: MATIERE.physique },
+    { v: '66', l: 'sujets du national', sub: 'de 2016 à 2026, deux sessions par an', c: MATIERE.maths },
+    { v: '187', l: 'exercices comme au bac', sub: 'corrigés étape par étape', c: MATIERE.svt },
+    { v: '23', l: 'cours au tableau', sub: 'maths, physique-chimie, SVT', c: MATIERE.physique },
     { v: '24/7', l: 'disponibilité', sub: 'le tuteur ne dort pas', c: '#f472b6' },
   ];
   return (
@@ -1007,7 +1007,7 @@ function TestimonialsSection() {
     { name: 'Yasmine B.', school: 'Lycée Lalla Aïcha — Casablanca', subject: '2BAC PC BIOF', score: 'Physique 17.8/20', c: '#f472b6',
       quote: "J'avais peur des dipôles RLC mais le coaching IA explique au tableau étape par étape. En 2 mois j'ai gagné 3 points en physique." },
     { name: 'Mehdi A.', school: 'Lycée Mohammed VI — Rabat', subject: '2BAC PC BIOF', score: 'Chimie 18.2/20', c: MATIERE.physique,
-      quote: "Les 60 examens réels avec correction instantanée, c'est dingue. Tu finis ta copie, tu reçois ta note + les commentaires question par question. Ça m'a sauvé pour le BAC." },
+      quote: "Les 66 examens réels avec correction instantanée, c'est dingue. Tu finis ta copie, tu reçois ta note + les commentaires question par question. Ça m'a sauvé pour le BAC." },
     { name: 'Salma K.', school: 'Lycée Al Khansaa — Fès', subject: '2BAC PC BIOF', score: 'Maths 16.5/20', c: MATIERE.maths,
       quote: "Je peux poser n'importe quelle question, même en darija, et l'IA répond avec des schémas. C'est comme avoir un prof particulier disponible 24h/24." },
     { name: 'Anas E.', school: 'Lycée Ibn Sina — Marrakech', subject: '2BAC PC BIOF', score: 'Moyenne 15.9/20', c: MATIERE.svt,
@@ -1078,7 +1078,7 @@ function SubjectsSection() {
         <SectionHeader
           eyebrow="Cadre de référence officiel"
           title={<>Le programme de <span className="craie text-yellow-300">2ᵉ Bac</span>, rien de plus</>}
-          subtitle="Chaque leçon suit le cadre de référence de l'examen national. Ce qui n'est pas à l'examen n'est pas dans le cours."
+          subtitle="Chaque leçon suit le cadre de référence de l'examen national. Ce qui n'est pas à l'examen n'est pas dans le cours. Le premier semestre est ouvert ; le deuxième arrive chapitre par chapitre."
         />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-12">
           {subjects.map((s, i) => (
@@ -1110,13 +1110,13 @@ function SubjectsSection() {
    ════════════════════════════════════════════════════════════ */
 function FAQSection() {
   const faqs = [
-    { q: "Est-ce vraiment gratuit pour commencer ?", a: "Oui. Tu peux créer un compte, suivre des séances et passer un examen réel sans aucune carte bancaire." + (AFFICHER_PRIX ? " Une fois que tu vois la valeur, tu peux passer au plan complet." : "") },
+    { q: "Est-ce vraiment gratuit pour commencer ?", a: "Oui. Tu remplis le formulaire, on ouvre ton compte d'essai sous 24 h, et tu suis des séances et passes un examen réel sans aucune carte bancaire." + (AFFICHER_PRIX ? " Une fois que tu vois la valeur, tu peux passer au plan complet." : "") },
     { q: "Quelles filières sont couvertes ?", a: "Aujourd'hui : la 2ᵉ année du baccalauréat Sciences Physiques (PC) et Sciences de la Vie et de la Terre (SVT), option française (BIOF). Les filières Sciences Mathématiques et Sciences Économiques sont en préparation : inscris-toi pour être prévenu·e à leur ouverture." },
     { q: "En quoi c'est différent d'une vidéo YouTube ou d'un chatbot ?", a: "Une vidéo ne s'arrête pas quand tu ne comprends plus, et un chatbot ne dessine pas. Ici le tuteur explique à voix haute en dessinant au tableau, te pose des questions, lance les simulations avec toi et répond à ta question sur le schéma — puis il reprend là où il s'était arrêté." },
-    { q: "Combien d'examens du bac sont disponibles ?", a: "60 sujets réels du national — sessions normale et rattrapage. Chaque copie est corrigée et expliquée tout de suite, question par question, avec un bilan chapitre par chapitre." },
+    { q: "Combien d'examens du bac sont disponibles ?", a: "66 sujets réels du national — sessions normale et rattrapage. Chaque copie est corrigée et expliquée tout de suite, question par question, avec un bilan chapitre par chapitre." },
     { q: "Le tuteur parle-t-il en arabe ou en darija ?", a: "Oui. Les cours sont expliqués en darija, avec les termes scientifiques en français comme à l'examen. En mode libre tu peux écrire en français, en arabe ou en darija." },
     { q: "Puis-je l'utiliser sur mon téléphone ?", a: "Oui. Moalim fonctionne sur ordinateur, tablette et téléphone, sans rien installer. Sur téléphone, tourne l'écran en paysage pour voir le tableau en grand." },
-    { q: "Mes données sont-elles en sécurité ?", a: "Les échanges sont chiffrés (HTTPS). Nous ne partageons jamais tes informations avec des tiers." },
+    { q: "Mes données sont-elles en sécurité ?", a: "Les échanges sont chiffrés (HTTPS) et nous ne vendons jamais tes informations. Pour te répondre, tes questions passent par des services d'intelligence artificielle." },
   ];
   const [open, setOpen] = useState<number | null>(0);
   return (

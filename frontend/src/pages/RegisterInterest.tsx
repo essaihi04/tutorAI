@@ -112,15 +112,15 @@ export default function RegisterInterest() {
 
           <p className="text-base text-white/60 leading-relaxed">
             Ton tuteur IA personnel pour le 2<sup>ème</sup> BAC PC BIOF — adapté au cadre de
-            référence officiel et aux 60 examens nationaux corrigés. Tu essaies d'abord, sans payer et
+            référence officiel et aux 66 examens nationaux corrigés. Tu essaies d'abord, sans payer et
             sans carte bancaire.
           </p>
 
           <ul className="space-y-3">
             {[
               { icon: Brain, text: 'Coaching IA adapté à ton niveau' },
-              { icon: Trophy, text: '60 examens réels du BAC corrigés en direct' },
-              { icon: BookOpen, text: 'Tous les chapitres officiels Physique · Chimie · Math' },
+              { icon: Trophy, text: '66 examens réels du BAC corrigés en direct' },
+              { icon: BookOpen, text: 'Cours au tableau : physique, chimie, maths et SVT' },
               { icon: BarChart3, text: 'Suivi de progression et révisions ciblées' },
             ].map((f, i) => (
               <li key={i} className="flex items-start gap-3">
@@ -134,7 +134,7 @@ export default function RegisterInterest() {
 
           <div className="flex items-center gap-2 text-xs text-white/40 pt-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            Tes informations restent confidentielles et chiffrées.
+            Tes informations restent confidentielles.
           </div>
         </div>
 
@@ -161,7 +161,7 @@ export default function RegisterInterest() {
 
           <div>
             <Field label="Téléphone d'un parent (WhatsApp)" icon={Phone} placeholder="+212 6 00 00 00 00" value={form.parent_phone} onChange={onChange('parent_phone')} type="tel" required />
-            <p className="mt-1.5 text-xs text-white/50">Ton parent reçoit chaque semaine un court bilan de ton travail : jours travaillés, temps, chapitres compris. Jamais tes questions ni tes erreurs.</p>
+            <p className="mt-1.5 text-xs text-white/50">Pour que ton parent puisse suivre ta progression : jours travaillés, temps, chapitres compris. Jamais tes questions ni tes erreurs.</p>
           </div>
 
           {/* le code promo va avec les prix : masqué avec eux (config/vitrine.ts) */}
@@ -329,8 +329,8 @@ function SuccessView({ prenom }: { prenom: string }) {
 
         {/* What you get */}
         <div className="mt-8 grid sm:grid-cols-2 gap-4">
-          <InfoCard icon={Brain} color="indigo" title="Tuteur IA pédagogique" desc="Pose tes questions au clavier en français, arabe ou darija. L'IA t'explique étape par étape, et reformule si besoin." />
-          <InfoCard icon={Trophy} color="amber" title="60 examens réels du BAC" desc="Tous les sujets nationaux récents (sessions normale + rattrapage), corrigés et expliqués instantanément, question par question." />
+          <InfoCard icon={Brain} color="indigo" title="Tuteur IA pédagogique" desc="Pose tes questions à la voix ou au clavier, en français, arabe ou darija. L'IA t'explique étape par étape, et reformule si besoin." />
+          <InfoCard icon={Trophy} color="amber" title="66 examens réels du BAC" desc="Tous les sujets nationaux récents (sessions normale + rattrapage), corrigés et expliqués instantanément, question par question." />
           <InfoCard icon={BookOpen} color="purple" title="Cadre de référence officiel" desc="Tous les chapitres du 2BAC PC BIOF — Physique, Chimie, Mathématiques — alignés avec le référentiel du Ministère." />
           <InfoCard icon={BarChart3} color="emerald" title="Plan d'étude personnalisé" desc="Un diagnostic initial détecte tes forces et lacunes. L'app construit un planning adapté jusqu'au jour du BAC." />
         </div>

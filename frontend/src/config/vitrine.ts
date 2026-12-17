@@ -10,3 +10,9 @@ export const AFFICHER_ORIENTATION = false;
 
 /** Les prix, packs payants et codes promo (inscription, accueil). */
 export const AFFICHER_PRIX = false;
+
+/**
+ * Les témoignages de l'accueil (17 décembre 2026). Masqués : ceux du code sont des exemples écrits avant l'ouverture,
+ * pas de vrais élèves. À remettre avec de vrais avis, donnés avec l'accord de l'élève ou du parent.
+ */
+export const AFFICHER_TEMOIGNAGES = false;

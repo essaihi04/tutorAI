@@ -28,7 +28,7 @@ _PLUS = re.compile(r"بزاف|أكثر|اكثر|كثر|ديما|دائما|غا�
 _EXAMEN = re.compile(r"وطني|باك(?![ء-ي])|امتحان|\b(?:bac|national\w*|examens?|exam)\b", re.I)
 _PAS_UNE_STAT = re.compile(r"علاش|كيفاش|وقت|ساعة|ساعات|دقيقة|يوم|باقي|معامل|نجيب|خاصني|\b(?:pourquoi|comment|heures?|temps|dur[ée]e|"
                            r"jours?|coefficient|moyenne|reste)\b", re.I)
-_ANNEE = re.compile(r"(?<!\d)(20[12]\d)(?!\d)")
+_ANNEE = re.compile(r"(?<!\d)(20[0-4]\d)(?!\d)")
 _MOTS_DE_STAT = re.compile(
     r"(?<![\wء-ي])(?:[فبلو]?ال(?:وطني|باك|امتحان\w*)|شحال|كم|من|مرة|مرات|خطرة|كيطيح|كتطيح|كيطيحو|طايح|طاح|طاحت|طاحو|يطيح|تطيح|بزاف|أكثر|اكثر|كثر|حاجة|حوايج|ديما|دائما|"
     r"غالبا|الأهم|اللي|لي|كاين|كاينة|عندك|عندكم|عندنا|الوطني|وطني|الباك|باك|الامتحان|امتحان|الامتحانات|امتحانات|لي|ليا|قول|قوليا|عطيني|"
@@ -217,7 +217,7 @@ def _bien_ecrit(brut: str, mots: frozenset, texte: str = "") -> str:
     """La notion avec ses accents : telle qu'il l'a écrite, sinon comme les sujets l'écrivent."""
     dits = [m for m in re.findall(r"[A-Za-zÀ-ÿœ²⁺-]{2,}(?:[ '’]+(?:de |des |du |d['’]|la |le |l['’]|à )*[A-Za-zÀ-ÿœ²⁺-]{2,})*", texte) if mots <= _mots(m)]
     if dits:
-        return re.sub(r"^(?:(?:la|le|les|l['’]|un|une|du|des|de)\s*)+(?=\w{3})", "", min(dits, key=len), flags=re.I)
+        return re.sub(r"^(?:(?:la|le|les|un|une|du|des|de)\s+|l['’]\s*)+(?=\w{3})", "", min(dits, key=len), flags=re.I)
     tous = [n for e in donnees()["exercices"] for n in e.get("notions") or [] if _mots(n) == mots]
     return Counter(tous).most_common(1)[0][0] if tous else brut
 

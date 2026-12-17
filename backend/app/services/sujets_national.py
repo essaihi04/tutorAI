@@ -42,7 +42,7 @@ for _i, _m in enumerate(["deux", "trois", "quatre", "cinq", "six", "sept", "huit
     _UNITES[f"vingt {_m}"] = 20 + _i
 _ANNEE_MOTS = re.compile(r"deux[ -]mille[ -](" + "|".join(sorted((re.escape(k) for k in _UNITES), key=len, reverse=True))
                          + r")\b")
-_ANNEE_CHIFFRES = re.compile(r"(?<!\d)(20[0-2]\d)(?!\d)")
+_ANNEE_CHIFFRES = re.compile(r"(?<!\d)(20[0-4]\d)(?!\d)")
 # 07/12/2026 (prod) : « ألفين وستة وعشرين », « الفين و تسعطاش » — l'année dite en darija.
 _AR_UNITES = {"واحد": 1, "جوج": 2, "زوج": 2, "اثنين": 2, "ثنين": 2, "تلاتة": 3, "ثلاثة": 3, "تلاثة": 3,
               "ربعة": 4, "أربعة": 4, "اربعة": 4, "خمسة": 5, "ستة": 6, "سبعة": 7, "تمنية": 8, "ثمانية": 8,
@@ -133,6 +133,10 @@ def demande_de_sujet(texte: str) -> bool:
         return True
     if (_MOT_BAC.search(t) or _MOT_BAC.search(brut)) and (cible["annee"] or cible["session"]):
         return True
+    if cible["annee"] and len(t.split()) <= 8:
+        from app.services.demande_examen import matiere    # (17/12/2026) « SVT 2024 », « عطيني exercice 2 ديال PC 2024 »
+        if matiere(texte):
+            return True
     return bool(cible["annee"] and (_SESSION.search(t) or _SESSION.search(brut)))
 
 

@@ -111,6 +111,22 @@ def _load_mock_exam_meta(exam_id: str) -> dict | None:
     }
 
 
+def note_au_bareme(exam: dict, scores: dict) -> float:
+    """Le total de la copie. Dans une partie à choix (SVT 2020), un seul choix compte : le mieux réussi, et la note ne
+    dépasse jamais le barème du sujet."""
+    au_choix = {p["name"] for p in exam.get("parts_meta") or [] if p.get("alternatives")}
+    total, choix = 0.0, {}
+    for i, s in scores.items():
+        q = exam["questions"][int(i)]
+        if q.get("part") in au_choix:
+            d = choix.setdefault(q["part"], {})
+            d[q.get("exercise")] = d.get(q.get("exercise"), 0.0) + float(s or 0)
+        else:
+            total += float(s or 0)
+    total += sum(max(d.values()) for d in choix.values())
+    return round(min(total, float(exam.get("total_points") or 20)), 2)
+
+
 class ExamService:
     def __init__(self):
         self.supabase = get_supabase_admin()
@@ -877,6 +893,11 @@ class ExamService:
             if part.get("instruction"):
                 pm["instruction"] = part["instruction"]
             parts_meta.append(pm)
+            if pm.get("alternatives") and pm.get("instruction"):
+                # (17/12/2026) SVT 2020 N : « répondez à l'un des deux choix » n'était écrit nulle part devant l'élève
+                for q in questions:
+                    if q["part"] == pm["name"]:
+                        q["exercise_context"] = f"**{pm['instruction']}**\n\n{q.get('exercise_context') or ''}".strip()
 
         return {
             "id": meta["id"],
@@ -2272,8 +2293,8 @@ X/{question.get('points', '?')}
                     exam["questions"][q_idx].get("points", 0),
                 )
                 scores[q_idx_str] = score
-                total_score += score
                 feedbacks[q_idx_str] = result.get("feedback", "")
+        total_score = note_au_bareme(exam, scores)
 
         # Save / finalize attempt in DB
         from datetime import datetime as _dt
