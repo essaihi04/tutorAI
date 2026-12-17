@@ -2564,15 +2564,22 @@ class SessionHandler:
         try:
             from app.services import lexique_ia, statistiques_bac
             d = getattr(self, "_diapo", None) or getattr(self, "_competence_du_tour", None) or {}
-            r = statistiques_bac.repondre(texte, str(d.get("deck_id") or ""), getattr(self, "language", "mixed"))
+            vue = self.current_exam_view if isinstance(self.current_exam_view, dict) and self.current_exam_view.get("exam_id") \
+                else None
+            courant = statistiques_bac.chapitre_de(vue) if vue else str(d.get("deck_id") or "")
+            r = statistiques_bac.repondre(texte, courant, getattr(self, "language", "mixed"))
             if not r:
                 return False
+            self._arreter_les_gestes()
+            if vue:                             # son examen reste à l'écran : les chiffres sont dits, pas écrits dessus
+                r["texte"] = re.sub(r" (?:الأرقام كاملين|الترتيب كامل) ف le tableau\.| (?:Les chiffres sont|Le classement complet est) au tableau\.",
+                                    "", r["texte"])
             if r.get("inconnu"):
                 lexique_ia.noter("notion absente des examens", texte)
             _safe_log(f"[Statistiques] {texte[:60]!r} → {r['texte'][:90]}")
             self._append_history("user", texte)
             self._append_history("assistant", r["texte"])
-            if r["lignes"]:
+            if r["lignes"] and not vue:
                 await self.websocket.send_json({"type": "hide_exercise"})
                 await self.websocket.send_json({"type": "hide_media"})
                 await self.websocket.send_json({"type": "clear_whiteboard"})
@@ -2617,6 +2624,7 @@ class SessionHandler:
                     return False                # aucune matière : le modèle la demande
                 ex = demande_examen.choisir(exam_bank, texte, sujet, exam_ouvert=str((vue or {}).get("exam_id") or ""))
             if ex:
+                self._arreter_les_gestes()      # ceux de la page d'avant
                 await self.websocket.send_json({"type": "hide_whiteboard"})
                 await self.websocket.send_json({"type": "hide_media", "oublier": True})
                 await self._envoyer_examen({"type": "exam_exercise", "exercises": [ex], "query": texte})
@@ -5488,7 +5496,7 @@ class SessionHandler:
         self._consigne_rappel = self._rappel_demande(student_text) if self.session_mode == "libre" and not exam_context else ""
         if await self._porte_des_matieres(student_text, exam_context):
             return
-        if self.session_mode == "libre" and not exam_context and await self._repondre_statistiques(student_text):
+        if self.session_mode == "libre" and await self._repondre_statistiques(student_text):
             return
         if self.session_mode == "libre" and not exam_context and await self._ouvrir_sujet_demande(student_text):
             return

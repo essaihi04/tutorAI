@@ -206,6 +206,13 @@ def sujet_de(texte: str, courant: str = "") -> Optional[dict]:
     return None
 
 
+def chapitre_de(vue: Optional[dict]) -> str:
+    """Le chapitre de l'exercice d'examen affiché : « واش هادشي كيطيح بزاف ؟ » parle de lui, pas du cours d'avant."""
+    v = vue or {}
+    return next((e.get("chapitre") or (e.get("chapitres") or [""])[0] for e in donnees()["exercices"]
+                 if e["exam_id"] == v.get("exam_id") and (e.get("exercise_name") or "") == (v.get("exercise_name") or "")), "")
+
+
 def _bien_ecrit(brut: str, mots: frozenset, texte: str = "") -> str:
     """La notion avec ses accents : telle qu'il l'a écrite, sinon comme les sujets l'écrivent."""
     dits = [m for m in re.findall(r"[A-Za-zÀ-ÿœ²⁺-]{2,}(?:[ '’]+(?:de |des |du |d['’]|la |le |l['’]|à )*[A-Za-zÀ-ÿœ²⁺-]{2,})*", texte) if mots <= _mots(m)]

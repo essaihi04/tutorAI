@@ -74,3 +74,9 @@ def test_la_regle_ne_montre_que_ce_qui_est_dit():
 def test_la_regle_suit_la_vraie_duree_de_la_voix():
     assert ec.facteur_de_la_voix([("x" * 130, 20.0, True)]) == pytest.approx(2.0)
     assert ec.facteur_de_la_voix([("x" * 130, 20.0, False)]) == 1.0
+
+
+def test_devant_un_examen_hadchi_est_son_exercice():
+    ch = sb.chapitre_de({"exam_id": "mathematiques_2025_normale", "exercise_name": "Exercice 1 — Géométrie dans l'espace"})
+    assert ch == "math_prog_geometrie_espace"
+    assert "Géométrie" in sb.repondre("واش هادشي كيطيح بزاف ف الباك ؟", ch)["texte"]
