@@ -127,3 +127,14 @@ def test_la_darija_latine_revient_en_lettres_arabes():
         return "".join([j async for j in ec.flux_retouche(flux())])
     assert asyncio.run(lire()) == ("دابا l'acétyl-CoA كيتلصق. من بعد، شوف ف la figure. كتتنشر ف le milieu. "
                                    "La fonction f la plus")
+
+
+@pytest.mark.parametrize("phrase", ["علاش le muscle كيعيا ؟", "شنو هي la fatigue musculaire ؟"])
+def test_la_fatigue_ouvre_sa_page(phrase):
+    from app.services import notions_directes
+    assert notions_directes.diapo_directe(phrase) == ("svt_ch2_role_muscle_strie_squelettique", "ms_f7_fatigue")
+
+
+def test_enonce_sans_virgule_en_tete():
+    q = {"type": "qcm", "enonce_dit": "شوف هاد السؤال: , seconde excitation", "options": ["a", "b"], "correct": 0}
+    assert ec._lire_qcm(q)["enonce"] == "شوف هاد السؤال: seconde excitation"

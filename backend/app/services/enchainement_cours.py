@@ -784,7 +784,7 @@ def _lire_qcm(q) -> Optional[dict]:
     bon = q.get("correct")
     if len(options) < 2 or not isinstance(bon, int) or not 0 <= bon < len(options):
         return None
-    return {"enonce": str(q.get("enonce_dit") or q.get("prompt") or "").strip(), "ecrit": str(q.get("prompt") or ""),
+    return {"enonce": re.sub(r":\s*,\s*", ": ", str(q.get("enonce_dit") or q.get("prompt") or "")).strip(), "ecrit": str(q.get("prompt") or ""),
             "options": options, "correct": bon}
 
 
