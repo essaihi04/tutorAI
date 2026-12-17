@@ -1043,7 +1043,8 @@ def bloc_exercice_reussi(resultat: str) -> str:
 
 #: un morceau qui peut encore devenir une faute connue (data/lexique_ia.json) : on attend la suite avant de le montrer.
 #: Le dernier mot arabe attend aussi : « الفيز » + « ياء » arrivent en deux jetons.
-_EN_SUSPENS = re.compile(r"(?:\[[^\]\n]{0,70}|الدرجة(?:\s+هي)?\s*\$?\s*(?:\d+\s*[ء-ي]*|[fxy]\s*|l'?[ée]?\w*)?|[ء-ي\u064b-\u0652\u0670\u0671]{1,20})$")
+_EN_SUSPENS = re.compile(r"(?:\[[^\]\n]{0,70}|الدرجة(?:\s+هي)?\s*\$?\s*(?:\d+\s*[ء-ي]*|[fxy]\s*|l'?[ée]?\w*)?|(?:[ء-ي]\s+)?\b(?:mn|f)\s*(?:[ء-ي]{0,20}|l\w{0,3})|"
+                         r"[A-Za-zÀ-ɏʿ]{1,14}|[ء-ي\u064b-\u0652\u0670\u0671]{1,20})$", re.I)
 
 
 async def flux_retouche(flux):
@@ -1433,7 +1434,7 @@ def _est_question(phrase: str) -> bool:
 
 _ARABIZI = _re.compile(r"\b(?:ghadi|ghan\w+|dyal|dial|hadi|hada|hadchi|bach|kay\w{3,}|kat\w{3,}|kan\w{3,}|mzyan|wa7d|wahed|"
                       r"3la|3nd\w*|f[ie]n|chno|chnou|kifach|3lach|chouf|daba|m3a|ila|bzaf|had|hna|nchoufo|ndiro|w|kan|nhar|"
-                      r"ghir|wla|walakin|mn|l[iy]|dak|hadak|kayn\w*|ma\s?kay\w+|bhal|m[e3]a|3andna|yla)\b", _re.I)
+                      r"shouf|kiy\w{2,}|ghir|wla|walakin|mn|l[iy]|dak|hadak|kayn\w*|ma\s?kay\w+|bhal|m[e3]a|3andna|yla)\b", _re.I)
 
 
 def en_lettres_latines(phrase: str) -> bool:

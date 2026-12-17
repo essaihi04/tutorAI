@@ -116,3 +116,14 @@ def test_phrase_a_completer_et_termes_en_francais():
                                          ("oui vas-y", True), ("نكملو الدرس", True), ("la suite", True), ("كمل", True)])
 def test_un_article_n_est_pas_un_oui(phrase, oui):
     assert ec.accepte_la_suite(phrase) is oui
+
+
+def test_la_darija_latine_revient_en_lettres_arabes():
+    async def flux():
+        for j in ["Da", "bā l'acétyl-CoA كيتلصق. M", "n بعد", "، Sh", "ouf ف la figure. كتتنشر", " f", " le milieu. La fonction f", " la plus"]:
+            yield j
+
+    async def lire():
+        return "".join([j async for j in ec.flux_retouche(flux())])
+    assert asyncio.run(lire()) == ("دابا l'acétyl-CoA كيتلصق. من بعد، شوف ف la figure. كتتنشر ف le milieu. "
+                                   "La fonction f la plus")

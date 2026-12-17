@@ -43,8 +43,31 @@ async def _warmup_tts_background():
         print(f"[Startup] TTS warmup failed (non-fatal): {e}")
 
 
+def _charger_le_mode_libre() -> None:
+    """(17/12/2026) Les cours, la banque et les chiffres du bac se lisaient à la première question : 8 s d'attente après
+    chaque redémarrage, pendant lesquelles le serveur ne répondait à personne."""
+    import time
+    debut = time.time()
+    try:
+        from app.services import banque, enchainement_cours, fiche_libre, statistiques_bac
+        from app.services.exam_bank_service import exam_bank
+        exam_bank._ensure_loaded()
+        for deck in {c["deck_id"] for c in fiche_libre.competences()}:
+            for d in enchainement_cours.diapos_du_cours(deck):
+                enchainement_cours.gestes_du_tour(d, "")
+        for demande in ("l'équilibre chimique et le quotient de réaction", "شرح ليا la diffraction", "la mitose"):
+            fiche_libre.trouver(demande)
+        statistiques_bac.repondre("شحال من مرة طاح le muscle ف الوطني ؟")
+        statistiques_bac.repondre("شحال من مرة طاح le calcium ف الوطني ؟")
+        banque.banque_fixe()
+        print(f"[Startup] mode libre chargé en {time.time() - debut:.1f} s")
+    except Exception as e:  # noqa: BLE001
+        print(f"[Startup] mode libre non préchargé (sans gravité) : {e!r}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    threading.Thread(target=_charger_le_mode_libre, daemon=True).start()
     # RAG initialized once at startup in a background thread (uses cached
     # chunks + FAISS index from data/rag_cache). No OCR is triggered when
     # the cache is hot — startup stays fast and the server is responsive
