@@ -206,3 +206,27 @@ une modification, repousser le kernel en direct (il embarque `texte_parle.py`) e
 - **Contrôle après génération** : comparer les nombres du texte et ceux de la transcription (MoulSot). La voix peut
   déformer un nombre pourtant bien écrit (« huit cents » entendu « deux cent vingt » dans `ol_l8_ordre_grandeur`) :
   une piste dont les nombres entendus diffèrent est écoutée, puis régénérée.
+
+## 9. Défauts trouvés dans les cours en ligne (contrôle du 19/12/2026) : à éviter dès l'écriture
+
+Relevés sur les voix servies du cours RC (2e Bac PC) par MoulSot puis Gemini Hydrogen (AI Studio), demande de
+l'utilisateur : « ajouter tous ces problèmes en mémoire et au skill de génération des pistes ». Ils valent pour les
+pistes des cours, les réactions préparées ET les réponses du tuteur en direct.
+
+| défaut | exemple entendu | règle d'écriture |
+|---|---|---|
+| grandeurs collées | « uR » lu « ur », « duC » lu « duk », « uC » lu comme un mot | toujours séparer les lettres : « u R », « u C », « d u C sur d t », « R C » |
+| nombre français dit en darija | « cent ohms » → « مية ohms », « cinquante » → « خمسين », « deux » → « جوج » | § 8 ; contrôle des nombres obligatoire sur chaque piste (voix-du-cours § 3 bis) |
+| unité composée | « kiloohms » → « kilo ems » | écrire « kilo ohms » en deux mots (règle à ajouter dans `texte_parle.py`) |
+| mot français court mal dit | « les fils » → « les fis » | mot à risque : l'écouter avant (§ 5) ou dire « les fils électriques » |
+| mot darija mal lu | « يلا » lu « إلا » ; « كتلقى » sans le ق ; « واقفة » → « واحفة » ; « كتكتب » → « كتحتب » | écrire « يالاه » ; mots darija rares listés dans `causes.md` (ci-dessous) → forme plus courante |
+| répétition / boucle | « deux au carré، deux au carré », « عاود حاول. حاول », « وكنقراو tau، وكنقراو » | surtout en fin de phrase ou de piste : phrases courtes, régénérer l'audio (autre tirage) |
+| fin coupée | dernière phrase non dite (« E كتبدل غير la valeur finale… ») | pistes ≤ ~300 caractères par morceau (§ 3), vérifier la fin |
+| nombre haché | « deux cent vingt » → « deux, cent vingt » | ne pas mettre de virgule près d'un nombre ; nombres longs dans une phrase courte |
+| virgule décimale oubliée | « zéro virgule un » → « zéro un » | idem : phrase courte autour du nombre, contrôle des nombres |
+
+**Outil** : `scripts/voix/controler_voix_en_ligne.py` (sur le VPS, copie dans /srv/controle_voix) — `transcrire` (MoulSot
+sur toutes les pistes servies), `douteuses` (liste pour Gemini Hydrogen dans AI Studio, par Chrome, une piste à la fois,
+jamais par l'API ni en lot ; jamais Whisper), `causes` (`causes.md` : taux de mots ratés par groupe — mot rare, darija,
+nombre, longueur de phrase, fin de piste — et listes des mots français et darija les plus souvent ratés), `page` (page
+d'écoute + export des pistes à refaire). Toute nouvelle cause trouvée par `causes` s'ajoute à ce tableau.
