@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Position, structure et élément — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/tc_classification-tableau/classif.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La méthode : de la structure électronique d’un atome à sa place dans le tableau (période, groupe), et, à l’inverse, de la couche externe et de ses électrons à la structure, au numéro atomique, à l’élément, à son ion et à sa famille"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/tc_atome-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/tc_classification-tableau/commun.js"></script>
+<script>
+/*
+ * La méthode (diapos cl_c1 à cl_c4). Vues (?vue=) :
+ *  position (&atome=P | O) : Z → les électrons remplissent K, L, M → la structure ; les couches comptées → la période
+ *           (la ligne s’allume) ; les électrons externes comptés → le groupe (la colonne s’allume) ; la case.
+ *           Moments : structure, periode, groupe, case.
+ *  inverse  (&couche=M&n=1 | &couche=L&n=7) : la couche externe et ses électrons (les données) → la période (couches
+ *           comptées) → le groupe → les couches internes se remplissent (saturées) : la structure → tous les électrons
+ *           comptés : Z → l’élément (sa case) → son ion (électron perdu ou gagné) → sa famille.
+ *           Moments : donnees, periode, groupe, structure, z, element, ion, famille.
+ * ?vierge=1 : la scène s’ouvre vide (questions « À toi »). set_parameters {conclusions: false} : la conclusion reste cachée.
+ */
+const A = window.Atome, K = window.Classif, { lueur, compte, dureeCompte, avant } = A, Lx = () => window.Lexique;
+const VUE = A.param('vue', 'position');
+const ZPOS = { P: 15, O: 8 }[A.param('atome', 'P')] || 15;
+const COUCHE = A.param('couche', 'M') === 'L' ? 'L' : 'M', NEXT = Math.max(1, Math.min(7, +A.param('n', COUCHE === 'M' ? 1 : 7) || 1));
+const NC = COUCHE === 'M' ? 3 : 2, ZINV = (NC === 3 ? 10 : 2) + NEXT;
+const DT = .26;
+const MOMENTS = (() => {
+  if (VUE === 'position') { const t0 = .8, m = { structure: t0 + ZPOS * DT + .8 }; m.periode = m.structure + 2.5 + dureeCompte(3) * 0; m.groupe = m.periode + 2.8; m.case = m.groupe + 2.5; return m; }
+  const m = { donnees: 2 }; m.periode = m.donnees + 3; m.groupe = m.periode + 2.6; m.structure = m.groupe + 3.2; m.z = m.structure + 3; m.element = m.z + 2.6; m.ion = m.element + 3; m.famille = m.ion + 3; return m;
+})();
+const FIN = Object.values(MOMENTS).reduce((a, b) => Math.max(a, b), 0) + 1.5;
+const a = (S, n) => S.t <= 0 || S.a(n);
+const NEUTRE = { famille: 'neutre' };
+const sym = z => K.EL[z][0];
+const ord = p => p === 1 ? '1ʳᵉ' : p + 'ᵉ';
+
+/* ── position : la structure → la case (même mise en page que l’exemple du carbone) ── */
+function dessinerPosition(c, S, sc) {
+  const pt = sc.petit, M = MOMENTS, Z = ZPOS, r = K.rep(Z), pl = K.place(Z), nE = r[r.length - 1];
+  const panneauGrille = pt && a(S, 'case');
+  if (!pt || panneauGrille) {
+    const w = pt ? sc.L - 28 : Math.min(sc.L - 30, 700);
+    const G = pt ? K.geoGrille(14, 6, w, 330, { lw: 40, hh: 40 }) : K.geoGrille((sc.L - w) / 2, 4, w, 206, { lw: 38, hh: 30 });
+    for (let z = 1; z <= 18; z++) if (z !== Z || !a(S, 'case')) K.tuile(c, G, z, { ...NEUTRE, alpha: .22 });
+    K.grille(c, S, G, { taille: pt ? 26 : 20, vides: false, colonneVive: a(S, 'groupe') && !a(S, 'case') && S.t > 0 ? pl.g : null });
+    if (a(S, 'periode') && !(a(S, 'case') && S.t > 0)) { const q = G.ligne(pl.p); lueur(c, q.x - G.lw + 2, q.y + 2, q.w + G.lw - 2, q.h - 4, { vive: !a(S, 'groupe') }); }
+    if (a(S, 'case')) { const u = S.t <= 0 ? 1 : avant(S, 'case', 1); K.tuile(c, G, Z, { ...NEUTRE, vive: true, k: .6 + .4 * u, alpha: u }); }
+    const q = G.cell(pl.p, pl.g); c.repere('case', q.x, q.y, q.w, q.h, 'la case de ' + K.EL[Z][1]);
+    if (panneauGrille) {
+      const t = `${sym(Z)} : ${ord(pl.p)} période, groupe ${K.ROM[pl.g - 1]}`;
+      if (S.conclusions && (S.ecrit(c, 'case') || S.t <= 0)) c.texte(t, sc.L / 2, 386, { couleur: 'vert', taille: 28, gras: true, align: 'center', max: sc.L - 60 });
+      c.repere('case_txt', 30, 352, sc.L - 60, 50, t);
+      return;
+    }
+  }
+  const PA = pt ? { cx: sc.L * .25, cy: 214, Rs: [56, 104, 152], re: 11, xT: sc.L * .52, yT: 150 } : { cx: sc.L * .19, cy: 316, Rs: [26, 50, 74], re: 7, xT: sc.L * .4, yT: 254 };
+  K.atome(c, PA.cx, PA.cy, Z, { Rs: PA.Rs.slice(0, r.length), nC: r.length, re: PA.re, S, remplir: { t0: .8, dt: DT },
+    couchesLit: a(S, 'periode') ? r.length : (S.t > M.periode - dureeCompte(r.length) ? compte(S, M, 'periode', r.length, dureeCompte(r.length)) : 0),
+    extLit: a(S, 'groupe') ? nE : (S.t > M.groupe - dureeCompte(nE) ? compte(S, M, 'groupe', nE, dureeCompte(nE)) : 0),
+    extVive: a(S, 'groupe'), tailleNum: pt ? 28 : 16, tailleLettre: pt ? 26 : 16, lettres: !(S.t <= 0 || S.t > M.periode - dureeCompte(r.length)) });
+  if (S.t > 0 && S.t < M.case + 1) sc.sale = true;
+  const R = PA.Rs[r.length - 1]; c.repere('atome', PA.cx - R, PA.cy - R, 2 * R, 2 * R, 'l’atome de ' + K.EL[Z][1]);
+  if (!pt) c.texte(`${sym(Z)} (Z = ${Z})`, 12, 244, { couleur: 'jaune', taille: 18, gras: true, duree: .01 });
+  else c.texte(`${sym(Z)} (Z = ${Z})`, PA.xT, 70, { couleur: 'jaune', taille: 30, gras: true, duree: .01 });
+  K.colonne(c, S, sc, PA.xT, PA.yT, sc.L - PA.xT - 14, [
+    { m: 'structure', t: `${sym(Z)} : ${A.structure(Z)}`, coul: 'vert', cadre: true },
+    { m: 'periode', t: `${r.length} couches → période ${pl.p}`, coul: 'blanc' },
+    { m: 'groupe', t: `${nE} électrons externes → groupe ${K.ROM[pl.g - 1]}`, tp: `${nE} externes → groupe ${K.ROM[pl.g - 1]}`, coul: 'blanc' },
+    { m: 'case', t: `${sym(Z)} : ${ord(pl.p)} période, groupe ${K.ROM[pl.g - 1]}`, coul: 'vert', concl: true },
+  ], { taille: 21, pas: 32, yPetit: PA.yT + 40, tPetit: 28 });
+}
+
+/* ── inverse : la couche externe → l’élément ── */
+function atomeInverse(c, S, sc, P) {
+  const M = MOMENTS, g = () => c.ctx, Z = ZINV, r = K.rep(Z), re = P.re;
+  const nInt = r.slice(0, -1).reduce((s, v) => s + v, 0);
+  // les couches : dessinées dès les données (la couche externe allumée), comptées au moment « periode »
+  const kC = a(S, 'periode') ? NC : (S.t > M.periode - dureeCompte(NC) ? compte(S, M, 'periode', NC, dureeCompte(NC)) : 0);
+  const ion = a(S, 'ion') ? (S.t <= 0 ? 1 : avant(S, 'ion', 1.8)) : (S.t > M.ion - 1.8 ? avant(S, 'ion', 1.8) : 0);
+  const perd = NEXT <= 3;
+  const kInt = a(S, 'structure') ? nInt : (S.t > M.structure - 1.8 ? Math.floor(nInt * avant(S, 'structure', 1.8)) : 0);
+  const kZ = a(S, 'z') ? Z : (S.t > M.z - dureeCompte(Z) ? compte(S, M, 'z', Z, dureeCompte(Z)) : 0);
+  const alpha0 = S.t <= 0 ? 1 : avant(S, 'donnees', 1);
+  if (alpha0 <= 0) return;
+  c.direct(() => {
+    const ctx = g(), alpha = alpha0;
+    ctx.save(); ctx.globalAlpha *= alpha;
+    for (let i = 0; i < NC; i++) {
+      Lx().couche(ctx, P.cx, P.cy, P.Rs[i], { vive: i < kC || (i === NC - 1 && !a(S, 'periode')) });
+      Lx().placesCouche(P.cx, P.cy, P.Rs[i], K.CAP[i]).forEach(p => Lx().placeVide(ctx, p.x, p.y, re + 1, .35));
+      if (i < NC - 1 && kInt >= nInt && a(S, 'structure')) { ctx.save(); ctx.strokeStyle = 'rgba(74,222,128,.55)'; ctx.lineWidth = re * .8; ctx.beginPath(); ctx.arc(P.cx, P.cy, P.Rs[i], 0, A.TAU); ctx.stroke(); ctx.restore(); }
+    }
+    // le noyau : « ? » jusqu’à ce que Z soit trouvé
+    if (a(S, 'element')) Lx().noyau(ctx, P.cx, P.cy, Z, K.neutrons(Z), { r: P.rn });
+    else { ctx.fillStyle = 'rgba(148,163,184,.8)'; ctx.beginPath(); ctx.arc(P.cx, P.cy, P.Rs[0] * .42, 0, A.TAU); ctx.fill(); ctx.fillStyle = '#0f172a'; ctx.font = `700 ${Math.round(P.Rs[0] * .55)}px ${Lx().POLICE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', P.cx, P.cy + 1); }
+    // les électrons : internes (remplis au moment « structure »), externes (les données)
+    const tous = []; let j = 0;
+    r.forEach((n, i) => Lx().placesCouche(P.cx, P.cy, P.Rs[i], K.CAP[i]).slice(0, n).forEach((p, k) => tous.push({ ...p, i, ext: i === NC - 1, n: j++ })));
+    tous.forEach(e => {
+      if (!e.ext && e.n >= kInt) return;
+      let { x, y } = e, al = 1;
+      const dernierExt = e.ext && e.n === tous.length - 1;
+      if (perd && dernierExt && ion > 0) { const d = A.doux(ion); x += (P.Rs[NC - 1] * 1.2) * d; y -= P.Rs[NC - 1] * 1.1 * d; al = 1 - Math.max(0, (ion - .7) / .3); }
+      const ordre = tous.indexOf(e) + 1, compteZ = kZ > 0 && ordre <= kZ && !a(S, 'element');
+      const extLit = e.ext && a(S, 'groupe') && !a(S, 'structure');
+      if (compteZ || extLit) Lx().allume(ctx, x, y, re * 1.7, compteZ ? ordre === kZ : false);
+      if (al > 0) Lx().electron(ctx, x, y, { r: re, alpha: al * alpha });
+    });
+    // l’électron gagné (anion)
+    if (!perd && ion > 0) { const libre = Lx().placesCouche(P.cx, P.cy, P.Rs[NC - 1], 8)[NEXT]; const d = A.doux(ion), x0 = P.cx + P.Rs[NC - 1] * 1.5, y0 = P.cy - P.Rs[NC - 1] * 1.3; Lx().electron(ctx, x0 + (libre.x - x0) * d, y0 + (libre.y - y0) * d, { r: re }); }
+    if (ion >= 1) Lx().charge(ctx, P.cx, P.cy, P.Rs[NC - 1] + re + 8, perd ? 1 : -1, { taille: 22 });
+    ctx.restore();
+  });
+  // les numéros comptés (Z), à la craie
+  if (kZ > 0 && !a(S, 'element')) {
+    const tous = []; r.forEach((n, i) => Lx().placesCouche(P.cx, P.cy, P.Rs[i], K.CAP[i]).slice(0, n).forEach(p => tous.push(p)));
+    const kk = kZ; const p = tous[kk - 1]; if (p) { const dx = p.x - P.cx, dy = p.y - P.cy, d = Math.hypot(dx, dy) || 1; c.texte(String(kk), p.x + dx / d * (re + 14), p.y + dy / d * (re + 14) + 6, { couleur: 'jaune', taille: P.tN, gras: true, align: 'center', duree: .01 }); }
+  }
+  for (let i = 0; i < kC; i++) { const an = -Math.PI * .25; c.texte(String(i + 1), P.cx + P.Rs[i] * Math.cos(an) + 9, P.cy + P.Rs[i] * Math.sin(an) - 1, { couleur: 'jaune', taille: P.tN, gras: true, align: 'center', duree: .05 }); }
+  if (!kC) { const i = NC - 1, an = -Math.PI * .25; c.texte(COUCHE, P.cx + P.Rs[i] * Math.cos(an) + 10, P.cy + P.Rs[i] * Math.sin(an) - 1, { couleur: 'jaune', taille: P.tN, gras: true, align: 'center', duree: .05 }); }
+  const R = P.Rs[NC - 1]; c.repere('atome', P.cx - R, P.cy - R, 2 * R, 2 * R, 'l’atome inconnu');
+  if (S.t > 0 && S.t < M.famille + .5) sc.sale = true;
+}
+function lignesInverse() {
+  const Z = ZINV, r = K.rep(Z), pl = K.place(Z), perd = NEXT <= 3;
+  const ionTxt = perd ? `${sym(Z)}⁺` : `${sym(Z)}⁻`;
+  const fam = { 1: ['alcalins', 'Li, Na, K'], 7: ['halogènes', 'F, Cl, Br'] }[pl.g] || ['', ''];
+  return [
+    { m: 'donnees', t: `couche externe ${COUCHE} : ${NEXT} électron${NEXT > 1 ? 's' : ''}`, coul: 'jaune' },
+    { m: 'periode', t: `${COUCHE} = ${NC}ᵉ couche → période ${pl.p}`, coul: 'blanc' },
+    { m: 'groupe', t: `${NEXT} électron${NEXT > 1 ? 's' : ''} externe${NEXT > 1 ? 's' : ''} → groupe ${K.ROM[pl.g - 1]}`, tp: `${NEXT} externe${NEXT > 1 ? 's' : ''} → groupe ${K.ROM[pl.g - 1]}`, coul: 'blanc' },
+    { m: 'structure', t: `structure : ${A.structure(Z)}`, coul: 'vert', cadre: true },
+    { m: 'z', t: `${r.join(' + ')} = ${Z} électrons → Z = ${Z}`, tp: `Z = ${Z}`, coul: 'rose' },
+    { m: 'element', t: `Z = ${Z} : ${K.EL[Z][1]} ${sym(Z)}`, coul: 'blanc' },
+    { m: 'ion', t: `${perd ? 'perd' : 'gagne'} 1 électron → ${ionTxt}`, coul: perd ? 'rose' : 'cyan' },
+    { m: 'famille', t: `famille des ${fam[0]} : ${fam[1]}`, coul: 'vert', concl: true },
+  ];
+}
+function dessinerInverse(c, S, sc) {
+  const pt = sc.petit, Z = ZINV, pl = K.place(Z), lignes = lignesInverse();
+  const grillePhone = pt && (a(S, 'famille') || (a(S, 'element') && !a(S, 'ion')));
+  if (!pt || grillePhone) {
+    const G = pt ? K.geoGrille(14, 6, sc.L - 28, 330, { lw: 40, hh: 40 }) : K.geoGrille(12, 8, sc.L * .47, 176, { lw: 30, hh: 26 });
+    for (let z = 1; z <= 18; z++) if (z !== Z || !a(S, 'element')) K.tuile(c, G, z, { ...NEUTRE, alpha: a(S, 'famille') && K.place(z).g === pl.g && z !== 1 ? 1 : .2 });
+    K.grille(c, S, G, { taille: pt ? 26 : 17, vides: false, colonneVive: a(S, 'groupe') && S.t > 0 && !a(S, 'element') ? pl.g : (a(S, 'famille') ? pl.g : null) });
+    if (a(S, 'periode') && !a(S, 'element')) { const q = G.ligne(pl.p); lueur(c, q.x - G.lw + 2, q.y + 2, q.w + G.lw - 2, q.h - 4, { vive: !a(S, 'groupe') }); }
+    if (a(S, 'element')) { const u = S.t <= 0 ? 1 : avant(S, 'element', 1); K.tuile(c, G, Z, { ...NEUTRE, vive: true, alpha: u, k: .6 + .4 * u }); }
+    else if (a(S, 'groupe')) { const q = G.cell(pl.p, pl.g); c.direct(() => Lx().caseElement(c.ctx, q.x + 3, q.y + 3, q.w - 6, q.h - 6, { inconnu: true, alpha: .9 })); }
+    const q = G.cell(pl.p, pl.g); c.repere('case', q.x, q.y, q.w, q.h, 'la case de l’élément');
+    if (grillePhone) {
+      const l = a(S, 'famille') ? lignes[7] : lignes[5];
+      if ((l.m !== 'famille' || S.conclusions) && (S.ecrit(c, l.m) || S.t <= 0)) c.texte(l.t, sc.L / 2, 386, { couleur: l.coul, taille: 28, gras: true, align: 'center', max: sc.L - 60 });
+      c.repere(l.m + '_txt', 30, 352, sc.L - 60, 50, l.t);
+      if (S.t > 0 && S.t < MOMENTS.famille + .5) sc.sale = true;
+      return;
+    }
+  }
+  const P = pt ? { cx: sc.L * .25, cy: 214, Rs: NC === 3 ? [56, 104, 152] : [70, 140], re: 11, rn: 3.6, tN: 28 } : { cx: sc.L * .235, cy: 306, Rs: NC === 3 ? [30, 60, 90] : [40, 82], re: 8, rn: 2.6, tN: 17 };
+  atomeInverse(c, S, sc, P);
+  if (pt) { K.colonne(c, S, sc, sc.L * .52, 190, sc.L * .46, lignes, { yPetit: 190, tPetit: 28 }); return; }
+  K.colonne(c, S, sc, sc.L * .52, 40, sc.L * .47, lignes, { taille: 21, pas: 44 });
+}
+
+const S = A.sim({
+  id: 'tc_classification_methode_' + VUE, titre: 'Position, structure et élément', vue: VUE, moments: MOMENTS, fin: FIN, graine: 73,
+  motifs: { structure: 'la structure', periode: 'la période', groupe: 'le groupe', case: 'la case', donnees: 'les données', z: 'Z', element: 'l’élément', ion: 'l’ion', famille: 'la famille' },
+  dessiner: (c, S, sc) => (VUE === 'inverse' ? dessinerInverse : dessinerPosition)(c, S, sc),
+  ceQuiSeVoit: S => {
+    const x = n => a(S, n);
+    if (VUE === 'position') { const Z = ZPOS, r = K.rep(Z), pl = K.place(Z); return [`${sym(Z)}, Z = ${Z}.`, x('structure') ? A.structure(Z) + '.' : '', x('periode') ? `${r.length} couches : période ${pl.p}.` : '', x('groupe') ? `${r[r.length - 1]} électrons externes : groupe ${K.ROM[pl.g - 1]}.` : '', x('case') && S.conclusions ? 'Sa case allumée.' : ''].join(' '); }
+    return lignesInverse().filter(l => x(l.m) && (!l.concl || S.conclusions)).map(l => l.t).join(' ; ');
+  },
+  texte: 'Méthode : nombre de couches occupées = numéro de la période ; nombre d’électrons de la couche externe = numéro du groupe ; à l’inverse, la couche externe et ses électrons donnent la période, le groupe, la structure, puis Z (somme des électrons), l’élément, son ion et sa famille.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

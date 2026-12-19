@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévoir avec le tableau — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/tc_classification-tableau/classif.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Prévoir avec le tableau : le lithium, le sodium et le potassium brûlent de la même façon dans le dioxygène ; le carbone et le silicium, du même groupe, forment les molécules CH₄ et SiH₄"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/tc_atome-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/tc_classification-tableau/commun.js"></script>
+<script>
+/*
+ * Prévoir avec le tableau (diapos cl_u1, cl_u2). Vues (?vue=) :
+ *  reactions : trois bocaux de dioxygène ; la cuillère à combustion plonge le lithium (flamme rouge), puis le sodium
+ *              (flamme jaune), puis le potassium (flamme lilas) ; leurs équations s’écrivent ; même groupe → réactions
+ *              semblables. Moments : lithium, eq_li, sodium, eq_na, potassium, eq_k, regle.
+ *  molecules : le carbone (groupe IV) et 4 atomes d’hydrogène qui viennent s’y lier → CH₄ ; le silicium (même groupe)
+ *              → SiH₄. Moments : carbone, ch4, silicium, sih4, regle.
+ * ?vierge=1 : la scène s’ouvre vide. set_parameters {conclusions: false} : la règle écrite reste cachée.
+ */
+const A = window.Atome, K = window.Classif, { avant } = A, Lx = () => window.Lexique;
+const VUE = A.param('vue', 'reactions');
+const MOMENTS = VUE === 'molecules' ? { carbone: 1.5, ch4: 4.5, silicium: 7.5, sih4: 10.5, regle: 13 }
+  : { lithium: 2.5, eq_li: 4.5, sodium: 7.5, eq_na: 9.5, potassium: 12.5, eq_k: 14.5, regle: 17 };
+const FIN = Object.values(MOMENTS).reduce((a, b) => Math.max(a, b), 0) + 1.5;
+const a = (S, n) => S.t <= 0 || S.a(n);
+
+/* ── reactions ── */
+const METAUX = [['lithium', 'eq_li', 'Li', [235, 40, 70], '#9ca3af', '4Li_{(s)} + O_{2(g)} → 2Li_{2}O_{(s)}'],
+  ['sodium', 'eq_na', 'Na', [255, 196, 40], '#a8a29e', '4Na_{(s)} + O_{2(g)} → 2Na_{2}O_{(s)}'],
+  ['potassium', 'eq_k', 'K', [196, 140, 255], '#a1a1aa', '4K_{(s)} + O_{2(g)} → 2K_{2}O_{(s)}']];
+function dessinerReactions(c, S, sc) {
+  const pt = sc.petit, L = sc.L, M = MOMENTS;
+  const wB = pt ? 92 : 74, hB = pt ? 190 : 160, yB = pt ? 120 : 150, pas = pt ? (L - 40) / 3 : Math.min(118, L * .155), x0 = pt ? 20 + (pas - wB) / 2 : 22;
+  METAUX.forEach(([m, eq, s, flamme, gris], i) => {
+    const x = x0 + i * pas, cx = x + wB / 2;
+    const dedans = S.t <= 0 ? 1 : Math.max(0, Math.min(1, (S.t - (M[m] - 1.6)) / 1.4));
+    const brule = a(S, m);
+    const yC = yB - 30 + dedans * (hB * .6 + 30);
+    c.direct(() => {
+      const g = c.ctx;
+      K.bocal(g, x, yB, wB, hB, { lueur: brule ? flamme.join(',') : null, k: .8 + .2 * Math.sin(S.t * 9 + i) });
+      K.cuillere(g, cx, yC, { tige: pt ? 170 : 150, morceau: gris, flamme: brule ? flamme : null, t: S.t + i, k: pt ? 1.3 : 1.05 });
+      Lx().etiquette && Lx().etiquette(g, 'O₂', x + wB - 14, yB + hB - 16, { taille: pt ? 20 : 15, couleur: '#e2e8f0' });
+    });
+    c.texte(s, cx, yB + hB + (pt ? 36 : 30), { couleur: brule ? 'jaune' : 'faible', taille: pt ? 28 : 22, gras: true, align: 'center', duree: .05 });
+    c.repere(m, x - 6, yB - 40, wB + 12, hB + 46, 'le ' + m + ' dans le dioxygène');
+  });
+  if (S.t > 0 && (a(S, 'lithium') || S.t > M.lithium - 1.6)) sc.sale = true;
+  if (S.t > 0 && S.t < M.lithium + .1) sc.sale = true;
+  const lignes = METAUX.map(([m, eq, s, , , txt]) => ({ m: eq, t: txt, coul: 'blanc' }));
+  lignes.push({ m: 'regle', t: 'Même groupe → réactions semblables', tp: 'même groupe → même réaction', coul: 'vert', cadre: true, concl: true });
+  if (pt) { K.colonne(c, S, sc, 20, 392, L - 40, lignes, { yPetit: 392, tPetit: 26 }); return; }
+  const xT = x0 + 3 * pas + 16;
+  K.colonne(c, S, sc, xT, 150, L - xT - 10, lignes, { taille: 22, pas: 46 });
+  c.texte('groupe I + dioxygène', xT, 100, { couleur: 'jaune', taille: 22, gras: true, duree: .05 });
+}
+
+/* ── molecules ── */
+function molecule(c, S, cx, cy, el, nomA, nomM, rC, pt) {
+  const u = S.t <= 0 ? 1 : avant(S, nomM, 2.2), vu = S.t <= 0 ? 1 : avant(S, nomA, 1);
+  const d = rC + (pt ? 18 : 14), H = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  c.direct(() => {
+    const g = c.ctx;
+    H.forEach(([dx, dy], k) => {
+      const v = Math.max(0, Math.min(1, u * 1.4 - k * .1)), loin = 2.6 - 1.6 * A.doux(v);
+      if (v <= 0 && S.t > 0) return;
+      if (v >= 1) Lx().liaison(g, cx, cy, cx + dx * d, cy + dy * d, { alpha: 1 });
+      Lx().atome(g, cx + dx * d * loin, cy + dy * d * loin, 'H', { r: pt ? 16 : 14, alpha: Math.min(1, v * 2) });
+    });
+    Lx().atome(g, cx, cy, el, { r: rC, alpha: vu });
+  });
+  if (S.t > 0 && u > 0 && u < 1) S.scene && (S.scene.sale = true);
+}
+function dessinerMolecules(c, S, sc) {
+  const pt = sc.petit, L = sc.L, M = MOMENTS;
+  const cy = pt ? 170 : 170, xs = pt ? [L * .27, L * .73] : [L * .2, L * .52];
+  [['C', 'carbone', 'ch4', 'CH₄', 'C + 4H → CH₄', 'C : groupe IV'], ['Si', 'silicium', 'sih4', 'SiH₄', 'Si + 4H → SiH₄', 'Si : groupe IV']].forEach(([el, nA, nM, f, eq, grp], i) => {
+    if (!a(S, nA) && S.t > 0 && S.t < M[nA] - 1) return;
+    molecule(c, S, xs[i], cy, el, nA, nM, i ? (pt ? 36 : 32) : (pt ? 30 : 26), pt);
+    if (S.ecrit(c, nA) || S.t <= 0) c.texte(grp, xs[i], cy - (pt ? 110 : 96), { couleur: 'jaune', taille: pt ? 28 : 22, gras: true, align: 'center' });
+    if (a(S, nM) && (S.ecrit(c, nM) || S.t <= 0)) c.texte(eq, xs[i], cy + (pt ? 120 : 108), { couleur: 'blanc', taille: pt ? 28 : 24, gras: true, align: 'center' });
+    c.repere(nA, xs[i] - 70, cy - 70, 140, 140, el === 'C' ? 'le carbone' : 'le silicium');
+    c.repere(nM + '_txt', xs[i] - 110, cy + 84, 220, 40, eq);
+  });
+  if (S.t > 0 && S.t < M.regle) sc.sale = true;
+  if (pt) {
+    if (a(S, 'regle') && S.conclusions && (S.ecrit(c, 'regle') || S.t <= 0)) c.texte('même groupe → molécules semblables', L / 2, 392, { couleur: 'vert', taille: 28, gras: true, align: 'center', max: L - 40 });
+    c.repere('regle_txt', 20, 360, L - 40, 44, 'la règle');
+    return;
+  }
+  const xT = L * .7, w = L - xT - 10;
+  if (a(S, 'regle') && S.conclusions && (S.ecrit(c, 'regle') || S.t <= 0)) {
+    const ls = A.lignes(c, 'Même groupe → molécules semblables', w - 16, 24);
+    c.rect(xT - 8, 130, w, ls.length * 34 + 20, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 1.8, duree: .15 });
+    ls.forEach((s, i) => c.texte(s, xT, 162 + i * 34, { couleur: 'vert', taille: 24, gras: true }));
+  }
+  c.repere('regle_txt', xT - 8, 130, w, 90, 'la règle');
+}
+
+const S = A.sim({
+  id: 'tc_classification_utilisations_' + VUE, titre: 'Prévoir avec le tableau', vue: VUE, moments: MOMENTS, fin: FIN, graine: 83,
+  motifs: { lithium: 'le lithium brûle', eq_li: 'son équation', sodium: 'le sodium brûle', eq_na: 'son équation', potassium: 'le potassium brûle', eq_k: 'son équation', regle: 'la règle', carbone: 'le carbone', ch4: 'CH₄', silicium: 'le silicium', sih4: 'SiH₄' },
+  dessiner: (c, S, sc) => { S.scene = sc; (VUE === 'molecules' ? dessinerMolecules : dessinerReactions)(c, S, sc); },
+  ceQuiSeVoit: S => {
+    const x = n => a(S, n);
+    if (VUE === 'molecules') return [x('carbone') ? 'Le carbone, groupe IV.' : '', x('ch4') ? 'C + 4H → CH₄.' : '', x('silicium') ? 'Le silicium, groupe IV.' : '', x('sih4') ? 'Si + 4H → SiH₄.' : '', x('regle') && S.conclusions ? 'Même groupe → molécules semblables.' : ''].join(' ');
+    return [x('lithium') ? 'Le lithium brûle (flamme rouge).' : 'Trois bocaux de dioxygène.', x('eq_li') ? '4Li + O₂ → 2Li₂O.' : '', x('sodium') ? 'Le sodium brûle (flamme jaune).' : '', x('eq_na') ? '4Na + O₂ → 2Na₂O.' : '', x('potassium') ? 'Le potassium brûle (flamme lilas).' : '', x('eq_k') ? '4K + O₂ → 2K₂O.' : '', x('regle') && S.conclusions ? 'Même groupe → réactions semblables.' : ''].join(' ');
+  },
+  texte: 'Le tableau permet de prévoir : les éléments d’un même groupe ont des réactions semblables (4Li + O₂ → 2Li₂O, 4Na + O₂ → 2Na₂O, 4K + O₂ → 2K₂O), des ions semblables et des molécules semblables (CH₄ et SiH₄).',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

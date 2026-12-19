@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les familles chimiques — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/tc_classification-tableau/classif.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les familles chimiques : les alcalins perdent leur électron externe, les alcalino-terreux leurs deux électrons externes, les halogènes gagnent un électron et forment des molécules à deux atomes, les gaz rares ont une couche externe saturée et ne réagissent pas"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/tc_atome-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/tc_classification-tableau/commun.js"></script>
+<script>
+/*
+ * Les familles chimiques (diapos cl_f1 à cl_f4). À gauche, la colonne de la famille (ses cases) ; au milieu, deux ou
+ * trois de ses atomes ; à droite, ce qu’on écrit. Vues (?vue=) :
+ *  alcalins  : Li, Na, K (groupe I, sans H) ; 1 électron externe compté sur chaque atome ; il s’en va → Li⁺, Na⁺, K⁺ ;
+ *              le couteau coupe un morceau de sodium : métal mou. Moments : famille, alcalins, un, perdent, ions, mous.
+ *  alcalino  : Be, Mg, Ca (groupe II) ; 2 électrons externes ; ils s’en vont → Be²⁺, Mg²⁺, Ca²⁺.
+ *              Moments : famille, deux, perdent, ions.
+ *  halogenes : F, Cl, Br (groupe VII) ; 7 électrons externes ; un électron arrive → F⁻, Cl⁻, Br⁻ ; les molécules F₂,
+ *              Cl₂, Br₂. Moments : famille, sept, gagnent, ions, molecules.
+ *  gazrares  : He, Ne, Ar (groupe VIII) ; couche externe saturée ; un atome qui s’approche rebondit : ils ne réagissent
+ *              pas. Moments : famille, saturee, rebond, stables.
+ * ?vierge=1 : la scène s’ouvre vide. set_parameters {conclusions: false} : la conclusion écrite reste cachée.
+ */
+const A = window.Atome, K = window.Classif, { lueur, compte, dureeCompte, avant } = A, Lx = () => window.Lexique;
+const VUE = A.param('vue', 'alcalins');
+const FAM = {
+  alcalins: { g: 1, Z: [3, 11, 19], atomes: [3, 11], nom: 'les alcalins', q: 1 },
+  alcalino: { g: 2, Z: [4, 12, 20], atomes: [4, 12], nom: 'les alcalino-terreux', q: 2 },
+  halogenes: { g: 7, Z: [9, 17, 35], atomes: [9, 17], nom: 'les halogènes', q: -1 },
+  gazrares: { g: 8, Z: [2, 10, 18], atomes: [2, 10, 18], nom: 'les gaz rares', q: 0 },
+}[VUE] || null;
+const F = FAM || { g: 1, Z: [3, 11, 19], atomes: [3, 11], nom: 'les alcalins', q: 1 };
+const MOMENTS = {
+  alcalins: { famille: 2, alcalins: 4.5, un: 7.5, perdent: 10.5, ions: 13, mous: 17 },
+  alcalino: { famille: 2, deux: 5.5, perdent: 8.5, ions: 11 },
+  halogenes: { famille: 2, sept: 6, gagnent: 9, ions: 11.5, molecules: 14.5 },
+  gazrares: { famille: 2, saturee: 5, rebond: 9, stables: 11.5 },
+}[VUE] || { famille: 2 };
+const FIN = Object.values(MOMENTS).reduce((a, b) => Math.max(a, b), 0) + 1.5;
+const a = (S, n) => S.t <= 0 || S.a(n);
+const sym = z => K.EL[z][0];
+const MOMENT_EXT = { alcalins: 'un', alcalino: 'deux', halogenes: 'sept', gazrares: 'saturee' }[VUE] || 'un';
+const exposant = q => (Math.abs(q) > 1 ? A.exposant(Math.abs(q)) : '') + (q > 0 ? '⁺' : '⁻');
+const ION = z => sym(z) + exposant(F.q);
+
+/* la colonne de la famille, à gauche (cases empilées, numéro du groupe au-dessus) */
+function colonneFamille(c, S, sc) {
+  const pt = sc.petit, w = pt ? 92 : 78, h = pt ? 92 : 74, x = pt ? 12 : 16, y0 = pt ? 52 : 50;
+  const k = S.t <= 0 ? 3 : Math.max(0, Math.min(3, Math.floor((S.t - (MOMENTS.famille - 1.5)) / 1.5 * 3 + 1e-6)));
+  c.texte('groupe ' + K.ROM[F.g - 1], x, y0 - 14, { couleur: 'jaune', taille: pt ? 26 : 20, gras: true, duree: .05 });
+  if (VUE === 'alcalins' && (S.t <= 0 || S.a('alcalins') || S.t > MOMENTS.alcalins - 1)) {
+    // l’hydrogène, au-dessus, écarté (barré) : il n’est pas un alcalin
+    const al = S.t <= 0 ? 1 : avant(S, 'alcalins', 1);
+    c.direct(() => Lx().caseElement(c.ctx, x + w + 8, y0 - 6, w * .62, h * .62, { Z: 1, sym: 'H', famille: 'hydrogene', alpha: al, tailleZ: pt ? 18 : 14 }));
+    if (a(S, 'alcalins')) { const xx = x + w + 8, ww = w * .62, hh = h * .62, yy = y0 - 6; c.ligne(xx + 4, yy + 4, xx + ww - 4, yy + hh - 4, { couleur: 'rose', largeur: 3 }); }
+    c.repere('hydrogene', x + w + 8, y0 - 6, w * .62, h * .62, 'H : pas un alcalin');
+  }
+  F.Z.slice(0, pt ? 3 : 3).forEach((z, i) => {
+    if (i >= k) return;
+    const y = y0 + i * (h + 8);
+    c.direct(() => Lx().caseElement(c.ctx, x, y, w, h, { Z: z, sym: sym(z), tailleZ: pt ? 20 : 15, vive: S.t > 0 && i === k - 1 && !S.a('famille') }));
+  });
+  c.repere('famille', x - 4, y0 - 4, w + 8, 3 * (h + 8), F.nom);
+  return x + w + (VUE === 'alcalins' ? w * .62 + 14 : 12);
+}
+
+function dessiner(c, S, sc) {
+  const pt = sc.petit, L = sc.L, M = MOMENTS;
+  const x0 = colonneFamille(c, S, sc);
+  const xT = pt ? L : L * .64, zone = { x: x0, w: (pt ? L - 8 : xT - 12) - x0 };
+  const n = F.atomes.length, cy = pt ? 196 : 200;
+  // les atomes : rayons selon leurs couches, côte à côte
+  const ech = pt ? (n === 3 ? 1.05 : 1.3) : (n === 3 ? .82 : 1);
+  const Rs = z => { const nC = K.rep(z).length; return { 1: [46], 2: [34, 64], 3: [28, 54, 80] }[nC].map(r => r * ech); };
+  const largeurs = F.atomes.map(z => 2 * Rs(z).slice(-1)[0] + 40), tot = largeurs.reduce((s, v) => s + v, 0);
+  let xx = zone.x + Math.max(0, (zone.w - tot) / 2);
+  const ext = a(S, MOMENT_EXT) ? 9 : (S.t > M[MOMENT_EXT] - 2 ? compte(S, M, MOMENT_EXT, 9, 2) : 0);
+  const molecules = VUE === 'halogenes' && (S.t <= 0 ? true : S.t > M.molecules - 1.4);
+  const mous = VUE === 'alcalins' && (S.t <= 0 ? true : S.t > M.mous - 1.4);
+  const fondu = molecules ? (S.t <= 0 ? 1 : avant(S, 'molecules', 1.4)) : mous ? (S.t <= 0 ? 1 : avant(S, 'mous', 1.4)) : 0;
+  F.atomes.forEach((z, i) => {
+    const R = Rs(z), cx = xx + largeurs[i] / 2; xx += largeurs[i];
+    const r = K.rep(z), nE = r[r.length - 1];
+    const kE = Math.min(nE, ext);
+    const o = { Rs: R, nC: R.length, re: pt ? 9.5 : 7.5, extLit: F.q === 0 ? 0 : kE, extVive: kE > 0, tailleNum: pt ? 22 : 15, tailleLettre: pt ? 22 : 15, lettres: false, alpha: 1 - fondu };
+    if (F.q > 0) { o.part = S.t > M.perdent - 2 ? avant(S, 'perdent', 2) : 0; o.nPart = F.q; if (a(S, 'perdent')) { o.ne = z - F.q; o.part = 0; o.nC = R.length - 1 || 1; o.Rs = R.slice(0, o.nC); o.extLit = 0; o.extVive = false; } }
+    if (F.q < 0) { o.arrive = a(S, 'gagnent') ? null : (S.t > M.gagnent - 2 ? avant(S, 'gagnent', 2) : 0); if (a(S, 'gagnent')) { o.ne = z + 1; o.extLit = 0; o.sat = true; } }
+    if (F.q === 0) o.sat = a(S, 'saturee') && S.conclusions;
+    if (a(S, 'ions') && F.q) { o.charge = F.q; o.chargeAlpha = S.t <= 0 ? 1 : avant(S, 'ions', .8); o.tailleCharge = pt ? 26 : 22; }
+    if (F.q > 0 && a(S, 'perdent')) o.sat = true;
+    // les gaz rares : un atome qui s’approche de chacun et rebondit
+    K.atome(c, cx, cy, z, o);
+    const Rx = R[R.length - 1];
+    if (F.q === 0 && (S.t <= 0 || S.t > M.rebond - 2.2)) {
+      const u = S.t <= 0 ? 1 : Math.max(0, Math.min(1, (S.t - (M.rebond - 2.2)) / 3.2)), d = u < .5 ? A.doux(u * 2) : 1 - A.doux((u - .5) * 2);
+      const yb = cy - Rx - (pt ? 62 : 56) + d * (pt ? 40 : 36), al = S.t <= 0 ? 1 : (u < .92 ? 1 : (1 - u) / .08);
+      c.direct(() => Lx().atome(c.ctx, cx, yb, 'O', { echelle: pt ? 1.5 : 1.25, alpha: al }));
+      if (S.t > 0 && u < 1) sc.sale = true;
+    }
+    if (!molecules && fondu < .5) {
+      const lab = a(S, 'ions') && F.q ? ION(z) : sym(z);
+      c.texte(lab, cx, cy + Rx + (pt ? 40 : 34), { couleur: a(S, 'ions') && F.q ? (F.q > 0 ? 'rose' : 'cyan') : 'jaune', taille: pt ? 28 : 22, gras: true, align: 'center', duree: .01 });
+    }
+    c.repere('atome_' + sym(z), cx - Rx, cy - Rx, 2 * Rx, 2 * Rx, 'l’atome ' + sym(z));
+  });
+  if (S.t > 0 && S.t < FIN) sc.sale = true;
+  // les molécules F₂, Cl₂, Br₂
+  if (molecules && fondu > 0) {
+    const xs = [zone.x + zone.w * .2, zone.x + zone.w * .5, zone.x + zone.w * .8], e = pt ? 2.4 : 1.9;
+    ['F', 'Cl', 'Br'].forEach((s, i) => {
+      const r = 10 * e * ({ F: 1, Cl: 1.25, Br: 1.4 }[s]), x = xs[i], y = cy + 10;
+      c.direct(() => { const g = c.ctx; Lx().atome(g, x - r * .8, y, s, { r, alpha: fondu }); Lx().atome(g, x + r * .8, y, s, { r, alpha: fondu }); });
+      c.texte(s + '₂', x, y + r + (pt ? 44 : 38), { couleur: 'blanc', taille: pt ? 30 : 24, gras: true, align: 'center', duree: .05 });
+      c.repere('mol_' + s, x - 2 * r, y - r, 4 * r, 2 * r, 'la molécule ' + s + '₂');
+    });
+  }
+  // le sodium coupé au couteau
+  if (mous && fondu > 0) {
+    const k = S.t <= 0 ? 1 : Math.max(0, Math.min(1, (S.t - (M.mous - 1.4)) / 2.4));
+    const x = zone.x + zone.w / 2, y = cy + 40;
+    c.direct(() => K.sodium(c.ctx, x, y, pt ? 150 : 120, k, { alpha: fondu }));
+    c.texte('sodium', x, y + (pt ? 82 : 70), { couleur: 'blanc', taille: pt ? 28 : 22, gras: true, align: 'center', duree: .05 });
+    c.repere('couteau', x - 80, y - 90, 160, 130, 'le couteau coupe le sodium');
+  }
+  // l’écriture
+  const L1 = {
+    alcalins: [{ m: 'famille', t: 'groupe I : les alcalins', coul: 'jaune' }, { m: 'alcalins', t: 'Li, Na, K… (pas H)', coul: 'blanc' }, { m: 'un', t: '1 électron externe', coul: 'blanc' }, { m: 'perdent', t: 'ils perdent 1 électron', coul: 'blanc' }, { m: 'ions', t: 'ions Li⁺, Na⁺, K⁺', coul: 'rose' }, { m: 'mous', t: 'métaux mous', coul: 'vert', cadre: true, concl: true }],
+    alcalino: [{ m: 'famille', t: 'groupe II : les alcalino-terreux', tp: 'groupe II : alcalino-terreux', coul: 'jaune' }, { m: 'deux', t: '2 électrons externes', coul: 'blanc' }, { m: 'perdent', t: 'ils perdent 2 électrons', coul: 'blanc' }, { m: 'ions', t: 'ions Be²⁺, Mg²⁺, Ca²⁺', coul: 'vert', cadre: true, concl: true }],
+    halogenes: [{ m: 'famille', t: 'groupe VII : les halogènes', coul: 'jaune' }, { m: 'sept', t: '7 électrons externes', coul: 'blanc' }, { m: 'gagnent', t: 'ils gagnent 1 électron', coul: 'blanc' }, { m: 'ions', t: 'ions F⁻, Cl⁻, Br⁻', coul: 'cyan' }, { m: 'molecules', t: 'molécules F₂, Cl₂, Br₂', coul: 'vert', cadre: true, concl: true }],
+    gazrares: [{ m: 'famille', t: 'groupe VIII : les gaz rares', coul: 'jaune' }, { m: 'saturee', t: 'couche externe saturée', coul: 'vert' }, { m: 'rebond', t: 'ils ne réagissent pas', coul: 'blanc' }, { m: 'stables', t: 'grande stabilité', coul: 'vert', cadre: true, concl: true }],
+  }[VUE] || [];
+  if (pt) { K.colonne(c, S, sc, 20, 392, L - 40, L1.map(l => ({ ...l, cadre: false })), { yPetit: 392, tPetit: 28 }); return; }
+  K.colonne(c, S, sc, xT, 70, L - xT - 12, L1, { taille: 22, pas: 34 });
+}
+
+const S = A.sim({
+  id: 'tc_classification_familles_' + VUE, titre: 'Les familles chimiques', vue: VUE, moments: MOMENTS, fin: FIN, graine: 79,
+  motifs: { famille: 'la famille', alcalins: 'les alcalins', un: '1 électron externe', deux: '2 électrons externes', sept: '7 électrons externes', perdent: 'ils perdent', gagnent: 'ils gagnent', ions: 'les ions', mous: 'métal mou', molecules: 'les molécules', saturee: 'couche saturée', rebond: 'rebond', stables: 'stables' },
+  dessiner,
+  ceQuiSeVoit: S => {
+    const x = n => a(S, n), z = F.Z.map(sym).join(', ');
+    const base = `Groupe ${K.ROM[F.g - 1]} : ${z}.`;
+    if (VUE === 'alcalins') return [base, x('un') ? '1 électron externe chacun.' : '', x('perdent') ? 'Ils le perdent.' : '', x('ions') ? 'Ions Li⁺, Na⁺, K⁺.' : '', x('mous') && S.conclusions ? 'Le couteau coupe le sodium : métal mou.' : ''].join(' ');
+    if (VUE === 'alcalino') return [base, x('deux') ? '2 électrons externes.' : '', x('perdent') ? 'Ils les perdent.' : '', x('ions') && S.conclusions ? 'Ions Be²⁺, Mg²⁺, Ca²⁺.' : ''].join(' ');
+    if (VUE === 'halogenes') return [base, x('sept') ? '7 électrons externes.' : '', x('gagnent') ? 'Ils gagnent 1 électron.' : '', x('ions') ? 'Ions F⁻, Cl⁻, Br⁻.' : '', x('molecules') && S.conclusions ? 'Molécules F₂, Cl₂, Br₂.' : ''].join(' ');
+    return [base, x('saturee') ? 'Couche externe saturée.' : '', x('rebond') ? 'Un atome qui s’approche rebondit.' : '', x('stables') && S.conclusions ? 'Grande stabilité.' : ''].join(' ');
+  },
+  texte: 'Une famille = les éléments d’un même groupe, aux propriétés chimiques semblables : alcalins (groupe I sauf H, ions X⁺, métaux mous), alcalino-terreux (groupe II, ions X²⁺), halogènes (groupe VII, ions X⁻, molécules X₂), gaz rares (groupe VIII, couche externe saturée, très stables).',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

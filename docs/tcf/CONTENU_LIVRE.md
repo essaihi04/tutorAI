@@ -73,6 +73,48 @@ Situation problème : toute la matière est faite d'atomes liés les uns aux aut
    pleine = saturée ; la répartition = structure électronique. **Méthode** (application 3) : compter les électrons, puis
    remplir : ¹⁶₈O → (K)²(L)⁶ ; ³⁵₁₇Cl → (K)²(L)⁸(M)⁷.
 
+## Chimie — chapitre 17 « Classification périodique des éléments chimiques » (cours `tc_chim_classification`, livre p. 128-131)
+
+Ajouté le 18/12/2026 d'après le livre complet envoyé par l'utilisateur (`Livre complet - TCSF.pdf`, Pr. AANIBA). Chapitre
+qui suit « Modèle de l'atome » : ses prérequis (Z, électrons de l'atome neutre, couches K, L, M, structure électronique,
+couche externe, couche saturée, ions monoatomiques) sont dans `tc_chim_atome` et se rappellent de zéro.
+
+Situation problème : au début du XIXᵉ siècle, les éléments connus deviennent de plus en plus nombreux ; les savants
+cherchent à les classer et à les regrouper. Comment sont-ils regroupés ? À quoi sert la classification ?
+
+1. **Classification de Mendeleïev** (le livre dit « 1860 » ; le tableau est publié en 1869 : dire « vers 1869 » ou ne
+   pas donner d'année exacte). Dimitri Mendeleïev, chimiste russe, range les 63 éléments connus selon deux critères :
+   masses atomiques croissantes ; une même colonne = des propriétés chimiques semblables. Il laisse des cases avec un
+   point d'interrogation pour des éléments encore inconnus, et prévoit leurs propriétés ; on les découvre plus tard avec
+   les propriétés prévues, par exemple le germanium (1886).
+2. **Classification actuelle** : 7 lignes = **périodes**, 18 colonnes = **groupes**. Critères :
+   - éléments rangés par **numéro atomique Z croissant** ;
+   - une période = les atomes qui ont **le même nombre de couches occupées** ; ce nombre = numéro de la période
+     (1ʳᵉ : K ; 2ᵉ : L ; 3ᵉ : M) ;
+   - un groupe = les atomes qui ont **le même nombre d'électrons sur la couche externe** ; ce nombre = numéro du groupe
+     (I : 1 électron externe, II : 2, …) ; exception : l'hélium (2 électrons, couche K saturée) est placé avec les gaz
+     rares, en colonne VIII.
+   - Exemple : ₆C → (K)²(L)⁴ → 2 couches = 2ᵉ période ; 4 électrons externes = groupe IV.
+3. **Tableau simplifié des 18 premiers éléments** (3 périodes × 8 groupes I à VIII) avec la structure de chacun :
+   période 1 : ₁H (K)¹, ₂He (K)² ; période 2 : ₃Li, ₄Be, ₅B, ₆C, ₇N, ₈O, ₉F, ₁₀Ne, de (K)²(L)¹ à (K)²(L)⁸ ;
+   période 3 : ₁₁Na, ₁₂Mg, ₁₃Al, ₁₄Si, ₁₅P, ₁₆S, ₁₇Cl, ₁₈Ar, de (K)²(L)⁸(M)¹ à (K)²(L)⁸(M)⁸.
+4. **Familles chimiques** : famille = les éléments d'un même groupe ; ils ont des propriétés chimiques semblables.
+   - Métaux **alcalins** : groupe I sauf l'hydrogène (Li, Na, K…) ; 1 électron externe ; ions Li⁺, Na⁺, K⁺ ; métaux mous.
+   - Métaux **alcalino-terreux** : groupe **II** (coquille du livre : « groupe I ») (Be, Mg, Ca…) ; 2 électrons externes ;
+     ions Be²⁺, Mg²⁺, Ca²⁺.
+   - **Halogènes** : groupe VII (F, Cl, Br…) ; 7 électrons externes ; ions F⁻, Cl⁻, Br⁻ ; molécules diatomiques F₂, Cl₂, Br₂.
+   - **Gaz rares** : groupe VIII (He, Ne, Ar…) ; couche externe saturée → grande stabilité, ils ne réagissent pas.
+5. **Autres utilisations** :
+   - prévoir les réactions des éléments d'un même groupe : 4Li + O₂ → 2Li₂O ; 4Na + O₂ → 2Na₂O ; 4K + O₂ → 2K₂O ;
+   - prévoir la formule des ions monoatomiques d'un même groupe ;
+   - prévoir la formule des molécules : C + 4 H → CH₄, et Si (même groupe IV) + 4 H → SiH₄.
+6. **Méthode (application du livre)** : la couche externe d'un atome est (M) et porte 1 électron. Stratégie : nombre de
+   couches = numéro de période ; électrons externes = numéro de groupe ; en déduire la structure. Réponses : couche M →
+   **3ᵉ période** (coquille du livre : « période 2 ») ; 1 électron → groupe I ; structure (K)²(L)⁸(M)¹ ; 11 électrons →
+   Z = 11 → sodium Na ; ion Na⁺ ; famille des alcalins, avec Li et K.
+   À refaire par l'élève sur un autre exemple (ex. couche externe (L) avec 7 électrons → 2ᵉ période, groupe VII,
+   (K)²(L)⁷, Z = 9, fluor F, ion F⁻, halogènes avec Cl et Br).
+
 ## Physique — chapitres « Le mouvement » et « Principe d'inertie » (cours `tc_phys_mouvement_inertie`)
 
 ### Le mouvement

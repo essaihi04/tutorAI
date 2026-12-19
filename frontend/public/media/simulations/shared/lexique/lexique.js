@@ -286,7 +286,9 @@
   /* Rayons à l'échelle 1 (cadre virtuel 760 × 420) : le carbone du glucose fait 12 px, la chaîne a un pas de 28 px. */
   const R = { C: 12, H: 5, O: 9, N: 10, P: 9 };
   const PAS = 28;
-  const COUL_ATOME = { C: C.carbone, H: C.hydrogene, O: C.oxygene, N: C.azote, P: C.phosphore };
+  const COUL_ATOME = { C: C.carbone, H: C.hydrogene, O: C.oxygene, N: C.azote, P: C.phosphore,
+    // (18/12/2026, classification périodique) billes des molécules de Tronc Commun : teintes usuelles des modèles moléculaires
+    Si: [214, 170, 120], F: [200, 240, 150], Cl: [130, 215, 90], Br: [160, 60, 40], Li: [190, 140, 240], Na: [170, 130, 240], K: [150, 110, 225] };
   /** Un atome en bille peinte : 'C' jaune, 'H' blanc, 'O' rouge, 'N' bleu, 'P' orange. */
   function atome(ctx, x, y, el = 'C', o = {}) {
     const r = (o.r ?? R[el] ?? 8) * (o.echelle ?? 1);
@@ -880,6 +882,72 @@
   /** Le carbamate (insecticide) : une bille rouge, plus grosse que l'acétate, qui se loge dans le site actif et y reste. */
   const carbamate = (ctx, x, y, o = {}) => bille(ctx, x, y, 10 * (o.echelle ?? 1), ACHE.carbamate, { alpha: o.alpha ?? 1 });
 
+
+  /* ───────────────────────── Le tableau périodique : la case d'un élément (18 décembre 2026) ───────────────────────── */
+  /* Fiche : docs/lexique-visuel/case-element.md. Premier cours : chimie Tronc Commun « Classification périodique des
+   * éléments chimiques » (chimie/tc_classification-tableau/). Une case = une tuile claire peinte (dégradé, ombre, reflet),
+   * teintée par la FAMILLE de l'élément ; Z en haut à gauche (rose : Z compte les protons) ; le symbole au centre, gros,
+   * en encre sombre ; le nom (et la structure électronique) en petit dessous. Une case vide est un cadre pointillé ; une
+   * case « ? » (élément encore inconnu de Mendeleïev) est une tuile grise marquée d'un grand « ? ». */
+  const FAMILLES = {
+    alcalins: { nom: 'métaux alcalins', teinte: [251, 160, 120] },
+    alcalino: { nom: 'métaux alcalino-terreux', teinte: [250, 214, 120] },
+    halogenes: { nom: 'halogènes', teinte: [168, 230, 140] },
+    gazrares: { nom: 'gaz rares', teinte: [196, 176, 250] },
+    hydrogene: { nom: 'hydrogène', teinte: [226, 232, 240] },
+    autres: { nom: '', teinte: [176, 214, 236] },
+    papier: { nom: '', teinte: [240, 228, 200] },   // la carte de Mendeleïev (avant la classification)
+  };
+  /** La famille d'un élément (Z ≤ 20, et le brome) : clé de FAMILLES. */
+  function familleDe(Z) {
+    if (Z === 1) return 'hydrogene';
+    if ([3, 11, 19, 37, 55].includes(Z)) return 'alcalins';
+    if ([4, 12, 20, 38, 56].includes(Z)) return 'alcalino';
+    if ([9, 17, 35, 53].includes(Z)) return 'halogenes';
+    if ([2, 10, 18, 36, 54].includes(Z)) return 'gazrares';
+    return 'autres';
+  }
+  /**
+   * La CASE d'un élément dans le tableau périodique, rectangle (x, y, w, h).
+   * o : Z, sym, nom, struct (« (K)²(L)¹ »), famille (clé de FAMILLES ; défaut : familleDe(Z) ; 'neutre' : teinte neutre),
+   * alpha, vive (lueur jaune : la case qu'on montre), vide (cadre pointillé seul), inconnu (tuile grise « ? »),
+   * tailleSym, tailleZ, tailleNom (px du cadre virtuel ; défauts proportionnels à la case).
+   * Renvoie { x, y, w, h, cx, cy }.
+   */
+  function caseElement(ctx, x, y, w, h, o = {}) {
+    const a = o.alpha ?? 1, cx = x + w / 2, cy = y + h / 2, r = Math.min(10, w * .14);
+    const geo = { x, y, w, h, cx, cy };
+    if (a <= .01) return geo;
+    const chemin = () => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+    ctx.save(); ctx.globalAlpha *= a;
+    if (o.vide) {
+      ctx.strokeStyle = 'rgba(226,232,240,.45)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; chemin(); ctx.stroke();
+      ctx.restore(); return geo;
+    }
+    const fam = o.inconnu ? null : (o.famille === 'neutre' ? FAMILLES.autres : FAMILLES[o.famille || familleDe(o.Z)] || FAMILLES.autres);
+    const base = o.inconnu ? [170, 176, 186] : fam.teinte;
+    if (o.vive) { ctx.save(); ctx.shadowColor = 'rgba(250,204,21,.95)'; ctx.shadowBlur = 22; ctx.fillStyle = 'rgba(250,204,21,.35)'; chemin(); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.38)'; ctx.shadowBlur = 7; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 3;
+    const g = ctx.createLinearGradient(x, y, x + w * .4, y + h);
+    g.addColorStop(0, rgba(base.map(v => Math.min(255, v + 55)), 1)); g.addColorStop(.55, rgba(base, 1)); g.addColorStop(1, rgba(base.map(v => v * .72), 1));
+    ctx.fillStyle = g; chemin(); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = o.vive ? 'rgba(250,204,21,.95)' : rgba(base.map(v => v * .5), .9); ctx.lineWidth = o.vive ? 3 : 1.4; chemin(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, Math.max(4, h * .18), r * .7); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (o.inconnu) {
+      ctx.fillStyle = '#1f2937'; ctx.font = `700 ${o.tailleSym || Math.round(Math.min(w, h) * .62)}px ${POLICE}`; ctx.fillText('?', cx, cy + 2);
+      ctx.restore(); return geo;
+    }
+    const tS = o.tailleSym || Math.round(Math.min(w * .5, h * .42)), tZ = o.tailleZ || Math.max(10, Math.round(Math.min(w, h) * .22));
+    const bas = [o.nom, o.struct].filter(Boolean), tN = o.tailleNom || Math.max(9, Math.round(Math.min(w * .17, h * .15)));
+    const yS = bas.length ? y + h * (bas.length > 1 ? .44 : .5) : cy + h * .06;
+    if (o.Z != null) { ctx.fillStyle = '#9d174d'; ctx.font = `700 ${tZ}px ${POLICE}`; ctx.textAlign = 'left'; ctx.fillText(String(o.Z), x + w * .08, y + tZ * .62 + 3); ctx.textAlign = 'center'; }
+    if (o.sym) { ctx.fillStyle = ENCRE; ctx.font = `700 ${tS}px ${POLICE}`; ctx.fillText(o.sym, cx, yS); }
+    bas.forEach((s, i) => { ctx.fillStyle = '#1e293b'; ctx.font = `700 ${tN}px ${POLICE}`; ctx.fillText(s, cx, Math.min(y + h - tN * .7, yS + tS * .55 + tN * (.75 + i * 1.08)), w - 6); });
+    ctx.restore();
+    return geo;
+  }
+
   window.Lexique = {
     version: '2026-11-25', T, C, R, PAS, POLICE, ENCRE, graine, rgba,
     // peinture de base
@@ -892,6 +960,8 @@
     // l'atome (25 novembre 2026) : noyau, nuage, couches K L M, ions
     COUCHES, CAPACITE, nucleons, allume, noyau, nuage, placesNuage, couche, placesCouche, placeVide, repartition, atomeModele, charge,
     atp, pi, nad, fad, coa,
+    // (18/12/2026) le tableau périodique : la case d'un élément, les familles
+    FAMILLES, familleDe, caseElement,
     // (05/12/2026) les êtres vivants de la vie réelle
     personne,
     // (11/12/2026) le moustique Culex ; l'acétylcholinestérase, l'acétylcholine, le carbamate

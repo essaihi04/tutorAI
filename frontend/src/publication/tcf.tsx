@@ -47,6 +47,7 @@ const MATIERES = [
   { cle: 'chimie', nom: 'Chimie', couleur: '#c2571a', matiere: 'chimie', cours: [
     { id: 'tc_chim_synthese', titre: 'Synthèse d’une espèce chimique', sous: 'Chimie de synthèse, réactifs et produits, chauffage à reflux, synthèse du savon, identification par CCM' },
     { id: 'tc_chim_atome', titre: 'Modèle de l’atome', sous: 'Histoire du modèle, électrons et noyau, écriture du noyau, masse et taille, isotopes, ions, élément, couches K, L, M' },
+    { id: 'tc_chim_classification', titre: 'Classification périodique des éléments', sous: 'Mendeleïev, tableau actuel, période et groupe, place d’un élément, familles chimiques, prévoir avec le tableau' },
   ] },
   { cle: 'physique', nom: 'Physique', couleur: '#2a78d6', matiere: 'physique', cours: [
     { id: 'tc_phys_mouvement_inertie', titre: 'Le mouvement et le principe d’inertie', sous: 'Référentiel, repères, trajectoire, vitesses, mouvement rectiligne uniforme et circulaire uniforme, centre d’inertie, principe d’inertie, centre de masse' },

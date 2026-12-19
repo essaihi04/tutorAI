@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rappels sur l’atome — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/tc_classification-tableau/classif.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Rappels sur l’atome : l’atome de sodium, ses onze protons et ses onze électrons comptés ; ses électrons rangés sur les couches K, L et M ; l’ion sodium et l’ion chlorure"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/tc_atome-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/tc_classification-tableau/commun.js"></script>
+<script>
+/*
+ * Rappels du cours « Classification périodique » (diapos cl_r1 à cl_r3). Vues (?vue=) :
+ *  atome  : l’atome de sodium ²³₁₁Na : les 11 protons s’allument et se comptent, puis les 11 électrons ; atome neutre :
+ *           nombre d’électrons = Z. Moments : notation, protons, electrons, neutre.
+ *  couches: les couches K (2), L (8), M (8) ; les 11 électrons du sodium tombent dans K, puis L, puis M ; K et L
+ *           saturées ; (K)²(L)⁸(M)¹ ; couche externe M. Moments : couches, k, l, m, structure, externe.
+ *  ions   : le sodium perd son électron externe → Na⁺ (cation) ; le chlore en gagne un → Cl⁻ (anion) ; les deux ions ont
+ *           une couche externe saturée. Moments : na, perd, cation, cl, gagne, anion, sature.
+ * set_parameters {conclusions: false} : la règle (ou la structure) écrite reste cachée.
+ */
+const A = window.Atome, K = window.Classif, { P, compte, dureeCompte, avant } = A;
+const VUE = A.param('vue', 'atome');
+const MOMENTS = (() => {
+  if (VUE === 'atome') { const m = { notation: 1.5 }; m.protons = m.notation + 1 + dureeCompte(11); m.electrons = m.protons + 1 + dureeCompte(11); m.neutre = m.electrons + 2; return m; }
+  if (VUE === 'couches') { const m = { couches: 2.5 }; const t0 = m.couches + .5, dt = .32; m.k = t0 + 2 * dt + .4; m.l = t0 + 10 * dt + .4; m.m = t0 + 11 * dt + .5; m.structure = m.m + 2; m.externe = m.structure + 2.5; return m; }
+  return { na: 1.5, perd: 4, cation: 5.5, cl: 8, gagne: 10.5, anion: 12, sature: 14 };
+})();
+const FIN = Object.values(MOMENTS).reduce((a, b) => Math.max(a, b), 0) + 1.5;
+const T0C = VUE === 'couches' ? MOMENTS.couches + .5 : 0;
+
+function dessinerAtome(c, S, sc) {
+  const L = sc.L, pt = sc.petit, M = MOMENTS, cx = L * (pt ? .27 : .28), cy = 222, R = pt ? 172 : 168;
+  const kp = compte(S, M, 'protons', 11, dureeCompte(11)), ke = compte(S, M, 'electrons', 11, dureeCompte(11));
+  const avantP = S.t > 0 && S.t < M.protons - dureeCompte(11), enP = S.t > 0 && !S.a('protons') && !avantP;
+  const enE = S.t > 0 && S.a('protons') && !S.a('electrons') && S.t > M.electrons - dureeCompte(11);
+  c.direct(() => {
+    const g = c.ctx, t = S.t;
+    P.atome(g, cx, cy, 11, 12, { R, rn: pt ? 9 : 8.5, re: pt ? 12 : 11, t: t * .15,
+      compte: enP || (S.a('protons') && !S.a('electrons')) ? { mode: 'p', k: S.a('protons') ? 11 : kp, palir: true } : undefined,
+      litE: enE ? ke : (S.a('electrons') && S.t > 0 ? 11 : 0) });
+  });
+  if (S.t > 0 && !S.a('electrons')) sc.sale = true;
+  c.repere('noyau', cx - 40, cy - 40, 80, 80, 'le noyau : 11 protons');
+  c.repere('atome', cx - R, cy - R, 2 * R, 2 * R, 'l’atome de sodium');
+  const x = L * (pt ? .58 : .6), w = L - x - 14;
+  if (S.t <= 0 || S.a('notation')) { A.notation(c, '23', '11', 'Na', x + 46, pt ? 92 : 96, { taille: pt ? 60 : 58 }); c.repere('notation', x, 30, 160, 90, '²³₁₁Na'); }
+  K.colonne(c, S, sc, x, pt ? 200 : 178, w, [
+    { m: 'protons', t: 'Z = 11 : 11 protons', coul: 'rose' },
+    { m: 'electrons', t: 'atome neutre : 11 électrons', coul: 'cyan' },
+    { m: 'neutre', t: 'nombre d’électrons = Z', coul: 'vert', cadre: true, concl: true },
+  ], { taille: 26, pas: 40, yPetit: 210, tPetit: 30 });
+}
+
+function dessinerCouches(c, S, sc) {
+  const L = sc.L, pt = sc.petit, M = MOMENTS, cx = L * .27, cy = 224, Rs = pt ? [60, 112, 164] : [56, 106, 156];
+  const vis = S.t <= 0 || S.a('couches');
+  const a = vis ? 1 : Math.max(.25, avant(S, 'couches', 1.2));
+  K.atome(c, cx, cy, 11, { Rs, nC: 3, re: 10, S, remplir: { t0: T0C, dt: .32 }, sat: true, extVive: (S.t <= 0 || S.a('externe')) && S.conclusions, alpha: a, tailleLettre: pt ? 28 : 24 });
+  if (S.t > 0 && S.t < M.m + .5) sc.sale = true;
+  ['k', 'l', 'm'].forEach((n, i) => c.repere(n, cx - Rs[i], cy - Rs[i], 2 * Rs[i], 2 * Rs[i], 'la couche ' + K.NOMS[i]));
+  const x = L * .6, w = L - x - 14;
+  K.colonne(c, S, sc, x, 70, w, [
+    { m: 'couches', t: 'K : 2 au plus · L : 8 · M : 8', coul: 'jaune' },
+    { m: 'couches', t: 'On remplit K, puis L, puis M.', coul: 'jaune' },
+    { m: 'k', t: 'K : 2 électrons → saturée', coul: 'blanc' },
+    { m: 'l', t: 'L : 8 électrons → saturée', coul: 'blanc' },
+    { m: 'm', t: 'M : 1 électron', coul: 'blanc' },
+    { m: 'structure', t: 'Na : (K)²(L)⁸(M)¹', coul: 'vert', cadre: true, concl: true, taille: 26 },
+    { m: 'externe', t: 'couche externe : M (1 électron)', coul: 'vert', concl: true },
+  ], { taille: 22, pas: 34, yPetit: 200, tPetit: 30 });
+}
+
+function dessinerIons(c, S, sc) {
+  const L = sc.L, pt = sc.petit, M = MOMENTS, cy = pt ? 200 : 186, R = pt ? 122 : 112;
+  const cxA = L * .25, cxB = L * .7;
+  // le sodium : perd son électron externe
+  if (S.t <= 0 || S.a('na') || avant(S, 'na', 1) > 0) {
+    const perdu = S.t <= 0 || S.a('cation');
+    const u = S.t <= 0 ? 1 : avant(S, 'perd', 2.2);
+    K.atome(c, cxA, cy, 11, { R, nC: 3, re: 9, ne: perdu ? 10 : 11, part: perdu ? 0 : u, sat: (S.t <= 0 || S.a('sature')) && S.conclusions, extVive: false,
+      charge: perdu ? 1 : 0, chargeAlpha: S.t <= 0 ? 1 : avant(S, 'cation', .8), alpha: S.t <= 0 ? 1 : Math.max(.2, avant(S, 'na', 1)), tailleLettre: pt ? 26 : 20 });
+    c.repere('na', cxA - R, cy - R, 2 * R, 2 * R, 'l’atome de sodium');
+    if (S.t > 0 && S.t < M.cation + 1) sc.sale = true;
+  }
+  if (S.t <= 0 || S.a('cl') || avant(S, 'cl', 1) > 0) {
+    const gagne = S.t <= 0 || S.a('anion');
+    const u = S.t <= 0 ? 1 : avant(S, 'gagne', 2.2);
+    K.atome(c, cxB, cy, 17, { R, nC: 3, re: 9, ne: gagne ? 18 : 17, arrive: gagne ? null : (S.a('cl') ? u : 0), sat: (S.t <= 0 || S.a('sature')) && S.conclusions,
+      charge: gagne ? -1 : 0, chargeAlpha: S.t <= 0 ? 1 : avant(S, 'anion', .8), alpha: S.t <= 0 ? 1 : Math.max(.2, avant(S, 'cl', 1)), tailleLettre: pt ? 26 : 20 });
+    c.repere('cl', cxB - R, cy - R, 2 * R, 2 * R, 'l’atome de chlore');
+    if (S.t > 0 && S.t < M.anion + 1) sc.sale = true;
+  }
+  const yT = pt ? 380 : 345, t = pt ? 28 : 24;
+  const ecr = (nom, txt, x, y, coul) => { if ((S.t <= 0 || S.a(nom)) && (S.ecrit(c, nom) || S.t <= 0)) c.texte(txt, x, y, { couleur: coul, taille: t, gras: true, align: 'center', max: L * .44 }); };
+  c.repere('cation_txt', cxA - 120, yT - 26, 240, 70, 'Na⁺ : cation'); c.repere('anion_txt', cxB - 120, yT - 26, 240, 70, 'Cl⁻ : anion');
+  if (pt) {
+    const der = S.t <= 0 ? 'sature' : ['sature', 'anion', 'cation'].find(n => S.a(n));
+    if (der === 'cation') ecr('cation', 'Na perd 1 électron → Na⁺ : cation', L / 2, yT, 'rose');
+    else if (der === 'anion') ecr('anion', 'Cl gagne 1 électron → Cl⁻ : anion', L / 2, yT, 'cyan');
+    else if (der === 'sature' && S.conclusions) ecr('sature', 'couche externe saturée', L / 2, yT, 'vert');
+    return;
+  }
+  ecr('cation', 'Na perd 1 électron', cxA, yT, 'blanc'); ecr('cation', '→ Na⁺ : un cation', cxA, yT + 36, 'rose');
+  ecr('anion', 'Cl gagne 1 électron', cxB, yT, 'blanc'); ecr('anion', '→ Cl⁻ : un anion', cxB, yT + 36, 'cyan');
+  if ((S.t <= 0 || S.a('sature')) && S.conclusions && (S.ecrit(c, 'sature') || S.t <= 0)) c.texte('couches externes saturées', L * .475, 26, { couleur: 'vert', taille: 22, gras: true, align: 'center' });
+}
+
+const S = A.sim({
+  id: 'tc_classification_rappel_' + VUE, titre: 'Rappels sur l’atome', vue: VUE, moments: MOMENTS, fin: FIN, graine: 61,
+  motifs: { notation: 'le sodium', protons: 'les protons comptés', electrons: 'les électrons comptés', neutre: 'atome neutre', couches: 'les couches', k: 'la couche K', l: 'la couche L', m: 'la couche M', structure: 'la structure électronique', externe: 'la couche externe', na: 'l’atome de sodium', perd: 'il perd un électron', cation: 'Na⁺', cl: 'l’atome de chlore', gagne: 'il gagne un électron', anion: 'Cl⁻', sature: 'couches saturées' },
+  dessiner: (c, S, sc) => ({ atome: dessinerAtome, couches: dessinerCouches, ions: dessinerIons }[VUE] || dessinerAtome)(c, S, sc),
+  ceQuiSeVoit: S => {
+    const a = n => S.t <= 0 || S.a(n);
+    if (VUE === 'atome') return ['L’atome de sodium, Z = 11.', a('protons') ? '11 protons comptés.' : '', a('electrons') ? '11 électrons comptés.' : '', a('neutre') && S.conclusions ? 'Atome neutre : nombre d’électrons = Z.' : ''].join(' ');
+    if (VUE === 'couches') return ['Couches K, L, M.', a('k') ? 'K : 2, saturée.' : '', a('l') ? 'L : 8, saturée.' : '', a('m') ? 'M : 1.' : '', a('structure') && S.conclusions ? 'Na : (K)²(L)⁸(M)¹.' : '', a('externe') && S.conclusions ? 'Couche externe : M.' : ''].join(' ');
+    return [a('cation') ? 'Na a perdu un électron : Na⁺ (cation).' : (a('na') ? 'L’atome de sodium.' : ''), a('anion') ? 'Cl a gagné un électron : Cl⁻ (anion).' : (a('cl') ? 'L’atome de chlore.' : ''), a('sature') && S.conclusions ? 'Les deux ions ont une couche externe saturée.' : ''].join(' ');
+  },
+  texte: 'Rappels : un atome de numéro atomique Z a Z protons et, neutre, Z électrons ; les électrons se rangent sur les couches K (2), L (8), M (8), remplies dans l’ordre ; un cation a perdu des électrons, un anion en a gagné.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

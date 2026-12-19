@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La classification actuelle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/tc_classification-tableau/classif.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le tableau périodique actuel : 7 périodes et 18 groupes ; les 18 premiers éléments rangés par numéro atomique croissant ; le nombre de couches donne la période, le nombre d’électrons externes donne le groupe ; l’exemple du carbone et le cas de l’hélium"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/tc_atome-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/tc_classification-tableau/commun.js"></script>
+<script>
+/*
+ * La classification actuelle (diapos cl_a1 à cl_a7). Vues (?vue=) :
+ *  grille    : le tableau actuel dessiné case par case ; les 7 lignes s’allument et se comptent (les périodes), puis les
+ *              18 colonnes (les groupes) ; les numéros Z se posent dans l’ordre croissant ; les 3 premières lignes et
+ *              les 8 groupes I … VIII du tableau simplifié. Moments : tableau, periodes, groupes, z, simplifie.
+ *  remplir   : les 18 premiers éléments tombent un à un dans leur case, par Z croissant. Moments : h, he, li, ne, na, ar.
+ *  periode   : H, Li, Na : leurs couches s’allument et se comptent ; la ligne du même numéro s’allume.
+ *              Moments : h, li, na, regle.
+ *  groupe    : Li, Na, Cl : leurs électrons externes s’allument et se comptent ; la colonne du même numéro s’allume.
+ *              Moments : li, na, cl, regle.
+ *  carbone   : ₆C : 6 électrons remplissent K puis L ; (K)²(L)⁴ ; 2 couches → période 2 ; 4 externes → groupe IV ; la
+ *              case du carbone. Moments : compte, k, l, structure, periode, groupe, case.
+ *  helium    : ₂He : (K)² ; 2 électrons externes (le piège : pas le groupe II) ; couche K saturée, comme Ne et Ar ; sa
+ *              place en colonne VIII. Moments : structure, deux, saturee, gazrares, place.
+ *  simplifie : le tableau des 18 premiers éléments ; lignes = couches K / K L / K L M ; colonnes = électrons externes ;
+ *              les familles en couleur. Moments : tableau, lignes, colonnes, familles.
+ * set_parameters {conclusions: false} : la règle écrite reste cachée.
+ */
+const A = window.Atome, K = window.Classif, { lueur, compte, dureeCompte, avant } = A;
+const VUE = A.param('vue', 'grille');
+const DT_FILL = .45;
+const MOMENTS = (() => {
+  switch (VUE) {
+    case 'grille': { const m = { tableau: 2.5 }; m.periodes = m.tableau + .8 + dureeCompte(7); m.groupes = m.periodes + .8 + dureeCompte(18); m.z = m.groupes + 4; m.simplifie = m.z + 3; return m; }
+    case 'remplir': return { h: 1.5, he: 3, li: 4.5, ne: 8.5, na: 10, ar: 14 };
+    case 'periode': return { h: 2.5, li: 5.5, na: 8.5, regle: 11 };
+    case 'groupe': return { li: 2.5, na: 5.5, cl: 9.5, regle: 12 };
+    case 'carbone': { const m = { compte: 1.5 }; const t0 = m.compte + .4; m.k = t0 + DT_FILL + .8; m.l = t0 + 5 * DT_FILL + .8; m.structure = m.l + 2; m.periode = m.structure + 2.5; m.groupe = m.periode + 2.5 + dureeCompte(4) * 0; m.case = m.groupe + 2.5; return m; }
+    case 'helium': return { structure: 1.5, deux: 4, saturee: 7, gazrares: 10, place: 13 };
+    default: { const m = { tableau: 3 }; m.lignes = m.tableau + 3.5; m.colonnes = m.lignes + 3.5; m.familles = m.colonnes + 3; return m; }
+  }
+})();
+const FIN = Object.values(MOMENTS).reduce((a, b) => Math.max(a, b), 0) + 1.5;
+const a = (S, n) => S.t <= 0 || S.a(n);
+const NEUTRE = { famille: 'neutre' };
+
+/* ── la grille du haut (grand tableau) ou plein cadre (téléphone) ── */
+function grilleHaut(sc, bas = 0) {
+  if (sc.petit) return K.geoGrille(14, 6, sc.L - 28, 410 - bas, { lw: 40, hh: 40 });
+  const w = Math.min(sc.L - 30, 700); return K.geoGrille((sc.L - w) / 2, 4, w, 206, { lw: 38, hh: 30 });
+}
+/* l’atome du bas (grand tableau) ou plein panneau (téléphone) */
+function placeAtome(sc) {
+  if (sc.petit) return { cx: sc.L * .25, cy: 214, Rs: [56, 104, 152], re: 11, xT: sc.L * .52, yT: 150 };
+  return { cx: sc.L * .19, cy: 316, Rs: [26, 50, 74], re: 7, xT: sc.L * .4, yT: 254 };
+}
+/* les 18 tuiles, pâles (sauf `sauf`), toutes celles dont Z ≤ zMax */
+function tuilesPales(c, G, zMax = 18, o = {}) {
+  for (let Z = 1; Z <= zMax; Z++) if (!(o.sauf || []).includes(Z)) K.tuile(c, G, Z, { ...NEUTRE, alpha: o.alpha ?? .32, sansZ: o.sansZ });
+}
+
+/* ── grille : le tableau actuel 7 × 18 ── */
+const EXISTE = (p, g) => p === 1 ? (g === 1 || g === 18) : (p <= 3 ? (g <= 2 || g >= 13) : true);
+const CASES = []; for (let p = 1; p <= 7; p++) for (let g = 1; g <= 18; g++) if (EXISTE(p, g)) CASES.push([p, g]);
+const ZDE = (() => { const z = {}; let n = 0; CASES.forEach(([p, g]) => { if (p <= 3) z[p + ',' + g] = ++n; }); return z; })();
+function dessinerGrille(c, S, sc) {
+  const L = sc.L, pt = sc.petit, M = MOMENTS;
+  const w = pt ? L - 30 : Math.min(L - 40, 720), x0 = (L - w) / 2 + 30, y0 = pt ? 36 : 30, cw = (w - 30) / 18, ch = pt ? 44 : 34;
+  const cell = (p, g) => ({ x: x0 + (g - 1) * cw, y: y0 + (p - 1) * ch, w: cw, h: ch });
+  const nVus = S.t <= 0 ? CASES.length : Math.floor(CASES.length * avant(S, 'tableau', 2.2));
+  const simp = S.t <= 0 ? 1 : avant(S, 'simplifie', 1.2);
+  const kP = compte(S, M, 'periodes', 7, dureeCompte(7)), kG = compte(S, M, 'groupes', 18, dureeCompte(18));
+  const enP = S.t > 0 && S.t > M.periodes - dureeCompte(7) && !S.a('groupes') && S.t < M.periodes + 1.6;
+  const enG = S.t > 0 && S.t > M.groupes - dureeCompte(18) && S.t < M.groupes + 1.6;
+  // les lignes allumées (comptées) puis les colonnes
+  if (enP) for (let p = 1; p <= kP; p++) { const q = cell(p, 1); lueur(c, q.x - 2, q.y + 2, 18 * cw + 4, ch - 4, { vive: p === kP, numero: p, nx: x0 - 16, ny: q.y + ch * .68, taille: pt ? 26 : 22 }); }
+  if (enG) for (let g = 1; g <= kG; g++) { const q = cell(1, g); lueur(c, q.x + 1, y0 + 2, cw - 2, 7 * ch - 4, { vive: g === kG, numero: g, nx: q.x + cw / 2, ny: y0 - 8, taille: pt ? 22 : 18 }); }
+  c.direct(() => {
+    const g = c.ctx;
+    CASES.slice(0, nVus).forEach(([p, gg]) => {
+      const q = cell(p, gg), dans = p <= 3 && (gg <= 2 || gg >= 13);
+      const al = simp > 0 && !dans ? 1 - .75 * simp : 1;
+      window.Lexique.caseElement(g, q.x + 1.5, q.y + 1.5, q.w - 3, q.h - 3, { famille: dans && simp > 0 ? 'neutre' : 'papier', alpha: .55 * al + (dans && simp > 0 ? .45 * simp : 0) });
+    });
+  });
+  if (S.t > 0 && S.t < M.simplifie + 1.4) sc.sale = true;
+  // les numéros Z, par ordre croissant, dans les 18 premières cases
+  const kz = S.t <= 0 || S.a('z') ? 18 : (S.t > M.z - 2.6 ? Math.max(1, Math.min(18, Math.floor((S.t - (M.z - 2.6)) / 2.6 * 18 + 1))) : 0);
+  Object.entries(ZDE).forEach(([k, z]) => { if (z > kz) return; const [p, gg] = k.split(',').map(Number), q = cell(p, gg); c.texte(String(z), q.x + q.w / 2, q.y + q.h * .7, { couleur: 'rose', taille: pt ? 20 : 17, gras: true, align: 'center', duree: .01 }); });
+  // les groupes I … VIII du tableau simplifié
+  if (simp > 0) [1, 2, 13, 14, 15, 16, 17, 18].forEach((gg, i) => { const q = cell(1, gg); c.texte(K.ROM[i], q.x + q.w / 2, y0 - 8, { couleur: 'jaune', taille: pt ? 22 : 18, gras: true, align: 'center', duree: .05 }); });
+  c.repere('grille', x0, y0, 18 * cw, 7 * ch, 'le tableau périodique');
+  for (let p = 1; p <= 7; p++) c.repere('periode_' + p, x0 - 24, y0 + (p - 1) * ch, 18 * cw + 24, ch, 'la période ' + p);
+  // le texte, sous le tableau
+  const yT = y0 + 7 * ch + (pt ? 40 : 30);
+  K.colonne(c, S, sc, 30, yT, L - 60, [
+    { m: 'periodes', t: '7 lignes : les périodes', coul: 'jaune' },
+    { m: 'groupes', t: '18 colonnes : les groupes', coul: 'jaune' },
+    { m: 'z', t: 'Les éléments sont rangés par Z croissant.', tp: 'rangés par Z croissant', coul: 'vert', concl: true },
+    { m: 'simplifie', t: 'Les 18 premiers : 3 périodes et 8 groupes (I à VIII)', tp: '3 périodes, 8 groupes', coul: 'blanc' },
+  ], { taille: 21, pas: 30, yPetit: yT, tPetit: 28 });
+}
+
+/* ── remplir : les 18 premiers, un à un ── */
+const TOMBE = (() => {   // instant d’arrivée de chaque Z (s de scène)
+  const M = MOMENTS, t = {}; if (VUE !== 'remplir') return t;
+  t[1] = M.h; t[2] = M.he;
+  for (let z = 3; z <= 10; z++) t[z] = M.li + (M.ne - M.li) * (z - 3) / 7;
+  for (let z = 11; z <= 18; z++) t[z] = M.na + (M.ar - M.na) * (z - 11) / 7;
+  return t;
+})();
+function dessinerRemplir(c, S, sc) {
+  const pt = sc.petit, G = pt ? K.geoGrille(14, 6, sc.L - 28, 360, { lw: 40, hh: 40 }) : K.geoGrille(Math.max(15, (sc.L - 720) / 2), 6, Math.min(sc.L - 30, 720), 330, { lw: 40, hh: 36 });
+  K.grille(c, S, G, { taille: pt ? 26 : 22 });
+  let dernier = 0;
+  for (let Z = 1; Z <= 18; Z++) {
+    const ta = TOMBE[Z], u = S.t <= 0 ? 1 : Math.max(0, Math.min(1, (S.t - (ta - .55)) / .55 + 1e-6));
+    if (u <= 0) continue; dernier = Z;
+    const suivant = TOMBE[Z + 1], vive = S.t > 0 && u >= 1 && !(suivant != null && S.t >= suivant - .55);
+    K.tuile(c, G, Z, { ...NEUTRE, dy: -(1 - A.doux(u)) * 60, alpha: Math.min(1, u * 1.8), vive });
+  }
+  if (S.t > 0 && S.t < MOMENTS.ar + 1) sc.sale = true;
+  ['h', 'he', 'li', 'ne', 'na', 'ar'].forEach(m => { const Z = { h: 1, he: 2, li: 3, ne: 10, na: 11, ar: 18 }[m], pl = K.place(Z), q = G.cell(pl.p, pl.g); c.repere(m, q.x, q.y, q.w, q.h, K.EL[Z][1]); });
+  const yT = G.y + G.h + (pt ? 34 : 50);
+  const txt = dernier ? `Z = ${dernier} : ${K.EL[dernier][1]}` : '';
+  if (txt && (S.t > 0 || true)) c.texte(S.t <= 0 ? 'Z croissant : 1, 2, 3 … 18' : txt, sc.L / 2, yT, { couleur: 'blanc', taille: pt ? 28 : 24, gras: true, align: 'center', duree: .01 });
+  c.repere('ordre', sc.L / 2 - 200, yT - 26, 400, 36, 'Z croissant');
+}
+
+/* ── periode / groupe ── */
+const ETAPES = { periode: [['h', 1], ['li', 3], ['na', 11]], groupe: [['li', 3], ['na', 11], ['cl', 17]] };
+function etapeCourante(S) { const e = ETAPES[VUE]; let cur = e[0]; e.forEach(x => { if (S.t > MOMENTS[x[0]] - 2.4 || S.t <= 0) cur = x; }); return cur; }
+function dessinerPeriodeGroupe(c, S, sc) {
+  const pt = sc.petit, M = MOMENTS, P = VUE === 'periode', [nom, Z] = etapeCourante(S), r = K.rep(Z), pl = K.place(Z);
+  const regle = a(S, 'regle');
+  const panneauGrille = pt && regle;
+  const lit = ETAPES[VUE].filter(([m]) => a(S, m)).map(([m, z]) => K.place(z)[P ? 'p' : 'g']);
+  if (!pt || panneauGrille) {
+    const G = grilleHaut(sc, pt ? 90 : 0);
+    tuilesPales(c, G, 18, { alpha: .25 });
+    K.grille(c, S, G, { taille: pt ? 26 : 20, vides: false, colonneVive: P ? null : lit });
+    if (P) lit.forEach(p => { const q = G.ligne(p); lueur(c, q.x - G.lw + 2, q.y + 2, q.w + G.lw - 2, q.h - 4, { vive: p === pl.p }); });
+    ETAPES[VUE].filter(([m]) => a(S, m)).forEach(([m, z]) => K.tuile(c, G, z, { ...NEUTRE, vive: !regle && z === Z }));
+    if (panneauGrille) {
+      if (S.conclusions && (S.ecrit(c, 'regle') || S.t <= 0)) {
+        const t = P ? 'couches = numéro de la période' : 'électrons externes = numéro du groupe';
+        c.rect(30, 352, sc.L - 60, 50, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 1.8, duree: .15 });
+        c.texte(t, sc.L / 2, 386, { couleur: 'vert', taille: 28, gras: true, align: 'center', max: sc.L - 80 });
+      }
+      c.repere('regle_txt', 30, 352, sc.L - 60, 50, 'la règle');
+      return;
+    }
+  }
+  // l’atome de l’étape : couches comptées (période) ou électrons externes comptés (groupe)
+  const PA = placeAtome(sc), m0 = M[nom];
+  const d = P ? dureeCompte(r.length) : dureeCompte(r[r.length - 1]);
+  const k = S.t <= 0 || S.t >= m0 ? (P ? r.length : r[r.length - 1]) : Math.max(0, Math.min(P ? r.length : r[r.length - 1], Math.floor((S.t - (m0 - d)) / d * (P ? r.length : r[r.length - 1]) + 1e-6)));
+  const apparu = S.t <= 0 ? 1 : Math.min(1, Math.max(.15, (S.t - (m0 - 2.4)) / .6));
+  K.atome(c, PA.cx, PA.cy, Z, { Rs: PA.Rs.slice(0, r.length), nC: r.length, re: PA.re, couchesLit: P ? k : 0, extLit: P ? 0 : k, extVive: !P && k > 0, alpha: apparu, tailleNum: pt ? 28 : 18, tailleLettre: pt ? 26 : 16, lettres: !P });
+  if (S.t > 0 && S.t < M.regle + .3) sc.sale = true;
+  c.repere('atome', PA.cx - PA.Rs[r.length - 1], PA.cy - PA.Rs[r.length - 1], 2 * PA.Rs[r.length - 1], 2 * PA.Rs[r.length - 1], 'l’atome de ' + K.EL[Z][1]);
+  const sym = z => K.EL[z][0], lignes = ETAPES[VUE].map(([m, z]) => {
+    const rr = K.rep(z), pz = K.place(z);
+    return P ? { m, t: `${sym(z)} : ${rr.length} couche${rr.length > 1 ? 's' : ''} → période ${pz.p}`, coul: 'blanc' }
+      : { m, t: `${sym(z)} : ${rr[rr.length - 1]} électron${rr[rr.length - 1] > 1 ? 's' : ''} externe${rr[rr.length - 1] > 1 ? 's' : ''} → groupe ${K.ROM[pz.g - 1]}`, tp: `${sym(z)} : ${rr[rr.length - 1]} externe${rr[rr.length - 1] > 1 ? 's' : ''} → groupe ${K.ROM[pz.g - 1]}`, coul: 'blanc' };
+  });
+  lignes.push({ m: 'regle', t: P ? 'nombre de couches = numéro de la période' : 'électrons externes = numéro du groupe', coul: 'vert', cadre: true, concl: true });
+  K.colonne(c, S, sc, PA.xT, PA.yT, sc.L - PA.xT - 14, lignes, { taille: 21, pas: 30, yPetit: PA.yT + 40, tPetit: 28 });
+  if (!pt) c.texte(`${K.EL[Z][0]} (Z = ${Z})`, 12, 244, { couleur: 'jaune', taille: 18, gras: true, duree: .01 });
+  else c.texte(`${K.EL[Z][0]} (Z = ${Z})`, PA.xT, 70, { couleur: 'jaune', taille: 30, gras: true, duree: .01 });
+}
+
+/* ── carbone ── */
+function dessinerCarbone(c, S, sc) {
+  const pt = sc.petit, M = MOMENTS, Z = 6;
+  const panneauGrille = pt && a(S, 'periode');
+  if (!pt || panneauGrille) {
+    const G = grilleHaut(sc, pt ? 80 : 0);
+    tuilesPales(c, G, 18, { alpha: .22, sauf: [6] });
+    K.grille(c, S, G, { taille: pt ? 26 : 20, vides: false, ligneVive: a(S, 'periode') && !a(S, 'case') ? 2 : null, colonneVive: a(S, 'groupe') && !a(S, 'case') ? 4 : null });
+    if (a(S, 'case')) { const u = S.t <= 0 ? 1 : avant(S, 'case', 1); K.tuile(c, G, 6, { ...NEUTRE, vive: true, k: .6 + .4 * u, alpha: u }); }
+    const q = G.cell(2, 4); c.repere('case', q.x, q.y, q.w, q.h, 'la case du carbone');
+    if (panneauGrille) {
+      const t = a(S, 'case') ? 'C : période 2, groupe IV' : a(S, 'groupe') ? '4 électrons externes → groupe IV' : '2 couches → période 2';
+      const nm = a(S, 'case') ? 'case' : a(S, 'groupe') ? 'groupe' : 'periode';
+      if (S.ecrit(c, nm) || S.t <= 0) c.texte(t, sc.L / 2, 386, { couleur: nm === 'case' ? 'vert' : 'blanc', taille: 28, gras: true, align: 'center', max: sc.L - 60 });
+      c.repere(nm + '_txt', 30, 352, sc.L - 60, 50, t);
+      if (S.t > 0 && S.t < M.case + 1) sc.sale = true;
+      return;
+    }
+  }
+  const PA = placeAtome(sc), t0 = M.compte + .4;
+  K.atome(c, PA.cx, PA.cy, Z, { Rs: PA.Rs.slice(0, 2), nC: 2, re: PA.re, S, remplir: { t0, dt: DT_FILL }, sat: false, couchesLit: a(S, 'periode') ? 2 : 0, extLit: a(S, 'groupe') ? compte(S, M, 'groupe', 4, dureeCompte(4)) : (S.t > M.groupe - dureeCompte(4) ? compte(S, M, 'groupe', 4, dureeCompte(4)) : 0), tailleNum: pt ? 28 : 17, tailleLettre: pt ? 26 : 16, lettres: !a(S, 'periode') });
+  if (S.t > 0 && S.t < M.case + 1) sc.sale = true;
+  c.repere('atome', PA.cx - PA.Rs[1], PA.cy - PA.Rs[1], 2 * PA.Rs[1], 2 * PA.Rs[1], 'l’atome de carbone');
+  c.repere('k', PA.cx - PA.Rs[0], PA.cy - PA.Rs[0], 2 * PA.Rs[0], 2 * PA.Rs[0], 'la couche K');
+  K.colonne(c, S, sc, PA.xT, PA.yT, sc.L - PA.xT - 14, [
+    { m: 'compte', t: 'C : Z = 6 → 6 électrons', coul: 'blanc' },
+    { m: 'structure', t: 'C : (K)²(L)⁴', coul: 'vert', cadre: true },
+    { m: 'periode', t: '2 couches → période 2', coul: 'blanc' },
+    { m: 'groupe', t: '4 électrons externes → groupe IV', tp: '4 externes → groupe IV', coul: 'blanc' },
+    { m: 'case', t: 'Le carbone : 2ᵉ période, groupe IV', coul: 'vert', concl: true },
+  ], { taille: 21, pas: 30, yPetit: PA.yT + 40, tPetit: 28 });
+}
+
+/* ── helium ── */
+function dessinerHelium(c, S, sc) {
+  const pt = sc.petit, M = MOMENTS, Z = 2;
+  const panneauGrille = pt && a(S, 'gazrares');
+  if (!pt || panneauGrille) {
+    const G = grilleHaut(sc, pt ? 80 : 0);
+    tuilesPales(c, G, 18, { alpha: .22, sauf: [2, 10, 18] });
+    K.grille(c, S, G, { taille: pt ? 26 : 20, vides: false, colonneVive: a(S, 'gazrares') ? 8 : null });
+    if (a(S, 'gazrares')) [10, 18].forEach(z => K.tuile(c, G, z, { ...NEUTRE, alpha: S.t <= 0 ? 1 : avant(S, 'gazrares', 1) }));
+    // la case du groupe II barrée (le piège), puis l’hélium qui se pose en VIII
+    if (a(S, 'deux') && !pt) { const q = G.cell(1, 2); c.ligne(q.x + 8, q.y + 8, q.x + q.w - 8, q.y + q.h - 8, { couleur: 'rose', largeur: 3 }); c.ligne(q.x + q.w - 8, q.y + 8, q.x + 8, q.y + q.h - 8, { couleur: 'rose', largeur: 3 }); c.repere('piege', q.x, q.y, q.w, q.h, 'pas le groupe II'); }
+    if (a(S, 'place')) { const u = S.t <= 0 ? 1 : avant(S, 'place', 1.6), q2 = G.cell(1, 2), q8 = G.cell(1, 8); K.tuile(c, G, 2, { ...NEUTRE, dx: (q2.x - q8.x) * (1 - A.doux(u)), vive: true }); if (S.t > 0 && u < 1) sc.sale = true; }
+    const q = G.cell(1, 8); c.repere('case', q.x, q.y, q.w, q.h, 'la case de l’hélium');
+    if (panneauGrille) {
+      const nm = a(S, 'place') ? 'place' : 'gazrares', t = nm === 'place' ? 'He : période 1, groupe VIII' : 'couche externe saturée : groupe VIII';
+      if (S.ecrit(c, nm) || S.t <= 0) c.texte(t, sc.L / 2, 386, { couleur: 'vert', taille: 28, gras: true, align: 'center', max: sc.L - 60 });
+      c.repere(nm + '_txt', 30, 352, sc.L - 60, 50, t);
+      if (S.t > 0 && S.t < M.place + 1) sc.sale = true;
+      return;
+    }
+  }
+  const PA = placeAtome(sc), R1 = pt ? 100 : 62;
+  K.atome(c, PA.cx, PA.cy, Z, { Rs: [R1], nC: 1, re: PA.re + 2, extLit: a(S, 'deux') ? 2 : compte(S, M, 'deux', 2, dureeCompte(2)), sat: a(S, 'saturee') && S.conclusions, tailleNum: pt ? 28 : 18, tailleLettre: pt ? 26 : 18, alpha: S.t <= 0 ? 1 : Math.max(.2, avant(S, 'structure', 1)) });
+  if (S.t > 0 && S.t < M.place + 1) sc.sale = true;
+  c.repere('atome', PA.cx - R1, PA.cy - R1, 2 * R1, 2 * R1, 'l’atome d’hélium');
+  K.colonne(c, S, sc, PA.xT, PA.yT, sc.L - PA.xT - 14, [
+    { m: 'structure', t: 'He : Z = 2 → (K)²', coul: 'blanc' },
+    { m: 'deux', t: '2 électrons externes… groupe II ? Non !', tp: 'groupe II ? Non !', coul: 'rose' },
+    { m: 'saturee', t: 'couche K saturée (2 au plus)', coul: 'vert' },
+    { m: 'gazrares', t: 'comme Ne et Ar : couche externe saturée', tp: 'comme Ne et Ar : saturée', coul: 'blanc' },
+    { m: 'place', t: 'He : période 1, groupe VIII', coul: 'vert', cadre: true, concl: true },
+  ], { taille: 21, pas: 30, yPetit: PA.yT + 40, tPetit: 28 });
+}
+
+/* ── simplifie : le tableau des 18 premiers ── */
+function dessinerSimplifie(c, S, sc) {
+  const pt = sc.petit, M = MOMENTS;
+  const wG = pt ? sc.L - 28 : Math.min(sc.L * .68, 640);
+  const G = pt ? K.geoGrille(14, 6, wG, 330, { lw: 40, hh: 40 }) : K.geoGrille(14, 10, wG, 330, { lw: 40, hh: 36 });
+  const fam = a(S, 'familles');
+  const nT = S.t <= 0 ? 18 : Math.floor(18 * avant(S, 'tableau', 2.4));
+  K.grille(c, S, G, { taille: pt ? 26 : 22, vides: true });
+  for (let Z = 1; Z <= nT; Z++) K.tuile(c, G, Z, { famille: fam ? undefined : 'neutre' });
+  // lignes : allumées une à une ; colonnes : allumées une à une
+  const kL = a(S, 'lignes') && !a(S, 'colonnes') ? 3 : (S.t > M.lignes - 2 && !a(S, 'lignes') ? Math.max(0, Math.floor((S.t - (M.lignes - 2)) / 2 * 3 + 1e-6)) : 0);
+  for (let p = 1; p <= kL; p++) { const q = G.ligne(p); lueur(c, q.x - G.lw + 2, q.y + 2, q.w + G.lw - 2, q.h - 4, { vive: p === kL }); }
+  const kC = a(S, 'colonnes') && !a(S, 'familles') ? 8 : (S.t > M.colonnes - 2.4 && !a(S, 'colonnes') ? Math.max(0, Math.floor((S.t - (M.colonnes - 2.4)) / 2.4 * 8 + 1e-6)) : 0);
+  for (let g = 1; g <= kC; g++) { const q = G.colonne(g); lueur(c, q.x + 2, q.y - G.hh + 2, q.w - 4, q.h + G.hh - 4, { vive: g === kC }); }
+  if (S.t > 0 && S.t < M.familles + .3) sc.sale = true;
+  if (pt) {
+    const nm = a(S, 'familles') ? 'familles' : a(S, 'colonnes') ? 'colonnes' : a(S, 'lignes') ? 'lignes' : 'tableau';
+    const t = { tableau: '18 éléments : 3 périodes, 8 groupes', lignes: 'période 1 : K · 2 : K L · 3 : K L M', colonnes: 'groupe = électrons externes', familles: 'une colonne = une famille' }[nm];
+    if (S.ecrit(c, nm) || S.t <= 0) c.texte(t, sc.L / 2, 386, { couleur: nm === 'familles' ? 'vert' : 'blanc', taille: 28, gras: true, align: 'center', max: sc.L - 40 });
+    c.repere(nm + '_txt', 20, 352, sc.L - 40, 50, t);
+    return;
+  }
+  const x = G.x + G.w + 24, w = sc.L - x - 10;
+  K.colonne(c, S, sc, x, 60, w, [
+    { m: 'tableau', t: '18 éléments, Z croissant', coul: 'jaune' },
+    { m: 'lignes', t: 'période 1 : K', coul: 'blanc' }, { m: 'lignes', t: 'période 2 : K, L', coul: 'blanc' }, { m: 'lignes', t: 'période 3 : K, L, M', coul: 'blanc' },
+    { m: 'colonnes', t: 'groupe = nombre d’électrons externes', coul: 'blanc' },
+    { m: 'familles', t: 'une colonne = une famille', coul: 'vert', cadre: true, concl: true },
+  ], { taille: 20, pas: 28 });
+}
+
+const S = A.sim({
+  id: 'tc_classification_tableau_' + VUE, titre: 'La classification actuelle', vue: VUE, moments: MOMENTS, fin: FIN, graine: 71,
+  motifs: { tableau: 'le tableau', periodes: 'les 7 périodes', groupes: 'les 18 groupes', z: 'Z croissant', simplifie: 'le tableau simplifié', h: 'l’hydrogène', he: 'l’hélium', li: 'le lithium', ne: 'le néon', na: 'le sodium', ar: 'l’argon', cl: 'le chlore', regle: 'la règle', compte: '6 électrons', k: 'la couche K', l: 'la couche L', structure: 'la structure', periode: 'la période', groupe: 'le groupe', case: 'la case', deux: '2 électrons externes', saturee: 'couche saturée', gazrares: 'les gaz rares', place: 'la place de l’hélium', lignes: 'les lignes', colonnes: 'les colonnes', familles: 'les familles' },
+  dessiner: (c, S, sc) => ({ grille: dessinerGrille, remplir: dessinerRemplir, periode: dessinerPeriodeGroupe, groupe: dessinerPeriodeGroupe, carbone: dessinerCarbone, helium: dessinerHelium, simplifie: dessinerSimplifie }[VUE] || dessinerGrille)(c, S, sc),
+  ceQuiSeVoit: S => {
+    const x = n => a(S, n);
+    switch (VUE) {
+      case 'grille': return ['Le tableau périodique actuel.', x('periodes') ? '7 lignes (périodes) comptées.' : '', x('groupes') ? '18 colonnes (groupes) comptées.' : '', x('z') ? 'Z croissant, de 1 à 18.' : '', x('simplifie') ? 'Le tableau simplifié : 3 périodes, groupes I à VIII.' : ''].join(' ');
+      case 'remplir': return 'Les éléments se posent par Z croissant.' + (x('ar') ? ' Les 18 premiers sont placés.' : '');
+      case 'periode': return ['H : 1 couche, période 1.', x('li') ? 'Li : 2 couches, période 2.' : '', x('na') ? 'Na : 3 couches, période 3.' : '', x('regle') && S.conclusions ? 'Nombre de couches = numéro de la période.' : ''].join(' ');
+      case 'groupe': return ['Li : 1 électron externe, groupe I.', x('na') ? 'Na : 1 électron externe, groupe I.' : '', x('cl') ? 'Cl : 7 électrons externes, groupe VII.' : '', x('regle') && S.conclusions ? 'Électrons externes = numéro du groupe.' : ''].join(' ');
+      case 'carbone': return ['C, Z = 6.', x('structure') ? '(K)²(L)⁴.' : '', x('periode') ? '2 couches : période 2.' : '', x('groupe') ? '4 électrons externes : groupe IV.' : '', x('case') ? 'La case du carbone allumée.' : ''].join(' ');
+      case 'helium': return ['He : (K)².', x('deux') ? '2 électrons externes, mais pas le groupe II.' : '', x('saturee') ? 'Couche K saturée.' : '', x('gazrares') ? 'Comme Ne et Ar : groupe VIII.' : '', x('place') ? 'He posé en période 1, groupe VIII.' : ''].join(' ');
+      default: return ['Les 18 premiers éléments.', x('lignes') ? 'Lignes : K ; K, L ; K, L, M.' : '', x('colonnes') ? 'Colonnes : électrons externes.' : '', x('familles') && S.conclusions ? 'Une colonne = une famille.' : ''].join(' ');
+    }
+  },
+  texte: 'Classification actuelle : 7 périodes et 18 groupes ; éléments rangés par Z croissant ; nombre de couches occupées = numéro de la période ; nombre d’électrons externes = numéro du groupe (I à VIII), sauf l’hélium (couche K saturée) placé avec les gaz rares en VIII.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

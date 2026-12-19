@@ -81,6 +81,7 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Équorine | [equorine.md](equorine.md) | `PeintsCalcium.equorine` (SVT ch2) |
 | Atome (C, H, O, N, P) | ci-dessous | `atome(ctx, x, y, 'C')`, `chaine`, `positionsChaine` |
 | Atome (modèle) : noyau, nuage, couches K L M, ion | [atome.md](atome.md) | `noyau`, `nuage`, `placesNuage`, `couche`, `placesCouche`, `atomeModele`, `charge` |
+| Case d'un élément (tableau périodique), familles chimiques | [case-element.md](case-element.md) | `caseElement`, `FAMILLES`, `familleDe` |
 | Cellule, hyaloplasme, noyau | [cellule.md](cellule.md) | `cellule` |
 | Mitochondrie, membrane interne, sphère pédonculée | [mitochondrie.md](mitochondrie.md) | `mitochondrie`, `membrane`, `spherePedonculee` |
 | Protéine | [proteine.md](proteine.md) | `proteine` |

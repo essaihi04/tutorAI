@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La classification de Mendeleïev — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/tc_classification-tableau/classif.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les éléments connus de plus en plus nombreux ; Mendeleïev range les cartes des éléments par masse atomique croissante, en lignes, de façon que chaque colonne regroupe des éléments semblables ; une case vide sous le silicium, où vient se placer le germanium découvert plus tard"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/tc_atome-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/tc_classification-tableau/commun.js"></script>
+<script>
+/*
+ * La classification de Mendeleïev (diapos cl_o1, cl_m1, cl_m2). Vues (?vue=) :
+ *  situation : les cartes des éléments tombent sur le tableau, de plus en plus nombreuses (autrefois peu, plus au XIXᵉ
+ *              siècle, 63 en 1869 — seul nombre donné par le livre), en vrac ; la question du cours. Moments : debut, siecle, nombreux, question.
+ *  masses    : seize cartes (symbole + masse atomique) en vrac ; rangées par masse croissante ; puis en lignes de sept,
+ *              l’une sous l’autre ; les colonnes de Li, Na, K et de F, Cl s’allument (propriétés semblables) ; les deux
+ *              critères. Moments : vrac, ligne, lignes, colonnes, criteres.
+ *  vide      : la colonne du carbone et du silicium ; la case « ? » sous le silicium ; la prévision de Mendeleïev
+ *              (masse ≈ 72, semblable au silicium) ; le germanium (73), découvert en 1886, vient s’y poser.
+ *              Moments : colonne, vide, prevision, germanium, verifie.
+ * set_parameters {conclusions: false} : la conclusion écrite reste cachée.
+ */
+const A = window.Atome, K = window.Classif, { lueur, avant } = A, Lx = () => window.Lexique;
+const VUE = A.param('vue', 'situation');
+const MOMENTS = { situation: { debut: 2.5, siecle: 6, nombreux: 9.5, question: 12 },
+  masses: { vrac: 2, ligne: 5.5, lignes: 9, colonnes: 12, criteres: 14.5 },
+  vide: { colonne: 1.5, vide: 4, prevision: 7, germanium: 10.5, verifie: 13 } }[VUE] || {};
+const FIN = Object.values(MOMENTS).reduce((a, b) => Math.max(a, b), 0) + 1.5;
+
+/* une carte (tuile du lexique, version « papier » de Mendeleïev), tournée de `ang` autour de son centre */
+function carte(c, x, y, w, h, sym, masse, o = {}) {
+  c.direct(() => {
+    const g = c.ctx; g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(o.ang || 0);
+    Lx().caseElement(g, -w / 2, -h / 2, w, h, { sym, nom: masse != null ? String(masse) : null, famille: o.famille || 'papier', vive: o.vive, alpha: o.alpha, inconnu: o.inconnu, tailleSym: o.tS, tailleNom: o.tN });
+    g.restore();
+  });
+}
+
+/* ── situation ── */
+const CONNUS = ['C', 'S', 'Fe', 'Cu', 'Ag', 'Sn', 'Au', 'Hg', 'Pb', 'Sb', 'As', 'P',
+  'Zn', 'Bi', 'Co', 'Pt', 'Ni', 'H', 'N', 'O', 'Mn', 'Cl', 'Mo', 'W', 'Te', 'U', 'Ti', 'Cr', 'Y', 'Be', 'Zr', 'Sr', 'Ta',
+  'Nb', 'Pd', 'Ce', 'Os', 'Ir', 'Rh', 'Na', 'K', 'Ca', 'B', 'Mg', 'Ba', 'I', 'Th', 'Se', 'Si', 'Cd', 'Li', 'Al', 'Br', 'Ru', 'La',
+  'Er', 'Tb', 'V', 'Rb', 'Cs', 'Tl', 'In', 'F'];
+function nVisibles(S) {
+  if (S.t <= 0) return 63;
+  const M = MOMENTS, seg = (a, b, nom, d) => a + Math.round((b - a) * avant(S, nom, d));
+  if (!S.a('debut')) return seg(0, 12, 'debut', 2);
+  if (!S.a('siecle')) return seg(12, 33, 'siecle', 2.6);
+  if (!S.a('nombreux')) return seg(33, 63, 'nombreux', 3);
+  return 63;
+}
+function dessinerSituation(c, S, sc) {
+  const L = sc.L, pt = sc.petit, n = nVisibles(S), rnd = A.graine(17);
+  const zone = { x: 20, y: 52, w: L * (pt ? .6 : .6) - 20, h: pt ? 300 : 290 }, cw = pt ? 62 : 54, ch = pt ? 62 : 54;
+  const pos = CONNUS.map(() => ({ x: zone.x + rnd() * (zone.w - cw), y: zone.y + rnd() * (zone.h - ch), a: (rnd() - .5) * .7 }));
+  for (let i = 0; i < n; i++) {
+    const p = pos[i], dernier = S.t > 0 && i >= n - 3 && n < 63;
+    const tombe = dernier ? 18 : 0;
+    carte(c, p.x, p.y - tombe, cw, ch, CONNUS[i], null, { ang: p.a, tS: pt ? 30 : 24 });
+  }
+  if (S.t > 0 && S.t < MOMENTS.nombreux + .2) sc.sale = true;
+  c.repere('cartes', zone.x, zone.y, zone.w, zone.h, 'les éléments connus');
+  // la frise des dates
+  const yF = pt ? 392 : 395, x0 = 30, x1 = L * .6;
+  c.fleche(x0, yF, x1, yF, { couleur: 'faible', largeur: 1.8 });
+  [['debut', 'autrefois', .12], ['siecle', 'XIXᵉ siècle', .5], ['nombreux', '1869', .88]].forEach(([m, d, f]) => {
+    const x = x0 + (x1 - x0) * f, on = S.t <= 0 || S.a(m);
+    c.ligne(x, yF - 7, x, yF + 7, { couleur: on ? 'jaune' : 'faible', duree: .05 });
+    if (!pt || on) c.texte(d, x, yF - 12, { couleur: on ? 'jaune' : 'faible', taille: pt ? 24 : 20, align: 'center', duree: .05 });
+  });
+  // le compteur
+  const x = L * .66, w = L - x - 12;
+  if (!pt) c.texte('Éléments connus', x, 92, { couleur: 'jaune', taille: 24, gras: true });
+  if (S.t <= 0 || S.a('nombreux')) c.texte('63', x + (pt ? 70 : 80), pt ? 130 : 170, { couleur: 'blanc', taille: pt ? 64 : 72, gras: true, align: 'center', duree: .01 });
+  else c.texte('?', x + (pt ? 70 : 80), pt ? 130 : 170, { couleur: 'faible', taille: pt ? 64 : 72, gras: true, align: 'center', duree: .01 });
+  c.repere('compteur', x, 110, 160, 80, 'le nombre d’éléments connus');
+  if ((S.t <= 0 || S.a('question')) && (S.ecrit(c, 'question') || S.t <= 0)) {
+    const ls = [...A.lignes(c, 'Comment les classer ?', w, pt ? 28 : 26), ...A.lignes(c, 'À quoi sert ce classement ?', w, pt ? 28 : 26)];
+    ls.forEach((s, i) => c.texte(s, x, (pt ? 200 : 250) + i * (pt ? 38 : 36), { couleur: 'jaune', taille: pt ? 28 : 26, gras: true }));
+    c.repere('question', x - 6, pt ? 170 : 222, w, ls.length * 38 + 10, 'la question du cours');
+  }
+}
+
+/* ── masses ── */
+const CARTES = [[3, 7], [4, 9], [5, 11], [6, 12], [7, 14], [8, 16], [9, 19], [11, 23], [12, 24], [13, 27], [14, 28], [15, 31], [16, 32], [17, 35], [19, 39], [20, 40]];
+function dessinerMasses(c, S, sc) {
+  const L = sc.L, pt = sc.petit, rnd = A.graine(29);
+  const cw = pt ? 84 : 80, ch = pt ? 84 : 74, gap = 8;
+  const vrac = CARTES.map(() => ({ x: 20 + rnd() * (L - 40 - cw), y: 50 + rnd() * (pt ? 250 : 220), a: (rnd() - .5) * .8 }));
+  const rang = (i, n, y0) => { const k = i % n, r = Math.floor(i / n), wTot = n * cw + (n - 1) * gap; return { x: (L - wTot) / 2 + k * (cw + gap), y: y0 + r * (ch + 14), a: 0 }; };
+  const enLigne = CARTES.map((_, i) => rang(i, 8, pt ? 70 : 76));
+  const enLignes = CARTES.map((_, i) => rang(i, 7, pt ? 48 : 46));
+  const u1 = S.t <= 0 ? 1 : avant(S, 'ligne', 2.6), u2 = S.t <= 0 ? 1 : avant(S, 'lignes', 2.6);
+  const colOn = (S.t <= 0 || S.a('colonnes')) ? 1 : avant(S, 'colonnes', 1);
+  const lerp = (p, q, u) => ({ x: p.x + (q.x - p.x) * A.doux(u), y: p.y + (q.y - p.y) * A.doux(u), a: p.a + (q.a - p.a) * A.doux(u) });
+  // les colonnes semblables, allumées (derrière les cartes)
+  if (colOn > .05 && u2 >= 1) {
+    [[0, 7, 14], [6, 13]].forEach((ids, k) => {
+      const p0 = enLignes[ids[0]], p1 = enLignes[ids[ids.length - 1]];
+      lueur(c, p0.x - 6, p0.y - 6, cw + 12, p1.y - p0.y + ch + 12, { vive: true, couleur: k ? '134, 239, 172' : '251, 160, 120' });
+      c.repere(k ? 'col_f' : 'col_li', p0.x - 6, p0.y - 6, cw + 12, p1.y - p0.y + ch + 12, k ? 'F et Cl : propriétés semblables' : 'Li, Na, K : propriétés semblables');
+    });
+  }
+  // l’ordre des masses : pendant le rangement, chaque masse s’allume à son tour (numéro 1…16)
+  const enRang = S.t > 0 && !S.a('ligne') && u1 > 0;
+  CARTES.forEach(([Z, m], i) => {
+    const p = u2 > 0 ? lerp(enLigne[i], enLignes[i], u2) : lerp(vrac[i], enLigne[i], Math.max(0, Math.min(1, u1 * 1.6 - i * .6 / 16)));
+    const lit = enRang && i < Math.floor(u1 * 16);
+    carte(c, p.x, p.y, cw, ch, K.EL[Z][0], m, { ang: p.a, vive: lit && i === Math.floor(u1 * 16) - 1, tS: pt ? 34 : 30, tN: pt ? 26 : 20, famille: 'papier' });
+  });
+  if (S.t > 0 && S.t < MOMENTS.colonnes + .2) sc.sale = true;
+  c.repere('cartes', 10, 40, L - 20, 300, 'les cartes des éléments');
+  if (u1 >= 1 && u2 <= 0 && (S.t <= 0 || S.a('ligne'))) {
+    const y = enLigne[15].y + ch + 30;
+    if (S.ecrit(c, 'ligne') || S.t <= 0) c.texte('masses atomiques croissantes →', L / 2, y, { couleur: 'jaune', taille: pt ? 28 : 24, gras: true, align: 'center' });
+  }
+  const yC = pt ? 395 : 352;
+  K.colonne(c, S, sc, 30, yC, L - 60, [
+    { m: 'colonnes', t: 'Une colonne = des propriétés chimiques semblables', tp: 'colonne = propriétés semblables', coul: 'blanc' },
+    { m: 'criteres', t: 'Critères : masse atomique croissante ; colonnes de propriétés semblables', tp: 'masse croissante + colonnes semblables', coul: 'vert', concl: true },
+  ].filter(l => !(S.t <= 0 || S.a('criteres')) || l.m === 'criteres'), { taille: 22, pas: 32, yPetit: yC, tPetit: 26 });
+  if (S.t <= 0 || S.a('criteres')) c.repere('criteres', 20, yC - 28, L - 40, 44, 'les deux critères de Mendeleïev');
+}
+
+/* ── vide ── */
+function dessinerVide(c, S, sc) {
+  const L = sc.L, pt = sc.petit, cw = pt ? 120 : 112, ch = pt ? 104 : 96, x = pt ? 40 : L * .1, ys = [24, 24 + ch + 12, 24 + 2 * (ch + 12)];
+  const a = n => S.t <= 0 || S.a(n);
+  const k0 = S.t <= 0 ? 1 : avant(S, 'colonne', 1.2);
+  carte(c, x, ys[0], cw, ch, 'C', 12, { alpha: k0, tS: 46, tN: 28 });
+  carte(c, x, ys[1], cw, ch, 'Si', 28, { alpha: k0, tS: 46, tN: 28 });
+  c.repere('colonne', x - 6, ys[0] - 6, cw + 12, 2 * ch + 24, 'la colonne du carbone et du silicium');
+  const kv = S.t <= 0 ? 1 : avant(S, 'vide', 1);
+  const pose = a('verifie') ? 1 : (a('germanium') ? 0 : 0);
+  if (kv > 0 && !a('verifie')) carte(c, x, ys[2], cw, ch, null, null, { inconnu: true, alpha: kv, vive: a('prevision') && !a('germanium'), tS: 70 });
+  c.repere('case_vide', x - 6, ys[2] - 6, cw + 12, ch + 12, 'la case vide « ? »');
+  // la prévision de Mendeleïev
+  const xP = x + cw + (pt ? 30 : 50), wP = L - xP - 14;
+  if (a('prevision')) {
+    const ls = ['Mendeleïev prévoit :', 'masse ≈ 72', 'semblable au silicium'];
+    if (S.ecrit(c, 'prevision') || S.t <= 0) ls.forEach((s, i) => c.texte(s, xP, ys[2] + 24 + i * (pt ? 36 : 32), { couleur: i ? 'blanc' : 'jaune', taille: pt ? 28 : 24, gras: true, max: wP }));
+    c.repere('prevision', xP - 6, ys[2] - 6, wP, 110, 'la prévision de Mendeleïev');
+  }
+  // le germanium arrive (1886) et se pose dans la case
+  const ug = S.t <= 0 ? 1 : (a('germanium') ? 1 : avant(S, 'germanium', 1.5));
+  const uv = S.t <= 0 ? 1 : avant(S, 'verifie', 2);
+  if (ug > 0 && !pt || (pt && ug > 0)) {
+    const gx0 = xP + 20, gy0 = ys[0] + 10, gx = gx0 + (x - gx0) * A.doux(uv), gy = gy0 + (ys[2] - gy0) * A.doux(uv);
+    carte(c, gx, gy, cw, ch, 'Ge', 73, { alpha: Math.min(1, ug * 1.5), vive: uv >= 1, tS: 46, tN: 28, famille: uv >= 1 ? 'autres' : 'papier' });
+    if (uv < 1 && (S.ecrit(c, 'germanium') || S.t <= 0)) c.texte('1886 : le germanium', gx0 + cw + 16, gy0 + 50, { couleur: 'blanc', taille: pt ? 28 : 24, gras: true, max: L - gx0 - cw - 24 });
+    c.repere('germanium', gx - 4, gy - 4, cw + 8, ch + 8, 'le germanium');
+    if (S.t > 0 && uv > 0 && uv < 1) sc.sale = true;
+  }
+  if (a('verifie') && S.conclusions && (S.ecrit(c, 'verifie') || S.t <= 0)) {
+    const yV = pt ? ys[0] + 30 : ys[0] + 40;
+    c.rect(xP - 8, yV - 30, wP, pt ? 86 : 78, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 1.8, duree: .15 });
+    c.texte('Prévision vérifiée :', xP, yV, { couleur: 'vert', taille: pt ? 28 : 24, gras: true });
+    c.texte('Ge, masse 73, semblable à Si', xP, yV + (pt ? 38 : 34), { couleur: 'vert', taille: pt ? 26 : 22, gras: true, max: wP - 10 });
+    c.repere('verifie', xP - 8, yV - 30, wP, 80, 'la prévision vérifiée');
+  }
+  void pose;
+  if (S.t > 0 && S.t < MOMENTS.verifie + .2) sc.sale = true;
+}
+
+const S = A.sim({
+  id: 'tc_classification_mendeleiev_' + VUE, titre: 'La classification de Mendeleïev', vue: VUE, moments: MOMENTS, fin: FIN, graine: 67,
+  motifs: { debut: 'autrefois', siecle: 'le XIXᵉ siècle', nombreux: '1869 : 63 éléments', question: 'la question', vrac: 'les cartes en vrac', ligne: 'par masse croissante', lignes: 'en lignes', colonnes: 'les colonnes semblables', criteres: 'les deux critères', colonne: 'C et Si', vide: 'la case vide', prevision: 'la prévision', germanium: 'le germanium', verifie: 'la prévision vérifiée' },
+  dessiner: (c, S, sc) => ({ situation: dessinerSituation, masses: dessinerMasses, vide: dessinerVide }[VUE] || dessinerSituation)(c, S, sc),
+  ceQuiSeVoit: S => {
+    const a = n => S.t <= 0 || S.a(n);
+    if (VUE === 'situation') return (a('nombreux') ? '63 éléments connus en 1869, en vrac.' : 'Des cartes d’éléments de plus en plus nombreuses, en vrac.') + (a('question') ? ' Question : comment les classer ?' : '');
+    if (VUE === 'masses') return [a('lignes') ? 'Les cartes en lignes de sept, par masse croissante.' : a('ligne') ? 'Les cartes rangées par masse croissante.' : 'Seize cartes en vrac.', a('colonnes') ? 'Colonnes allumées : Li, Na, K ; F, Cl.' : '', a('criteres') && S.conclusions ? 'Deux critères : masse croissante, colonnes semblables.' : ''].join(' ');
+    return ['C (12) et Si (28) dans une colonne.', a('vide') ? 'Une case « ? » dessous.' : '', a('prevision') ? 'Prévision : masse ≈ 72.' : '', a('germanium') ? 'Le germanium (73), 1886.' : '', a('verifie') ? 'Ge posé dans la case : prévision vérifiée.' : ''].join(' ');
+  },
+  texte: 'Mendeleïev (1869) classe les 63 éléments connus par masses atomiques croissantes, en lignes, de façon que chaque colonne réunisse des éléments aux propriétés chimiques semblables ; il laisse des cases vides pour des éléments inconnus et prévoit leurs propriétés (germanium, 1886).',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
